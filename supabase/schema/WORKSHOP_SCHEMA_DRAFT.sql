@@ -155,7 +155,7 @@ grant select, delete
   to authenticated;
 
 -- Stock quantity is deliberately not client-updatable.
--- A future inventory ledger/RPC must perform atomic stock movements.
+-- The create_inventory_part and record_inventory_movement RPCs perform atomic stock movements.
 grant update (sku, name, reorder_level)
   on public.parts_inventory
   to authenticated;
