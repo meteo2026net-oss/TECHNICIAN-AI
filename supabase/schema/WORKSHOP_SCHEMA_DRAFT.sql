@@ -136,3 +136,59 @@ create policy "parts_owner_update" on public.parts_inventory
 create policy "parts_owner_delete" on public.parts_inventory
   for delete to authenticated
   using ((select auth.uid()) = owner_id);
+
+
+-- Customer-owned equipment register.
+create table if not exists public.customer_devices (
+  id uuid primary key default gen_random_uuid(),
+  owner_id uuid not null references auth.users(id) on delete cascade,
+  customer_id uuid not null,
+  device_type text not null check (length(trim(device_type)) between 1 and 100),
+  brand text not null check (length(trim(brand)) between 1 and 100),
+  model text not null check (length(trim(model)) between 1 and 120),
+  serial_number text,
+  notes text,
+  created_at timestamptz not null default now(),
+  unique (id, owner_id),
+  constraint customer_devices_customer_owner_fk
+    foreign key (customer_id, owner_id)
+    references public.customers (id, owner_id)
+    on delete restrict
+);
+
+create index if not exists customer_devices_owner_created_idx
+  on public.customer_devices (owner_id, created_at desc);
+
+alter table public.customer_devices enable row level security;
+grant select, insert, update, delete on public.customer_devices to authenticated;
+
+create policy "customer_devices_owner_select" on public.customer_devices
+  for select to authenticated
+  using ((select auth.uid()) = owner_id);
+
+create policy "customer_devices_owner_insert" on public.customer_devices
+  for insert to authenticated
+  with check (
+    (select auth.uid()) = owner_id
+    and exists (
+      select 1 from public.customers c
+      where c.id = customer_devices.customer_id
+        and c.owner_id = customer_devices.owner_id
+    )
+  );
+
+create policy "customer_devices_owner_update" on public.customer_devices
+  for update to authenticated
+  using ((select auth.uid()) = owner_id)
+  with check (
+    (select auth.uid()) = owner_id
+    and exists (
+      select 1 from public.customers c
+      where c.id = customer_devices.customer_id
+        and c.owner_id = customer_devices.owner_id
+    )
+  );
+
+create policy "customer_devices_owner_delete" on public.customer_devices
+  for delete to authenticated
+  using ((select auth.uid()) = owner_id);
