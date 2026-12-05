@@ -210,6 +210,46 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
   }
 
 
+  Future<void> _showOrderHistory(WorkOrder order) async {
+    try {
+      final events = await _repository.listWorkOrderStatusHistory(order.id);
+      if (!mounted) return;
+      await showModalBottomSheet<void>(
+        context: context,
+        showDragHandle: true,
+        isScrollControlled: true,
+        builder: (sheetContext) => SafeArea(
+          child: SizedBox(
+            height: MediaQuery.sizeOf(sheetContext).height * 0.6,
+            child: events.isEmpty
+                ? const Center(child: Text('لا يوجد سجل تغييرات لهذا الأمر بعد.'))
+                : ListView.separated(
+                    padding: const EdgeInsets.all(16),
+                    itemCount: events.length,
+                    separatorBuilder: (_, __) => const Divider(),
+                    itemBuilder: (context, index) {
+                      final event = events[index];
+                      final date = event.changedAt.toLocal();
+                      final timestamp =
+                          '${date.year}/${date.month.toString().padLeft(2, '0')}/${date.day.toString().padLeft(2, '0')} '
+                          '${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
+                      return ListTile(
+                        leading: const Icon(Icons.history),
+                        title: Text(
+                          '${WorkOrderStatus.labelAr(event.oldStatus)} ← ${WorkOrderStatus.labelAr(event.newStatus)}',
+                        ),
+                        subtitle: Text(timestamp),
+                      );
+                    },
+                  ),
+          ),
+        ),
+      );
+    } catch (_) {
+      _showError('تعذر تحميل سجل حالات أمر الصيانة.');
+    }
+  }
+
   Future<void> _recordStockMovement(InventoryPart part) async {
     final quantity = TextEditingController(text: '1');
     final note = TextEditingController();
@@ -396,7 +436,8 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
           itemBuilder: (o) => Card(child: ListTile(
             leading: const CircleAvatar(child: Icon(Icons.build_outlined)),
             title: Text(o.title),
-            subtitle: Text('الحالة: ${o.status}'),
+            subtitle: Text('الحالة: ${WorkOrderStatus.labelAr(o.status)}'),
+            onTap: () => _showOrderHistory(o),
             trailing: DropdownButton<String>(
               value: o.status,
               underline: const SizedBox.shrink(),
