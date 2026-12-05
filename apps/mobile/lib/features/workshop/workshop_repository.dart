@@ -132,6 +132,36 @@ class WorkshopRepository {
     return rows.map(InventoryPart.fromJson).toList();
   }
 
+  Future<List<InventoryMovement>> listInventoryMovements(String partId) async {
+    final rows = await _client
+        .from('inventory_movements')
+        .select()
+        .eq('owner_id', _ownerId)
+        .eq('part_id', partId)
+        .order('created_at', ascending: false);
+    return rows.map(InventoryMovement.fromJson).toList();
+  }
+
+  Future<void> recordInventoryMovement({
+    required String partId,
+    required String movementType,
+    required int quantity,
+    String? note,
+  }) async {
+    if (movementType != 'in' && movementType != 'out') {
+      throw ArgumentError.value(movementType, 'movementType');
+    }
+    if (quantity <= 0) {
+      throw ArgumentError.value(quantity, 'quantity');
+    }
+    await _client.rpc('record_inventory_movement', params: {
+      'p_part_id': partId,
+      'p_movement_type': movementType,
+      'p_quantity': quantity,
+      'p_note': note,
+    });
+  }
+
   Future<InventoryPart> createInventoryPart({
     required String name,
     required int quantity,
