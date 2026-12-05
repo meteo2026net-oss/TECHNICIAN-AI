@@ -63,7 +63,7 @@ grant select, insert, update, delete
   on public.customers, public.work_orders
   to authenticated;
 
-grant select, insert, delete
+grant select, delete
   on public.parts_inventory
   to authenticated;
 
@@ -123,10 +123,6 @@ create policy "work_orders_owner_delete" on public.work_orders
 create policy "parts_owner_select" on public.parts_inventory
   for select to authenticated
   using ((select auth.uid()) = owner_id);
-
-create policy "parts_owner_insert" on public.parts_inventory
-  for insert to authenticated
-  with check ((select auth.uid()) = owner_id);
 
 create policy "parts_owner_update" on public.parts_inventory
   for update to authenticated
@@ -293,4 +289,62 @@ $$;
 revoke all on function public.record_inventory_movement(uuid, text, integer, text)
   from public, anon;
 grant execute on function public.record_inventory_movement(uuid, text, integer, text)
+  to authenticated;
+
+
+-- Create a part and record its opening balance atomically. Direct client INSERT
+-- is not granted on parts_inventory, so opening stock cannot bypass the ledger.
+create or replace function public.create_inventory_part(
+  p_name text,
+  p_quantity integer,
+  p_reorder_level integer,
+  p_sku text default null
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_owner_id uuid := auth.uid();
+  v_part_id uuid;
+begin
+  if v_owner_id is null then
+    raise exception 'Authentication required' using errcode = '42501';
+  end if;
+  if p_name is null or length(trim(p_name)) not between 1 and 180 then
+    raise exception 'Invalid part name' using errcode = '22023';
+  end if;
+  if p_quantity is null or p_quantity < 0
+     or p_reorder_level is null or p_reorder_level < 0 then
+    raise exception 'Quantities must not be negative' using errcode = '22023';
+  end if;
+
+  insert into public.parts_inventory (
+    owner_id, name, quantity, reorder_level, sku
+  ) values (
+    v_owner_id, trim(p_name), 0, p_reorder_level,
+    nullif(trim(coalesce(p_sku, '')), '')
+  )
+  returning id into v_part_id;
+
+  if p_quantity > 0 then
+    update public.parts_inventory
+       set quantity = p_quantity
+     where id = v_part_id and owner_id = v_owner_id;
+
+    insert into public.inventory_movements (
+      owner_id, part_id, movement_type, quantity, note, created_by
+    ) values (
+      v_owner_id, v_part_id, 'in', p_quantity, 'Opening balance', v_owner_id
+    );
+  end if;
+
+  return v_part_id;
+end;
+$$;
+
+revoke all on function public.create_inventory_part(text, integer, integer, text)
+  from public, anon;
+grant execute on function public.create_inventory_part(text, integer, integer, text)
   to authenticated;
