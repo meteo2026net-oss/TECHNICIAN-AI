@@ -129,3 +129,31 @@ class CustomerDevice {
         notes: json['notes'] as String?,
       );
 }
+
+class InventoryMovement {
+  const InventoryMovement({
+    required this.id,
+    required this.partId,
+    required this.movementType,
+    required this.quantity,
+    required this.createdAt,
+    this.note,
+  });
+
+  final String id;
+  final String partId;
+  final String movementType;
+  final int quantity;
+  final DateTime createdAt;
+  final String? note;
+
+  factory InventoryMovement.fromJson(Map<String, dynamic> json) =>
+      InventoryMovement(
+        id: json['id'] as String,
+        partId: json['part_id'] as String,
+        movementType: json['movement_type'] as String,
+        quantity: json['quantity'] as int,
+        createdAt: DateTime.parse(json['created_at'] as String),
+        note: json['note'] as String?,
+      );
+}
