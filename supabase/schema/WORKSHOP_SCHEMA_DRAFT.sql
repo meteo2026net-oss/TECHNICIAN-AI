@@ -192,3 +192,105 @@ create policy "customer_devices_owner_update" on public.customer_devices
 create policy "customer_devices_owner_delete" on public.customer_devices
   for delete to authenticated
   using ((select auth.uid()) = owner_id);
+
+
+-- Auditable inventory ledger. Clients may read movements but cannot insert,
+-- edit, or delete them directly. Stock changes go through the atomic RPC below.
+create table if not exists public.inventory_movements (
+  id uuid primary key default gen_random_uuid(),
+  owner_id uuid not null references auth.users(id) on delete cascade,
+  part_id uuid not null,
+  movement_type text not null check (movement_type in ('in', 'out')),
+  quantity integer not null check (quantity > 0),
+  note text,
+  created_by uuid not null references auth.users(id),
+  created_at timestamptz not null default now(),
+  constraint inventory_movements_part_owner_fk
+    foreign key (part_id, owner_id)
+    references public.parts_inventory (id, owner_id)
+    on delete restrict
+);
+
+create index if not exists inventory_movements_owner_created_idx
+  on public.inventory_movements (owner_id, created_at desc);
+create index if not exists inventory_movements_part_created_idx
+  on public.inventory_movements (part_id, created_at desc);
+
+alter table public.inventory_movements enable row level security;
+grant select on public.inventory_movements to authenticated;
+
+create policy "inventory_movements_owner_select"
+  on public.inventory_movements
+  for select to authenticated
+  using ((select auth.uid()) = owner_id);
+
+-- SECURITY DEFINER is intentionally limited to this atomic operation:
+-- it validates auth.uid(), verifies row ownership, locks the stock row,
+-- prevents negative stock, then writes both balance and ledger atomically.
+create or replace function public.record_inventory_movement(
+  p_part_id uuid,
+  p_movement_type text,
+  p_quantity integer,
+  p_note text default null
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_owner_id uuid := auth.uid();
+  v_current_quantity integer;
+  v_movement_id uuid;
+begin
+  if v_owner_id is null then
+    raise exception 'Authentication required' using errcode = '42501';
+  end if;
+
+  if p_movement_type not in ('in', 'out') then
+    raise exception 'Invalid movement type' using errcode = '22023';
+  end if;
+
+  if p_quantity is null or p_quantity <= 0 then
+    raise exception 'Quantity must be greater than zero' using errcode = '22023';
+  end if;
+
+  select p.quantity
+    into v_current_quantity
+    from public.parts_inventory as p
+   where p.id = p_part_id
+     and p.owner_id = v_owner_id
+   for update;
+
+  if not found then
+    raise exception 'Inventory item not found' using errcode = 'P0002';
+  end if;
+
+  if p_movement_type = 'out' and v_current_quantity < p_quantity then
+    raise exception 'Insufficient stock' using errcode = '23514';
+  end if;
+
+  update public.parts_inventory
+     set quantity = case
+       when p_movement_type = 'in' then quantity + p_quantity
+       else quantity - p_quantity
+     end
+   where id = p_part_id
+     and owner_id = v_owner_id;
+
+  insert into public.inventory_movements (
+    owner_id, part_id, movement_type, quantity, note, created_by
+  ) values (
+    v_owner_id, p_part_id, p_movement_type, p_quantity,
+    nullif(trim(coalesce(p_note, '')), ''), v_owner_id
+  )
+  returning id into v_movement_id;
+
+  return v_movement_id;
+end;
+$$;
+
+revoke all on function public.record_inventory_movement(uuid, text, integer, text)
+  from public, anon;
+grant execute on function public.record_inventory_movement(uuid, text, integer, text)
+  to authenticated;
