@@ -20,6 +20,20 @@ void main() {
     });
   });
 
+  group('WorkOrderStatus', () {
+    test('allows valid forward and return transitions', () {
+      expect(WorkOrderStatus.canTransition('received', 'diagnosing'), isTrue);
+      expect(WorkOrderStatus.canTransition('ready', 'in_progress'), isTrue);
+      expect(WorkOrderStatus.canTransition('ready', 'delivered'), isTrue);
+    });
+
+    test('prevents skipping diagnosis and reopening terminal states', () {
+      expect(WorkOrderStatus.canTransition('received', 'ready'), isFalse);
+      expect(WorkOrderStatus.canTransition('delivered', 'in_progress'), isFalse);
+      expect(WorkOrderStatus.canTransition('cancelled', 'received'), isFalse);
+    });
+  });
+
   group('WorkOrder', () {
     test('parses a work order row', () {
       final order = WorkOrder.fromJson({
