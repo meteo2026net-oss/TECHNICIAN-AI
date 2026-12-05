@@ -44,6 +44,39 @@ class WorkshopRepository {
     return WorkshopCustomer.fromJson(row);
   }
 
+  Future<List<CustomerDevice>> listDevices() async {
+    final rows = await _client
+        .from('customer_devices')
+        .select()
+        .eq('owner_id', _ownerId)
+        .order('created_at', ascending: false);
+    return rows.map(CustomerDevice.fromJson).toList();
+  }
+
+  Future<CustomerDevice> createDevice({
+    required String customerId,
+    required String deviceType,
+    required String brand,
+    required String model,
+    String? serialNumber,
+    String? notes,
+  }) async {
+    final row = await _client
+        .from('customer_devices')
+        .insert({
+          'owner_id': _ownerId,
+          'customer_id': customerId,
+          'device_type': deviceType.trim(),
+          'brand': brand.trim(),
+          'model': model.trim(),
+          'serial_number': serialNumber?.trim(),
+          'notes': notes?.trim(),
+        })
+        .select()
+        .single();
+    return CustomerDevice.fromJson(row);
+  }
+
   Future<List<WorkOrder>> listWorkOrders() async {
     final rows = await _client
         .from('work_orders')
