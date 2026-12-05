@@ -88,7 +88,6 @@ class WorkOrder {
   Map<String, dynamic> toInsertJson() => {
         'customer_id': customerId,
         'title': title,
-        'status': status,
         'description': description,
       };
 }
