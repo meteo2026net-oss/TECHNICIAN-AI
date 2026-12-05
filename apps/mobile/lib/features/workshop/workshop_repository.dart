@@ -125,6 +125,18 @@ class WorkshopRepository {
     });
   }
 
+  Future<List<WorkOrderStatusEvent>> listWorkOrderStatusHistory(
+    String workOrderId,
+  ) async {
+    final rows = await _client
+        .from('work_order_status_history')
+        .select('id, old_status, new_status, changed_at, changed_by')
+        .eq('work_order_id', workOrderId)
+        .eq('owner_id', _ownerId)
+        .order('changed_at', ascending: false);
+    return rows.map(WorkOrderStatusEvent.fromJson).toList();
+  }
+
   Future<List<InventoryPart>> listInventory() async {
     final rows = await _client
         .from('parts_inventory')
