@@ -91,4 +91,23 @@ group('CustomerDevice', () {
       expect(device.serialNumber, 'SN-001');
     });
   });
+  group('InventoryMovement', () {
+    test('parses immutable stock movement details', () {
+      final movement = InventoryMovement.fromJson({
+        'id': 'movement-1',
+        'part_id': 'part-1',
+        'movement_type': 'out',
+        'quantity': 2,
+        'created_at': '2026-12-06T00:00:00.000Z',
+        'note': 'Used on a work order',
+      });
+
+      expect(movement.partId, 'part-1');
+      expect(movement.movementType, 'out');
+      expect(movement.quantity, 2);
+      expect(movement.createdAt.isUtc, isTrue);
+      expect(movement.note, 'Used on a work order');
+    });
+  });
+
 }
