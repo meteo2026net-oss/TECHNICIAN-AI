@@ -208,6 +208,59 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
     }
   }
 
+
+  Future<void> _recordStockMovement(InventoryPart part) async {
+    final quantity = TextEditingController(text: '1');
+    final note = TextEditingController();
+    var movementType = 'in';
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: Text('حركة مخزون: ${part.name}'),
+          content: Column(mainAxisSize: MainAxisSize.min, children: [
+            DropdownButtonFormField<String>(
+              initialValue: movementType,
+              decoration: const InputDecoration(labelText: 'نوع الحركة'),
+              items: const [
+                DropdownMenuItem(value: 'in', child: Text('إدخال للمخزون')),
+                DropdownMenuItem(value: 'out', child: Text('صرف من المخزون')),
+              ],
+              onChanged: (value) {
+                if (value != null) setDialogState(() => movementType = value);
+              },
+            ),
+            TextField(controller: quantity, keyboardType: TextInputType.number,
+              decoration: const InputDecoration(labelText: 'الكمية')),
+            TextField(controller: note,
+              decoration: const InputDecoration(labelText: 'ملاحظة')),
+          ]),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('إلغاء')),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext,
+                int.tryParse(quantity.text) != null &&
+                int.parse(quantity.text) > 0),
+              child: const Text('تسجيل الحركة')),
+          ],
+        ),
+      ),
+    );
+    if (saved == true) {
+      try {
+        await _repository.recordInventoryMovement(
+          partId: part.id, movementType: movementType,
+          quantity: int.parse(quantity.text), note: note.text);
+        _refresh();
+      } catch (_) {
+        _showError('تعذر تسجيل الحركة. قد يكون الرصيد غير كافٍ أو لم يتم تطبيق مخطط قاعدة البيانات.');
+      }
+    }
+    quantity.dispose();
+    note.dispose();
+  }
+
   Future<void> _addPart() async {
     final name = TextEditingController();
     final sku = TextEditingController();
@@ -358,6 +411,7 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
           itemBuilder: (p) => Card(child: ListTile(
             leading: const CircleAvatar(child: Icon(Icons.inventory_2_outlined)),
             title: Text(p.name),
+            onTap: () => _recordStockMovement(p),
             subtitle: Text('الرصيد: ${p.quantity} • حد إعادة الطلب: ${p.reorderLevel}'),
             trailing: p.quantity <= p.reorderLevel
               ? const Icon(Icons.warning_amber_rounded)
