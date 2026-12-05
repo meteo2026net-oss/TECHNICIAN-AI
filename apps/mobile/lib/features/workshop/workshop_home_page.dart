@@ -236,7 +236,7 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
                       return ListTile(
                         leading: const Icon(Icons.history),
                         title: Text(
-                          '${WorkOrderStatus.labelAr(event.oldStatus)} ← ${WorkOrderStatus.labelAr(event.newStatus)}',
+                          'من ${WorkOrderStatus.labelAr(event.oldStatus)} إلى ${WorkOrderStatus.labelAr(event.newStatus)}',
                         ),
                         subtitle: Text(timestamp),
                       );
