@@ -5,11 +5,6 @@ import 'package:technician_ai/features/specialties/specialty_catalog_page.dart';
 void main() {
   testWidgets('renders specialty catalog and supports multiple selections',
       (tester) async {
-    await tester.view.setPhysicalSize(const Size(1200, 1600));
-    await tester.view.setDevicePixelRatio(1);
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-
     await tester.pumpWidget(const MaterialApp(
       home: Directionality(
         textDirection: TextDirection.rtl,
