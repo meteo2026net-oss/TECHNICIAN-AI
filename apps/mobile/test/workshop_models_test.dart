@@ -1,0 +1,74 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:technician_ai/features/workshop/workshop_models.dart';
+
+void main() {
+  group('WorkshopCustomer', () {
+    test('parses a customer row', () {
+      final customer = WorkshopCustomer.fromJson({
+        'id': 'customer-1',
+        'owner_id': 'owner-1',
+        'name': 'Test customer',
+        'phone': '123',
+        'email': null,
+        'notes': null,
+      });
+
+      expect(customer.id, 'customer-1');
+      expect(customer.ownerId, 'owner-1');
+      expect(customer.name, 'Test customer');
+      expect(customer.phone, '123');
+    });
+  });
+
+  group('WorkOrder', () {
+    test('parses a work order row', () {
+      final order = WorkOrder.fromJson({
+        'id': 'order-1',
+        'owner_id': 'owner-1',
+        'customer_id': 'customer-1',
+        'title': 'Device inspection',
+        'status': 'received',
+        'description': 'Initial intake',
+      });
+
+      expect(order.customerId, 'customer-1');
+      expect(order.status, 'received');
+    });
+
+    test('serializes only editable work order fields', () {
+      const order = WorkOrder(
+        id: 'server-id',
+        ownerId: 'server-owner',
+        customerId: 'customer-1',
+        title: 'Repair request',
+        status: 'received',
+      );
+
+      expect(order.toInsertJson(), {
+        'customer_id': 'customer-1',
+        'title': 'Repair request',
+        'status': 'received',
+        'description': null,
+      });
+      expect(order.toInsertJson().containsKey('owner_id'), isFalse);
+      expect(order.toInsertJson().containsKey('id'), isFalse);
+    });
+  });
+
+  group('InventoryPart', () {
+    test('parses stock quantities and reorder level', () {
+      final part = InventoryPart.fromJson({
+        'id': 'part-1',
+        'owner_id': 'owner-1',
+        'name': 'Generic component',
+        'quantity': 8,
+        'reorder_level': 3,
+        'sku': 'GEN-001',
+      });
+
+      expect(part.quantity, 8);
+      expect(part.reorderLevel, 3);
+      expect(part.sku, 'GEN-001');
+    });
+  });
+}
