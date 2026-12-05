@@ -32,6 +32,7 @@ create table if not exists public.work_orders (
     )),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
+  unique (id, owner_id),
   constraint work_orders_customer_owner_fk
     foreign key (customer_id, owner_id)
     references public.customers (id, owner_id)
@@ -40,6 +41,91 @@ create table if not exists public.work_orders (
 
 create index if not exists work_orders_owner_created_idx
   on public.work_orders (owner_id, created_at desc);
+
+-- Immutable audit trail for every work-order status transition.
+create table if not exists public.work_order_status_history (
+  id uuid primary key default gen_random_uuid(),
+  owner_id uuid not null references auth.users(id) on delete cascade,
+  work_order_id uuid not null,
+  old_status text not null,
+  new_status text not null,
+  changed_by uuid not null references auth.users(id),
+  changed_at timestamptz not null default now(),
+  foreign key (work_order_id, owner_id)
+    references public.work_orders(id, owner_id) on delete restrict
+);
+
+create index if not exists work_order_status_history_order_idx
+  on public.work_order_status_history (work_order_id, changed_at desc);
+
+alter table public.work_order_status_history enable row level security;
+grant select on public.work_order_status_history to authenticated;
+
+create policy work_order_status_history_owner_read
+  on public.work_order_status_history for select to authenticated
+  using ((select auth.uid()) = owner_id);
+
+-- Status transitions are performed atomically with their audit entry.
+create or replace function public.transition_work_order_status(
+  p_work_order_id uuid,
+  p_new_status text
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  v_owner_id uuid := auth.uid();
+  v_old_status text;
+  v_allowed text[];
+begin
+  if v_owner_id is null then
+    raise exception 'Authentication required' using errcode = '42501';
+  end if;
+
+  select w.status into v_old_status
+    from public.work_orders w
+   where w.id = p_work_order_id
+     and w.owner_id = v_owner_id
+   for update;
+
+  if not found then
+    raise exception 'Work order not found' using errcode = 'P0002';
+  end if;
+
+  v_allowed := case v_old_status
+    when 'received' then array['diagnosing', 'cancelled']
+    when 'diagnosing' then array['awaiting_approval', 'awaiting_part', 'in_progress', 'cancelled']
+    when 'awaiting_approval' then array['awaiting_part', 'in_progress', 'cancelled']
+    when 'awaiting_part' then array['in_progress', 'cancelled']
+    when 'in_progress' then array['awaiting_part', 'ready', 'cancelled']
+    when 'ready' then array['in_progress', 'delivered', 'cancelled']
+    else array[]::text[]
+  end;
+
+  if p_new_status is null or not (p_new_status = any(v_allowed)) then
+    raise exception 'Invalid work order status transition' using errcode = '22023';
+  end if;
+
+  update public.work_orders
+     set status = p_new_status, updated_at = now()
+   where id = p_work_order_id and owner_id = v_owner_id;
+
+  insert into public.work_order_status_history (
+    owner_id, work_order_id, old_status, new_status, changed_by
+  ) values (
+    v_owner_id, p_work_order_id, v_old_status, p_new_status, v_owner_id
+  );
+
+  return p_work_order_id;
+end;
+$;
+
+revoke all on function public.transition_work_order_status(uuid, text)
+  from public, anon;
+grant execute on function public.transition_work_order_status(uuid, text)
+  to authenticated;
 
 create table if not exists public.parts_inventory (
   id uuid primary key default gen_random_uuid(),
@@ -59,9 +145,8 @@ alter table public.customers enable row level security;
 alter table public.work_orders enable row level security;
 alter table public.parts_inventory enable row level security;
 
-grant select, insert, update, delete
-  on public.customers, public.work_orders
-  to authenticated;
+grant select, insert, update, delete on public.customers to authenticated;
+grant select, insert, delete on public.work_orders to authenticated;
 
 grant select, delete
   on public.parts_inventory
@@ -102,17 +187,6 @@ create policy "work_orders_owner_insert" on public.work_orders
       select 1 from public.customers c
       where c.id = work_orders.customer_id
         and c.owner_id = work_orders.owner_id
-    )
-  );
-
-create policy "work_orders_owner_update" on public.work_orders
-  for update to authenticated
-  using ((select auth.uid()) = owner_id)
-  with check (
-    (select auth.uid()) = owner_id
-    and exists (
-      select 1 from public.customers c
-      where c.id = customer_id and c.owner_id = owner_id
     )
   );
 
