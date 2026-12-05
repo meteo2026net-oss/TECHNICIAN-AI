@@ -17,13 +17,14 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
   late final TabController _tabs;
   late Future<List<WorkshopCustomer>> _customers;
   late Future<List<WorkOrder>> _orders;
+  late Future<List<CustomerDevice>> _devices;
   late Future<List<InventoryPart>> _inventory;
 
   @override
   void initState() {
     super.initState();
     _repository = WorkshopRepository(Supabase.instance.client);
-    _tabs = TabController(length: 3, vsync: this);
+    _tabs = TabController(length: 4, vsync: this);
     _reload();
   }
 
@@ -36,6 +37,7 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
   void _reload() {
     _customers = _repository.listCustomers();
     _orders = _repository.listWorkOrders();
+    _devices = _repository.listDevices();
     _inventory = _repository.listInventory();
   }
 
@@ -79,6 +81,65 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
       }
     }
     name.dispose(); phone.dispose(); email.dispose();
+  }
+
+
+  Future<void> _addDevice() async {
+    final brand = TextEditingController();
+    final model = TextEditingController();
+    final type = TextEditingController(text: 'هاتف محمول');
+    final serial = TextEditingController();
+    final notes = TextEditingController();
+    String? customerId;
+    try {
+      final customers = await _repository.listCustomers();
+      if (!mounted) return;
+      if (customers.isEmpty) {
+        _showError('أضف عميلاً أولاً قبل تسجيل جهاز.');
+        return;
+      }
+      customerId = customers.first.id;
+      final saved = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => StatefulBuilder(
+          builder: (context, setDialogState) => AlertDialog(
+            title: const Text('تسجيل جهاز'),
+            content: SingleChildScrollView(child: Column(
+              mainAxisSize: MainAxisSize.min, children: [
+                DropdownButtonFormField<String>(
+                  value: customerId,
+                  decoration: const InputDecoration(labelText: 'العميل'),
+                  items: customers.map((c) => DropdownMenuItem(
+                    value: c.id, child: Text(c.name))).toList(),
+                  onChanged: (v) => setDialogState(() => customerId = v)),
+                TextField(controller: type, decoration: const InputDecoration(labelText: 'نوع الجهاز')),
+                TextField(controller: brand, decoration: const InputDecoration(labelText: 'الشركة المصنعة')),
+                TextField(controller: model, decoration: const InputDecoration(labelText: 'الطراز')),
+                TextField(controller: serial, decoration: const InputDecoration(labelText: 'الرقم التسلسلي')),
+                TextField(controller: notes, decoration: const InputDecoration(labelText: 'ملاحظات')),
+              ])),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(dialogContext, false),
+                child: const Text('إلغاء')),
+              FilledButton(onPressed: () => Navigator.pop(dialogContext,
+                customerId != null && type.text.trim().isNotEmpty &&
+                brand.text.trim().isNotEmpty && model.text.trim().isNotEmpty),
+                child: const Text('حفظ')),
+            ],
+          ),
+        ),
+      );
+      if (saved == true && customerId != null) {
+        await _repository.createDevice(
+          customerId: customerId!, deviceType: type.text, brand: brand.text,
+          model: model.text, serialNumber: serial.text, notes: notes.text);
+        _refresh();
+      }
+    } catch (_) {
+      _showError('تعذر تسجيل الجهاز. تحقق من إعداد قاعدة البيانات.');
+    } finally {
+      brand.dispose(); model.dispose(); type.dispose(); serial.dispose(); notes.dispose();
+    }
   }
 
   Future<void> _addWorkOrder() async {
@@ -221,9 +282,9 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
 
   @override
   Widget build(BuildContext context) {
-    final actions = <VoidCallback>[_addCustomer, _addWorkOrder, _addPart];
-    final labels = ['عميل جديد', 'أمر صيانة', 'صنف جديد'];
-    final icons = [Icons.person_add_alt_1, Icons.add_task, Icons.inventory_2_outlined];
+    final actions = <VoidCallback>[_addCustomer, _addDevice, _addWorkOrder, _addPart];
+    final labels = ['عميل جديد', 'جهاز جديد', 'أمر صيانة', 'صنف جديد'];
+    final icons = [Icons.person_add_alt_1, Icons.devices_other, Icons.add_task, Icons.inventory_2_outlined];
     return Scaffold(
       appBar: AppBar(
         title: const Text('إدارة الورشة'),
@@ -231,6 +292,7 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
           onPressed: _signOut, icon: const Icon(Icons.logout))],
         bottom: TabBar(controller: _tabs, tabs: const [
           Tab(icon: Icon(Icons.people_outline), text: 'العملاء'),
+          Tab(icon: Icon(Icons.devices_other), text: 'الأجهزة'),
           Tab(icon: Icon(Icons.build_circle_outlined), text: 'الصيانة'),
           Tab(icon: Icon(Icons.inventory_2_outlined), text: 'المخزون'),
         ]),
@@ -249,6 +311,13 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
             leading: const CircleAvatar(child: Icon(Icons.person_outline)),
             title: Text(c.name),
             subtitle: Text(c.phone ?? c.email ?? 'لا توجد بيانات اتصال')))),
+
+        _asyncList<CustomerDevice>(
+          future: _devices, emptyText: 'لا توجد أجهزة مسجلة بعد.',
+          itemBuilder: (d) => Card(child: ListTile(
+            leading: const CircleAvatar(child: Icon(Icons.devices_other)),
+            title: Text('${d.brand} ${d.model}'),
+            subtitle: Text('${d.deviceType} • ${d.serialNumber ?? 'دون رقم تسلسلي'}')))),
         _asyncList<WorkOrder>(
           future: _orders, emptyText: 'لا توجد أوامر صيانة بعد.',
           itemBuilder: (o) => Card(child: ListTile(
