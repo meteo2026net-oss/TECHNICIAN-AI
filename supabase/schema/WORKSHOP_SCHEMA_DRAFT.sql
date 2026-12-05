@@ -247,7 +247,7 @@ begin
     raise exception 'Authentication required' using errcode = '42501';
   end if;
 
-  if p_movement_type not in ('in', 'out') then
+  if p_movement_type is null or p_movement_type not in ('in', 'out') then
     raise exception 'Invalid movement type' using errcode = '22023';
   end if;
 
