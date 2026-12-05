@@ -21,6 +21,18 @@ abstract final class WorkOrderStatus {
 
   static bool canTransition(String current, String next) =>
       transitions[current]?.contains(next) ?? false;
+
+  static String labelAr(String status) => switch (status) {
+        received => 'مستلم',
+        diagnosing => 'قيد الفحص',
+        awaitingApproval => 'بانتظار الموافقة',
+        awaitingPart => 'بانتظار قطعة',
+        inProgress => 'قيد العمل',
+        ready => 'جاهز',
+        delivered => 'تم التسليم',
+        cancelled => 'ملغي',
+        _ => status,
+      };
 }
 
 class WorkshopCustomer {
@@ -90,6 +102,31 @@ class WorkOrder {
         'title': title,
         'description': description,
       };
+}
+
+class WorkOrderStatusEvent {
+  const WorkOrderStatusEvent({
+    required this.id,
+    required this.oldStatus,
+    required this.newStatus,
+    required this.changedAt,
+    required this.changedBy,
+  });
+
+  final String id;
+  final String oldStatus;
+  final String newStatus;
+  final DateTime changedAt;
+  final String changedBy;
+
+  factory WorkOrderStatusEvent.fromJson(Map<String, dynamic> json) =>
+      WorkOrderStatusEvent(
+        id: json['id'] as String,
+        oldStatus: json['old_status'] as String,
+        newStatus: json['new_status'] as String,
+        changedAt: DateTime.parse(json['changed_at'] as String),
+        changedBy: json['changed_by'] as String,
+      );
 }
 
 class InventoryPart {
