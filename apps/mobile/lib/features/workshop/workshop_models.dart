@@ -1,3 +1,28 @@
+abstract final class WorkOrderStatus {
+  static const received = 'received';
+  static const diagnosing = 'diagnosing';
+  static const awaitingApproval = 'awaiting_approval';
+  static const awaitingPart = 'awaiting_part';
+  static const inProgress = 'in_progress';
+  static const ready = 'ready';
+  static const delivered = 'delivered';
+  static const cancelled = 'cancelled';
+
+  static const Map<String, Set<String>> transitions = {
+    received: {diagnosing, cancelled},
+    diagnosing: {awaitingApproval, awaitingPart, inProgress, cancelled},
+    awaitingApproval: {awaitingPart, inProgress, cancelled},
+    awaitingPart: {inProgress, cancelled},
+    inProgress: {awaitingPart, ready, cancelled},
+    ready: {inProgress, delivered, cancelled},
+    delivered: {},
+    cancelled: {},
+  };
+
+  static bool canTransition(String current, String next) =>
+      transitions[current]?.contains(next) ?? false;
+}
+
 class WorkshopCustomer {
   const WorkshopCustomer({
     required this.id,
