@@ -146,7 +146,9 @@ alter table public.work_orders enable row level security;
 alter table public.parts_inventory enable row level security;
 
 grant select, insert, update, delete on public.customers to authenticated;
-grant select, insert, delete on public.work_orders to authenticated;
+grant select, delete on public.work_orders to authenticated;
+grant insert (owner_id, customer_id, title, description)
+  on public.work_orders to authenticated;
 
 grant select, delete
   on public.parts_inventory
