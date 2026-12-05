@@ -95,3 +95,37 @@ class InventoryPart {
         sku: json['sku'] as String?,
       );
 }
+
+class CustomerDevice {
+  const CustomerDevice({
+    required this.id,
+    required this.ownerId,
+    required this.customerId,
+    required this.deviceType,
+    required this.brand,
+    required this.model,
+    this.serialNumber,
+    this.notes,
+  });
+
+  final String id;
+  final String ownerId;
+  final String customerId;
+  final String deviceType;
+  final String brand;
+  final String model;
+  final String? serialNumber;
+  final String? notes;
+
+  factory CustomerDevice.fromJson(Map<String, dynamic> json) =>
+      CustomerDevice(
+        id: json['id'] as String,
+        ownerId: json['owner_id'] as String,
+        customerId: json['customer_id'] as String,
+        deviceType: json['device_type'] as String,
+        brand: json['brand'] as String,
+        model: json['model'] as String,
+        serialNumber: json['serial_number'] as String?,
+        notes: json['notes'] as String?,
+      );
+}
