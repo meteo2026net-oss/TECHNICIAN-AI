@@ -98,7 +98,6 @@ class WorkshopRepository {
           'customer_id': customerId,
           'title': title.trim(),
           'description': description?.trim(),
-          'status': 'received',
         })
         .select()
         .single();
