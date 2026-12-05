@@ -109,18 +109,21 @@ class WorkshopRepository {
     required String workOrderId,
     required String status,
   }) async {
-    const allowed = {
-      'received', 'diagnosing', 'awaiting_approval', 'awaiting_part',
-      'in_progress', 'ready', 'delivered', 'cancelled',
-    };
-    if (!allowed.contains(status)) {
-      throw ArgumentError.value(status, 'status', 'حالة غير صالحة');
-    }
-    await _client
+    final currentRows = await _client
         .from('work_orders')
-        .update({'status': status, 'updated_at': DateTime.now().toUtc().toIso8601String()})
+        .select('status')
         .eq('id', workOrderId)
-        .eq('owner_id', _ownerId);
+        .eq('owner_id', _ownerId)
+        .single();
+    final currentStatus = currentRows['status'] as String;
+    if (!WorkOrderStatus.canTransition(currentStatus, status)) {
+      throw ArgumentError.value(
+        status, 'status', 'انتقال حالة أمر الصيانة غير مسموح');
+    }
+    await _client.rpc('transition_work_order_status', params: {
+      'p_work_order_id': workOrderId,
+      'p_new_status': status,
+    });
   }
 
   Future<List<InventoryPart>> listInventory() async {
