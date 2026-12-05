@@ -105,6 +105,24 @@ class WorkshopRepository {
     return WorkOrder.fromJson(row);
   }
 
+  Future<void> updateWorkOrderStatus({
+    required String workOrderId,
+    required String status,
+  }) async {
+    const allowed = {
+      'received', 'diagnosing', 'awaiting_approval', 'awaiting_part',
+      'in_progress', 'ready', 'delivered', 'cancelled',
+    };
+    if (!allowed.contains(status)) {
+      throw ArgumentError.value(status, 'status', 'حالة غير صالحة');
+    }
+    await _client
+        .from('work_orders')
+        .update({'status': status, 'updated_at': DateTime.now().toUtc().toIso8601String()})
+        .eq('id', workOrderId)
+        .eq('owner_id', _ownerId);
+  }
+
   Future<List<InventoryPart>> listInventory() async {
     final rows = await _client
         .from('parts_inventory')
