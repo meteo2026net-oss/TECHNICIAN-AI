@@ -1,0 +1,64 @@
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import 'workshop_models.dart';
+
+class WorkshopRepository {
+  WorkshopRepository(this._client);
+
+  final SupabaseClient _client;
+
+  String get _ownerId {
+    final id = _client.auth.currentUser?.id;
+    if (id == null) {
+      throw const AuthException('يجب تسجيل الدخول أولاً.');
+    }
+    return id;
+  }
+
+  Future<List<WorkshopCustomer>> listCustomers() async {
+    final rows = await _client
+        .from('customers')
+        .select()
+        .eq('owner_id', _ownerId)
+        .order('created_at', ascending: false);
+    return rows.map(WorkshopCustomer.fromJson).toList();
+  }
+
+  Future<WorkshopCustomer> createCustomer({
+    required String name,
+    String? phone,
+    String? email,
+    String? notes,
+  }) async {
+    final row = await _client
+        .from('customers')
+        .insert({
+          'owner_id': _ownerId,
+          'name': name.trim(),
+          'phone': phone?.trim(),
+          'email': email?.trim(),
+          'notes': notes?.trim(),
+        })
+        .select()
+        .single();
+    return WorkshopCustomer.fromJson(row);
+  }
+
+  Future<List<WorkOrder>> listWorkOrders() async {
+    final rows = await _client
+        .from('work_orders')
+        .select()
+        .eq('owner_id', _ownerId)
+        .order('created_at', ascending: false);
+    return rows.map(WorkOrder.fromJson).toList();
+  }
+
+  Future<List<InventoryPart>> listInventory() async {
+    final rows = await _client
+        .from('parts_inventory')
+        .select()
+        .eq('owner_id', _ownerId)
+        .order('name', ascending: true);
+    return rows.map(InventoryPart.fromJson).toList();
+  }
+}
