@@ -198,6 +198,16 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
     }
   }
 
+  Future<void> _changeOrderStatus(WorkOrder order, String status) async {
+    try {
+      await _repository.updateWorkOrderStatus(
+        workOrderId: order.id, status: status);
+      _refresh();
+    } catch (_) {
+      _showError('تعذر تحديث حالة أمر الصيانة.');
+    }
+  }
+
   Future<void> _addPart() async {
     final name = TextEditingController();
     final sku = TextEditingController();
@@ -323,7 +333,26 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
           itemBuilder: (o) => Card(child: ListTile(
             leading: const CircleAvatar(child: Icon(Icons.build_outlined)),
             title: Text(o.title),
-            subtitle: Text('الحالة: ${o.status}')))),
+            subtitle: Text('الحالة: ${o.status}'),
+            trailing: DropdownButton<String>(
+              value: o.status,
+              underline: const SizedBox.shrink(),
+              items: const [
+                DropdownMenuItem(value: 'received', child: Text('مستلم')),
+                DropdownMenuItem(value: 'diagnosing', child: Text('قيد الفحص')),
+                DropdownMenuItem(value: 'awaiting_approval', child: Text('بانتظار الموافقة')),
+                DropdownMenuItem(value: 'awaiting_part', child: Text('بانتظار قطعة')),
+                DropdownMenuItem(value: 'in_progress', child: Text('قيد العمل')),
+                DropdownMenuItem(value: 'ready', child: Text('جاهز')),
+                DropdownMenuItem(value: 'delivered', child: Text('تم التسليم')),
+                DropdownMenuItem(value: 'cancelled', child: Text('ملغي')),
+              ],
+              onChanged: (value) {
+                if (value != null && value != o.status) {
+                  _changeOrderStatus(o, value);
+                }
+              },
+            )))),
         _asyncList<InventoryPart>(
           future: _inventory, emptyText: 'لا توجد أصناف مخزون بعد.',
           itemBuilder: (p) => Card(child: ListTile(
