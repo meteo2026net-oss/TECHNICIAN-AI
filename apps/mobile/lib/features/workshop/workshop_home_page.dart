@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../specialties/specialty_catalog_page.dart';
 import 'workshop_models.dart';
 import 'workshop_repository.dart';
 
@@ -351,8 +352,17 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
     return Scaffold(
       appBar: AppBar(
         title: const Text('إدارة الورشة'),
-        actions: [IconButton(tooltip: 'تسجيل الخروج',
-          onPressed: _signOut, icon: const Icon(Icons.logout))],
+        actions: [
+          IconButton(
+            tooltip: 'التخصصات الفنية',
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (_) => const SpecialtyCatalogPage(),
+            )),
+            icon: const Icon(Icons.category_outlined),
+          ),
+          IconButton(tooltip: 'تسجيل الخروج',
+            onPressed: _signOut, icon: const Icon(Icons.logout)),
+        ],
         bottom: TabBar(controller: _tabs, tabs: const [
           Tab(icon: Icon(Icons.people_outline), text: 'العملاء'),
           Tab(icon: Icon(Icons.devices_other), text: 'الأجهزة'),
