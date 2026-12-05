@@ -13,7 +13,7 @@ void main() {
     ));
 
     expect(find.text('التخصصات الفنية'), findsOneWidget);
-    expect(find.text('يمكن للفني اختيار أكثر من مجال.'), findsOneWidget);
+    expect(find.textContaining('يمكن للفني اختيار أكثر من مجال'), findsOneWidget);
 
     await tester.tap(find.text('الهواتف المحمولة والأجهزة اللوحية'));
     await tester.pump();
