@@ -1,14 +1,15 @@
 name: technician_ai
 description: Multi-specialty technician assistant and workshop management app.
 publish_to: "none"
-version: 0.1.0+1
+version: 0.2.0+2
 
 environment:
-  sdk: ">=3.5.0 <4.0.0"
+  sdk: ">=3.9.0 <4.0.0"
 
 dependencies:
   flutter:
     sdk: flutter
+  supabase_flutter: ^2.18.3
 
 dev_dependencies:
   flutter_test:
