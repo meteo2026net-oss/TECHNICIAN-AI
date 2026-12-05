@@ -1,0 +1,149 @@
+import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import 'auth_service.dart';
+
+class AuthPage extends StatefulWidget {
+  const AuthPage({super.key});
+
+  @override
+  State<AuthPage> createState() => _AuthPageState();
+}
+
+class _AuthPageState extends State<AuthPage> {
+  final _email = TextEditingController();
+  final _password = TextEditingController();
+  late final AuthService _auth;
+  bool _register = false;
+  bool _busy = false;
+  String? _message;
+
+  @override
+  void initState() {
+    super.initState();
+    _auth = AuthService(Supabase.instance.client);
+  }
+
+  @override
+  void dispose() {
+    _email.dispose();
+    _password.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (_email.text.trim().isEmpty || _password.text.isEmpty) {
+      setState(() => _message = 'أدخل البريد الإلكتروني وكلمة المرور.');
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _message = null;
+    });
+    try {
+      if (_register) {
+        await _auth.signUp(email: _email.text, password: _password.text);
+        if (mounted) {
+          setState(() => _message =
+              'تم إرسال طلب التسجيل. تحقق من بريدك إذا كان تأكيد البريد مفعلاً.');
+        }
+      } else {
+        await _auth.signIn(email: _email.text, password: _password.text);
+        if (mounted) {
+          setState(() => _message = 'تم تسجيل الدخول بنجاح.');
+        }
+      }
+    } on AuthException catch (error) {
+      if (mounted) setState(() => _message = error.message);
+    } catch (_) {
+      if (mounted) setState(() => _message = 'تعذر إتمام الطلب. حاول لاحقاً.');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _resetPassword() async {
+    if (_email.text.trim().isEmpty) {
+      setState(() => _message = 'أدخل بريدك الإلكتروني أولاً.');
+      return;
+    }
+    try {
+      await _auth.resetPassword(_email.text);
+      if (mounted) {
+        setState(() => _message = 'إذا كان البريد مسجلاً فستصلك رسالة استعادة.');
+      }
+    } on AuthException catch (error) {
+      if (mounted) setState(() => _message = error.message);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('TECHNICIAN AI')),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 440),
+          child: ListView(
+            padding: const EdgeInsets.all(24),
+            shrinkWrap: true,
+            children: [
+              const Icon(Icons.handyman_outlined, size: 56),
+              const SizedBox(height: 16),
+              Text(
+                _register ? 'إنشاء حساب فني' : 'تسجيل الدخول',
+                style: Theme.of(context).textTheme.headlineSmall,
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 24),
+              TextField(
+                controller: _email,
+                keyboardType: TextInputType.emailAddress,
+                autofillHints: const [AutofillHints.email],
+                decoration: const InputDecoration(
+                  labelText: 'البريد الإلكتروني',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _password,
+                obscureText: true,
+                autofillHints: const [AutofillHints.password],
+                decoration: const InputDecoration(
+                  labelText: 'كلمة المرور',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 16),
+              FilledButton(
+                onPressed: _busy ? null : _submit,
+                child: Text(_busy
+                    ? 'يرجى الانتظار...'
+                    : _register
+                        ? 'إنشاء الحساب'
+                        : 'دخول'),
+              ),
+              TextButton(
+                onPressed: _busy
+                    ? null
+                    : () => setState(() => _register = !_register),
+                child: Text(_register
+                    ? 'لديك حساب؟ تسجيل الدخول'
+                    : 'إنشاء حساب جديد'),
+              ),
+              TextButton(
+                onPressed: _busy ? null : _resetPassword,
+                child: const Text('نسيت كلمة المرور؟'),
+              ),
+              if (_message != null) ...[
+                const SizedBox(height: 12),
+                Text(_message!, textAlign: TextAlign.center),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
