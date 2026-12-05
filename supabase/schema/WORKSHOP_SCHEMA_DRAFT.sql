@@ -60,7 +60,17 @@ alter table public.work_orders enable row level security;
 alter table public.parts_inventory enable row level security;
 
 grant select, insert, update, delete
-  on public.customers, public.work_orders, public.parts_inventory
+  on public.customers, public.work_orders
+  to authenticated;
+
+grant select, insert, delete
+  on public.parts_inventory
+  to authenticated;
+
+-- Stock quantity is deliberately not client-updatable.
+-- A future inventory ledger/RPC must perform atomic stock movements.
+grant update (sku, name, reorder_level)
+  on public.parts_inventory
   to authenticated;
 
 create policy "customers_owner_select" on public.customers
@@ -90,7 +100,8 @@ create policy "work_orders_owner_insert" on public.work_orders
     (select auth.uid()) = owner_id
     and exists (
       select 1 from public.customers c
-      where c.id = customer_id and c.owner_id = owner_id
+      where c.id = work_orders.customer_id
+        and c.owner_id = work_orders.owner_id
     )
   );
 
