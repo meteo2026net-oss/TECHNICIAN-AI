@@ -72,3 +72,23 @@ void main() {
     });
   });
 }
+
+  group('CustomerDevice', () {
+    test('parses customer-owned equipment', () {
+      final device = CustomerDevice.fromJson({
+        'id': 'device-1',
+        'owner_id': 'owner-1',
+        'customer_id': 'customer-1',
+        'device_type': 'Laptop',
+        'brand': 'Example',
+        'model': 'Model X',
+        'serial_number': 'SN-001',
+        'notes': null,
+      });
+
+      expect(device.customerId, 'customer-1');
+      expect(device.brand, 'Example');
+      expect(device.model, 'Model X');
+      expect(device.serialNumber, 'SN-001');
+    });
+  });
