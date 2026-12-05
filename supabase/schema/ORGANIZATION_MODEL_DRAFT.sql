@@ -92,7 +92,8 @@ alter table public.branches enable row level security;
 alter table public.branch_members enable row level security;
 alter table public.specialty_subscriptions enable row level security;
 
-grant select, insert, update on public.organizations to authenticated;
+grant select, insert on public.organizations to authenticated;
+grant update (name) on public.organizations to authenticated;
 grant select, insert on public.organization_members to authenticated;
 grant select, insert on public.branches to authenticated;
 grant select on public.branch_members to authenticated;
