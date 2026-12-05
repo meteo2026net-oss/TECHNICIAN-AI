@@ -71,9 +71,8 @@ void main() {
       expect(part.sku, 'GEN-001');
     });
   });
-}
 
-  group('CustomerDevice', () {
+group('CustomerDevice', () {
     test('parses customer-owned equipment', () {
       final device = CustomerDevice.fromJson({
         'id': 'device-1',
@@ -92,3 +91,4 @@ void main() {
       expect(device.serialNumber, 'SN-001');
     });
   });
+}
