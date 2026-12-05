@@ -171,16 +171,20 @@ class WorkshopRepository {
     if (quantity < 0 || reorderLevel < 0) {
       throw ArgumentError('الكميات لا يمكن أن تكون سالبة.');
     }
+    final createdId = await _client.rpc(
+      'create_inventory_part',
+      params: {
+        'p_name': name.trim(),
+        'p_quantity': quantity,
+        'p_reorder_level': reorderLevel,
+        'p_sku': sku?.trim(),
+      },
+    ) as String;
     final row = await _client
         .from('parts_inventory')
-        .insert({
-          'owner_id': _ownerId,
-          'name': name.trim(),
-          'quantity': quantity,
-          'reorder_level': reorderLevel,
-          'sku': sku?.trim(),
-        })
         .select()
+        .eq('id', createdId)
+        .eq('owner_id', _ownerId)
         .single();
     return InventoryPart.fromJson(row);
   }
