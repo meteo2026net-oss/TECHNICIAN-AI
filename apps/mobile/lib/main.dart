@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'core/app_config.dart';
-import 'features/auth/auth_page.dart';
+import 'features/auth/auth_gate.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -36,7 +36,7 @@ class TechnicianAiApp extends StatelessWidget {
       home: Directionality(
         textDirection: TextDirection.rtl,
         child: supabaseConfigured
-            ? const AuthPage()
+            ? const AuthGate()
             : const SetupRequiredPage(),
       ),
     );
