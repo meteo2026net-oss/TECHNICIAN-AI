@@ -92,12 +92,50 @@ alter table public.branches enable row level security;
 alter table public.branch_members enable row level security;
 alter table public.specialty_subscriptions enable row level security;
 
-grant select, insert on public.organizations to authenticated;
+grant select on public.organizations to authenticated;
 grant update (name) on public.organizations to authenticated;
-grant select, insert on public.organization_members to authenticated;
+grant select on public.organization_members to authenticated;
 grant select, insert on public.branches to authenticated;
 grant select on public.branch_members to authenticated;
 grant select on public.specialty_subscriptions to authenticated;
+
+-- Create the organization and its first owner membership in one transaction.
+-- The mobile client cannot directly insert roles or assign membership rows.
+create or replace function public.create_organization_with_owner(p_name text)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  v_user_id uuid := auth.uid();
+  v_organization_id uuid;
+begin
+  if v_user_id is null then
+    raise exception 'Authentication required' using errcode = '42501';
+  end if;
+  if p_name is null or length(trim(p_name)) not between 1 and 160 then
+    raise exception 'Invalid organization name' using errcode = '22023';
+  end if;
+
+  insert into public.organizations (name, created_by)
+  values (trim(p_name), v_user_id)
+  returning id into v_organization_id;
+
+  insert into public.organization_members (
+    organization_id, user_id, role, membership_status
+  ) values (
+    v_organization_id, v_user_id, 'owner', 'active'
+  );
+
+  return v_organization_id;
+end;
+$;
+
+revoke all on function public.create_organization_with_owner(text)
+  from public, anon;
+grant execute on function public.create_organization_with_owner(text)
+  to authenticated;
 
 -- An organization creator may read it before the first membership row exists.
 create policy organizations_read_member_or_creator
@@ -111,10 +149,6 @@ create policy organizations_read_member_or_creator
         and m.membership_status = 'active'
     )
   );
-
-create policy organizations_insert_creator
-  on public.organizations for insert to authenticated
-  with check (created_by = (select auth.uid()));
 
 create policy organizations_update_owner_admin
   on public.organizations for update to authenticated
@@ -138,19 +172,6 @@ create policy organizations_update_owner_admin
 create policy organization_members_read_self
   on public.organization_members for select to authenticated
   using (user_id = (select auth.uid()));
-
-create policy organization_members_insert_initial_owner
-  on public.organization_members for insert to authenticated
-  with check (
-    user_id = (select auth.uid())
-    and role = 'owner'
-    and membership_status = 'active'
-    and exists (
-      select 1 from public.organizations o
-      where o.id = organization_members.organization_id
-        and o.created_by = (select auth.uid())
-    )
-  );
 
 create policy branches_read_member
   on public.branches for select to authenticated
