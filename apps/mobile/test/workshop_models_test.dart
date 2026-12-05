@@ -41,6 +41,7 @@ void main() {
         'owner_id': 'owner-1',
         'customer_id': 'customer-1',
         'title': 'Device inspection',
+        'status': 'received',
         'description': 'Initial intake',
       });
 
@@ -60,7 +61,6 @@ void main() {
       expect(order.toInsertJson(), {
         'customer_id': 'customer-1',
         'title': 'Repair request',
-        'status': 'received',
         'description': null,
       });
       expect(order.toInsertJson().containsKey('owner_id'), isFalse);
