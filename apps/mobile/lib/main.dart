@@ -1,11 +1,25 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
-void main() {
-  runApp(const TechnicianAiApp());
+import 'core/app_config.dart';
+import 'features/auth/auth_page.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final config = AppConfig.fromEnvironment();
+  if (config.isConfigured) {
+    await Supabase.initialize(
+      url: config.supabaseUrl,
+      publishableKey: config.supabasePublishableKey,
+    );
+  }
+  runApp(TechnicianAiApp(supabaseConfigured: config.isConfigured));
 }
 
 class TechnicianAiApp extends StatelessWidget {
-  const TechnicianAiApp({super.key});
+  const TechnicianAiApp({super.key, this.supabaseConfigured = false});
+
+  final bool supabaseConfigured;
 
   @override
   Widget build(BuildContext context) {
@@ -19,106 +33,45 @@ class TechnicianAiApp extends StatelessWidget {
         ),
         useMaterial3: true,
       ),
-      home: const Directionality(
+      home: Directionality(
         textDirection: TextDirection.rtl,
-        child: TechnicianHomePage(),
+        child: supabaseConfigured
+            ? const AuthPage()
+            : const SetupRequiredPage(),
       ),
     );
   }
 }
 
-class TechnicianHomePage extends StatelessWidget {
-  const TechnicianHomePage({super.key});
-
-  static const specialties = <String>[
-    'صيانة الهواتف المحمولة',
-    'صيانة الكمبيوتر واللابتوب',
-    'الشاشات والتلفزيونات',
-    'الأجهزة المنزلية',
-    'السيارات',
-    'الإلكترونيات العامة',
-    'الشبكات والاتصالات',
-    'الطابعات وأجهزة المكتب',
-    'الكهرباء والطاقة',
-    'الكاميرات وأنظمة المراقبة',
-    'أجهزة الألعاب',
-    'الأجهزة الطبية غير الحرجة',
-    'المعدات الصناعية',
-    'أجهزة الصوت والمسرح المنزلي',
-    'الساعات الذكية والأجهزة القابلة للارتداء',
-    'التكييف والتبريد',
-    'ملحقات الكمبيوتر',
-  ];
+class SetupRequiredPage extends StatelessWidget {
+  const SetupRequiredPage({super.key});
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('TECHNICIAN AI'),
-        actions: [
-          IconButton(
-            tooltip: 'الإعدادات',
-            onPressed: () {},
-            icon: const Icon(Icons.settings_outlined),
-          ),
-        ],
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'مساعدك الفني وإدارة ورشتك',
-                    style: Theme.of(context).textTheme.headlineSmall,
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'منصة متعددة التخصصات لتنظيم أعمال الصيانة '
-                    'والوصول إلى أدوات الفنيين.',
-                    style: Theme.of(context).textTheme.bodyMedium,
-                  ),
-                ],
+      appBar: AppBar(title: const Text('TECHNICIAN AI')),
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.cloud_off_outlined, size: 52),
+              const SizedBox(height: 16),
+              Text(
+                'يلزم إعداد الاتصال بالخلفية',
+                style: Theme.of(context).textTheme.titleLarge,
               ),
-            ),
-          ),
-          const SizedBox(height: 20),
-          Text(
-            'التخصصات المتاحة',
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-          const SizedBox(height: 8),
-          ...specialties.map(
-            (specialty) => Card(
-              child: ListTile(
-                leading: const CircleAvatar(
-                  child: Icon(Icons.build_outlined),
-                ),
-                title: Text(specialty),
-                trailing: const Icon(Icons.chevron_left),
-                onTap: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(
-                        'سيتم تفعيل وحدة $specialty ضمن مراحل التطوير.',
-                      ),
-                    ),
-                  );
-                },
+              const SizedBox(height: 8),
+              const Text(
+                'أضف عنوان Supabase ومفتاح Publishable عبر '
+                'خيارات البناء. لا تضع مفاتيح Secret أو Service Role '
+                'داخل التطبيق.',
+                textAlign: TextAlign.center,
               ),
-            ),
+            ],
           ),
-          const SizedBox(height: 12),
-          const Text(
-            'نسخة تأسيسية: وحدات الورشة وتسجيل الدخول والاشتراكات '
-            'والاتصال بالخلفية قيد التنفيذ.',
-            textAlign: TextAlign.center,
-          ),
-        ],
+        ),
       ),
     );
   }
