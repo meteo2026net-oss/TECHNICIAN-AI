@@ -53,6 +53,25 @@ class WorkshopRepository {
     return rows.map(WorkOrder.fromJson).toList();
   }
 
+  Future<WorkOrder> createWorkOrder({
+    required String customerId,
+    required String title,
+    String? description,
+  }) async {
+    final row = await _client
+        .from('work_orders')
+        .insert({
+          'owner_id': _ownerId,
+          'customer_id': customerId,
+          'title': title.trim(),
+          'description': description?.trim(),
+          'status': 'received',
+        })
+        .select()
+        .single();
+    return WorkOrder.fromJson(row);
+  }
+
   Future<List<InventoryPart>> listInventory() async {
     final rows = await _client
         .from('parts_inventory')
@@ -60,5 +79,28 @@ class WorkshopRepository {
         .eq('owner_id', _ownerId)
         .order('name', ascending: true);
     return rows.map(InventoryPart.fromJson).toList();
+  }
+
+  Future<InventoryPart> createInventoryPart({
+    required String name,
+    required int quantity,
+    required int reorderLevel,
+    String? sku,
+  }) async {
+    if (quantity < 0 || reorderLevel < 0) {
+      throw ArgumentError('الكميات لا يمكن أن تكون سالبة.');
+    }
+    final row = await _client
+        .from('parts_inventory')
+        .insert({
+          'owner_id': _ownerId,
+          'name': name.trim(),
+          'quantity': quantity,
+          'reorder_level': reorderLevel,
+          'sku': sku?.trim(),
+        })
+        .select()
+        .single();
+    return InventoryPart.fromJson(row);
   }
 }
