@@ -25,6 +25,7 @@ void main() {
       expect(WorkOrderStatus.canTransition('received', 'diagnosing'), isTrue);
       expect(WorkOrderStatus.canTransition('ready', 'in_progress'), isTrue);
       expect(WorkOrderStatus.canTransition('ready', 'delivered'), isTrue);
+      expect(WorkOrderStatus.labelAr('awaiting_part'), 'بانتظار قطعة');
     });
 
     test('prevents skipping diagnosis and reopening terminal states', () {
@@ -65,6 +66,23 @@ void main() {
       });
       expect(order.toInsertJson().containsKey('owner_id'), isFalse);
       expect(order.toInsertJson().containsKey('id'), isFalse);
+    });
+  });
+
+  group('WorkOrderStatusEvent', () {
+    test('parses an immutable status history entry', () {
+      final event = WorkOrderStatusEvent.fromJson({
+        'id': 'history-1',
+        'old_status': 'diagnosing',
+        'new_status': 'ready',
+        'changed_at': '2026-12-06T00:00:00.000Z',
+        'changed_by': 'user-1',
+      });
+
+      expect(event.oldStatus, 'diagnosing');
+      expect(event.newStatus, 'ready');
+      expect(event.changedAt.isUtc, isTrue);
+      expect(event.changedBy, 'user-1');
     });
   });
 
