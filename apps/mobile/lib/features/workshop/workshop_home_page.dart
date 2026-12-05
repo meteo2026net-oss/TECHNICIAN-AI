@@ -107,7 +107,7 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
             content: SingleChildScrollView(child: Column(
               mainAxisSize: MainAxisSize.min, children: [
                 DropdownButtonFormField<String>(
-                  value: customerId,
+                  initialValue: customerId,
                   decoration: const InputDecoration(labelText: 'العميل'),
                   items: customers.map((c) => DropdownMenuItem(
                     value: c.id, child: Text(c.name))).toList(),
@@ -162,7 +162,7 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
             content: SingleChildScrollView(
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 DropdownButtonFormField<String>(
-                  value: customerId,
+                  initialValue: customerId,
                   decoration: const InputDecoration(labelText: 'العميل'),
                   items: customers.map((c) => DropdownMenuItem(
                     value: c.id, child: Text(c.name))).toList(),
