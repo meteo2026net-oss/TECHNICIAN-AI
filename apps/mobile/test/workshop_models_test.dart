@@ -41,7 +41,6 @@ void main() {
         'owner_id': 'owner-1',
         'customer_id': 'customer-1',
         'title': 'Device inspection',
-        'status': 'received',
         'description': 'Initial intake',
       });
 
