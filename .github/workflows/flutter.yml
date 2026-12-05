@@ -27,7 +27,7 @@ jobs:
           flutter-version: '3.41.5'
           cache: true
 
-      - name: Generate Android platform files
+      - name: Set up Java\n        uses: actions/setup-java@v4\n        with:\n          distribution: temurin\n          java-version: '17'\n\n      - name: Generate Android platform files
         run: flutter create --platforms=android --project-name technician_ai --org com.technicianai --no-pub .
 
       - name: Install dependencies
