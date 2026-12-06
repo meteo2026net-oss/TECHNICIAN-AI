@@ -35,5 +35,17 @@ void main() {
     test('preserves the entered password exactly', () {
       expect(AuthInputValidator.password('  pass word  '), '  pass word  ');
     });
+
+    test('rejects passwords above the input safety limit', () {
+      expect(
+        () => AuthInputValidator.password(List.filled(1025, 'x').join()),
+        throwsArgumentError,
+      );
+    });
+
+    test('accepts a password at the input safety limit', () {
+      final password = List.filled(1024, 'x').join();
+      expect(AuthInputValidator.password(password), password);
+    });
   });
 }
