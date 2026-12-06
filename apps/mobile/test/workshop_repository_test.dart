@@ -181,7 +181,7 @@ void main() {
         workOrderId: 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee',
         partId: '11111111-2222-4333-8444-555555555555',
         quantity: 1,
-        note: 'x' * 501,
+        note: List.filled(501, 'x').join(),
       ),
       throwsArgumentError,
     );
