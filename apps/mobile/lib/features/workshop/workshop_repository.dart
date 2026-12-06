@@ -52,12 +52,14 @@ class WorkshopRepository {
     String? email,
     String? notes,
   }) async {
+    final ownerId = _ownerId;
+    final validatedCustomerId = WorkshopInputValidator.uuid(customerId, 'customerId');
     final row = await _client.from('customers').update({
       'name': WorkshopInputValidator.requiredText(name, 'name', maxLength: 160),
       'phone': WorkshopInputValidator.optionalText(phone, maxLength: 40),
       'email': WorkshopInputValidator.optionalEmail(email),
       'notes': WorkshopInputValidator.optionalText(notes),
-    }).eq('id', customerId).eq('owner_id', _ownerId).select().single();
+    }).eq('id', validatedCustomerId).eq('owner_id', ownerId).select().single();
     return WorkshopCustomer.fromJson(row);
   }
 
