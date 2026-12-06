@@ -155,6 +155,15 @@ void main() {
     );
   });
 
+  test('blocks work-order status history when no authenticated session exists', () {
+    expect(
+      repository.listWorkOrderStatusHistory(
+        'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee',
+      ),
+      throwsA(isA<AuthException>()),
+    );
+  });
+
   test('validates inventory movement input before requiring a session', () {
     expect(
       repository.recordInventoryMovement(
