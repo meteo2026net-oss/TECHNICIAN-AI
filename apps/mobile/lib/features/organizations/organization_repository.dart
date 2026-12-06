@@ -111,6 +111,18 @@ class OrganizationRepository {
     return result;
   }
 
+  Future<void> revokeInvitation(String invitationId) async {
+    _userId;
+    final normalizedId = invitationId.trim();
+    if (normalizedId.isEmpty) {
+      throw const FormatException('معرّف الدعوة غير صالح.');
+    }
+    await _client.rpc(
+      'revoke_organization_invitation',
+      params: {'p_invitation_id': normalizedId},
+    );
+  }
+
   Future<String> acceptInvitation(String invitationId) async {
     _userId;
     final normalizedId = invitationId.trim();
