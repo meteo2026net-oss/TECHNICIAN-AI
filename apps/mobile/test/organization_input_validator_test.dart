@@ -34,4 +34,23 @@ void main() {
       expect(() => OrganizationInputValidator.branchCode('12345', maxLength: 4), throwsArgumentError);
     });
   });
+
+  group('identifier validation', () {
+    test('trims valid identifiers before repository use', () {
+      expect(OrganizationInputValidator.id('  org-1  ', field: 'organizationId'), 'org-1');
+    });
+
+    test('rejects blank and oversized identifiers', () {
+      expect(() => OrganizationInputValidator.id('   '), throwsArgumentError);
+      expect(() => OrganizationInputValidator.id('x' * 129), throwsArgumentError);
+    });
+
+    test('normalizes optional branch identifiers', () {
+      expect(OrganizationInputValidator.optionalId(null), isNull);
+      expect(OrganizationInputValidator.optionalId('  '), isNull);
+      expect(OrganizationInputValidator.optionalId(' branch-1 '), 'branch-1');
+      expect(() => OrganizationInputValidator.optionalId('x' * 129), throwsArgumentError);
+    });
+  });
+
 }
