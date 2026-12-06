@@ -3,6 +3,65 @@
 /// These models are intentionally independent of Supabase tables and APIs.
 /// They define client-side data contracts only; persistence, authorization,
 /// tax rules, and server-side calculations must be implemented separately.
+abstract final class _CommerceJson {
+  static const int maxSafeMinor = 0x7FFFFFFFFFFFFFFF;
+
+  static String requiredText(
+    Map<String, dynamic> json,
+    String key, {
+    required int maxLength,
+  }) {
+    final value = json[key];
+    if (value is! String ||
+        value.trim().isEmpty ||
+        value.runes.length > maxLength) {
+      throw FormatException('حقل نصي غير صالح: $key.');
+    }
+    return value;
+  }
+
+  static String? optionalText(
+    Map<String, dynamic> json,
+    String key, {
+    required int maxLength,
+  }) {
+    final value = json[key];
+    if (value == null) return null;
+    if (value is! String || value.runes.length > maxLength) {
+      throw FormatException('حقل نصي اختياري غير صالح: $key.');
+    }
+    return value;
+  }
+
+  static int amount(
+    Map<String, dynamic> json,
+    String key, {
+    bool allowZero = true,
+  }) {
+    final value = json[key];
+    if (value is! num ||
+        !value.isFinite ||
+        value != value.toInt() ||
+        value < (allowZero ? 0 : 1) ||
+        value > maxSafeMinor) {
+      throw FormatException('قيمة مالية غير صالحة: $key.');
+    }
+    return value.toInt();
+  }
+
+  static DateTime date(Map<String, dynamic> json, String key) {
+    final value = json[key];
+    if (value is! String) {
+      throw FormatException('تاريخ غير صالح: $key.');
+    }
+    try {
+      return DateTime.parse(value);
+    } on FormatException {
+      throw FormatException('تاريخ غير صالح: $key.');
+    }
+  }
+}
+
 class WorkshopSupplier {
   const WorkshopSupplier({
     required this.id,
@@ -344,20 +403,32 @@ class WorkshopInvoice {
   final String? workOrderId;
   final DateTime? dueAt;
 
-  factory WorkshopInvoice.fromJson(Map<String, dynamic> json) =>
-      WorkshopInvoice(
-        id: json['id'] as String,
-        customerId: json['customer_id'] as String,
-        status: json['status'] as String,
-        subtotalMinor: json['subtotal_minor'] as int,
-        taxMinor: json['tax_minor'] as int,
-        totalMinor: json['total_minor'] as int,
-        issuedAt: DateTime.parse(json['issued_at'] as String),
-        workOrderId: json['work_order_id'] as String?,
-        dueAt: json['due_at'] == null
-            ? null
-            : DateTime.parse(json['due_at'] as String),
-      );
+  factory WorkshopInvoice.fromJson(Map<String, dynamic> json) {
+    final subtotal = _CommerceJson.amount(json, 'subtotal_minor');
+    final tax = _CommerceJson.amount(json, 'tax_minor');
+    final total = _CommerceJson.amount(json, 'total_minor');
+    if (subtotal > _CommerceJson.maxSafeMinor - tax ||
+        subtotal + tax != total) {
+      throw const FormatException('إجمالي الفاتورة لا يتطابق مع تفاصيلها.');
+    }
+    final workOrderId =
+        _CommerceJson.optionalText(json, 'work_order_id', maxLength: 80);
+    final dueAt = json['due_at'] == null
+        ? null
+        : _CommerceJson.date(json, 'due_at');
+    return WorkshopInvoice(
+      id: _CommerceJson.requiredText(json, 'id', maxLength: 80),
+      customerId:
+          _CommerceJson.requiredText(json, 'customer_id', maxLength: 80),
+      status: _CommerceJson.requiredText(json, 'status', maxLength: 40),
+      subtotalMinor: subtotal,
+      taxMinor: tax,
+      totalMinor: total,
+      issuedAt: _CommerceJson.date(json, 'issued_at'),
+      workOrderId: workOrderId,
+      dueAt: dueAt,
+    );
+  }
 
   Map<String, dynamic> toJson() => {
         'id': id,
@@ -391,12 +462,18 @@ class InvoicePayment {
 
   factory InvoicePayment.fromJson(Map<String, dynamic> json) =>
       InvoicePayment(
-        id: json['id'] as String,
-        invoiceId: json['invoice_id'] as String,
-        amountMinor: json['amount_minor'] as int,
-        method: json['method'] as String,
-        paidAt: DateTime.parse(json['paid_at'] as String),
-        reference: json['reference'] as String?,
+        id: _CommerceJson.requiredText(json, 'id', maxLength: 80),
+        invoiceId:
+            _CommerceJson.requiredText(json, 'invoice_id', maxLength: 80),
+        amountMinor: _CommerceJson.amount(
+          json,
+          'amount_minor',
+          allowZero: false,
+        ),
+        method: _CommerceJson.requiredText(json, 'method', maxLength: 40),
+        paidAt: _CommerceJson.date(json, 'paid_at'),
+        reference:
+            _CommerceJson.optionalText(json, 'reference', maxLength: 120),
       );
 
   Map<String, dynamic> toJson() => {
@@ -430,13 +507,21 @@ class WorkshopExpense {
 
   factory WorkshopExpense.fromJson(Map<String, dynamic> json) =>
       WorkshopExpense(
-        id: json['id'] as String,
-        category: json['category'] as String,
-        description: json['description'] as String,
-        amountMinor: json['amount_minor'] as int,
-        spentAt: DateTime.parse(json['spent_at'] as String),
-        supplierId: json['supplier_id'] as String?,
-        reference: json['reference'] as String?,
+        id: _CommerceJson.requiredText(json, 'id', maxLength: 80),
+        category:
+            _CommerceJson.requiredText(json, 'category', maxLength: 80),
+        description:
+            _CommerceJson.requiredText(json, 'description', maxLength: 500),
+        amountMinor: _CommerceJson.amount(
+          json,
+          'amount_minor',
+          allowZero: false,
+        ),
+        spentAt: _CommerceJson.date(json, 'spent_at'),
+        supplierId:
+            _CommerceJson.optionalText(json, 'supplier_id', maxLength: 80),
+        reference:
+            _CommerceJson.optionalText(json, 'reference', maxLength: 120),
       );
 
   Map<String, dynamic> toJson() => {
