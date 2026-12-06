@@ -390,6 +390,53 @@ end;
 $$;
 \echo "PASS: operational row cannot reference a branch from another organization"
 
+select count(*) = 15 as all_parent_scope_foreign_keys_validated
+  from pg_constraint
+ where conname in (
+   'work_orders_customer_scope_fk',
+   'customer_devices_customer_scope_fk',
+   'work_orders_device_scope_fk',
+   'work_order_status_history_work_order_scope_fk',
+   'inventory_movements_part_scope_fk',
+   'purchase_orders_supplier_scope_fk',
+   'purchase_order_lines_order_scope_fk',
+   'purchase_order_lines_part_scope_fk',
+   'purchase_order_receipts_order_scope_fk',
+   'purchase_order_receipts_line_scope_fk',
+   'purchase_order_receipts_part_scope_fk',
+   'workshop_invoices_customer_scope_fk',
+   'workshop_invoices_order_scope_fk',
+   'invoice_payments_invoice_scope_fk',
+   'workshop_expenses_supplier_scope_fk'
+ )
+ and convalidated
+\gset
+\if :all_parent_scope_foreign_keys_validated
+  \echo "PASS: all 15 operational parent-child scope foreign keys are validated"
+\else
+  \echo "FAIL: parent-child scope foreign keys are missing or unvalidated"
+  \quit 1
+\endif
+
+do $
+declare
+  v_rejected boolean := false;
+begin
+  begin
+    update public.work_orders
+       set customer_id = 'c1000000-0000-4000-8000-000000000004',
+           device_id = null
+     where id = 'c3000000-0000-4000-8000-000000000001';
+  exception when foreign_key_violation then
+    v_rejected := true;
+  end;
+  if not v_rejected then
+    raise exception 'Cross-branch customer relationship was not rejected';
+  end if;
+end;
+$;
+\echo "PASS: work order cannot be reassigned to a customer in another branch"
+
 select exists (
   select 1 from public.customers
    where name = 'existing organization only'
