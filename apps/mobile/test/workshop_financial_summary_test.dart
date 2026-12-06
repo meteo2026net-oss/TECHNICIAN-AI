@@ -176,6 +176,57 @@ void main() {
     expect(summary.outstandingMinor, 1500);
   });
 
+  test('counts current-period collections for invoices issued earlier', () {
+    final summary = WorkshopFinancialSummary.preview(
+      invoices: [
+        WorkshopInvoice(
+          id: 'prior-invoice',
+          customerId: 'c-old',
+          status: 'issued',
+          subtotalMinor: 4000,
+          taxMinor: 0,
+          totalMinor: 4000,
+          issuedAt: DateTime.utc(2026, 10, 15),
+        ),
+      ],
+      payments: [
+        InvoicePayment(
+          id: 'current-collection',
+          invoiceId: 'prior-invoice',
+          amountMinor: 1200,
+          method: 'cash',
+          paidAt: DateTime.utc(2026, 12, 10),
+        ),
+      ],
+      expenses: const [],
+      fromInclusive: DateTime.utc(2026, 12, 1),
+      toExclusive: DateTime.utc(2027, 1, 1),
+    );
+
+    expect(summary.invoiceTotalMinor, 0);
+    expect(summary.collectedMinor, 1200);
+    expect(summary.outstandingMinor, 0);
+  });
+
+  test('rejects duplicate payment and expense identifiers', () {
+    expect(
+      () => WorkshopFinancialSummary.preview(
+        invoices: [invoice('a', 1000)],
+        payments: [payment('duplicate', 'a', 100), payment('duplicate', 'a', 200)],
+        expenses: const [],
+      ),
+      throwsArgumentError,
+    );
+    expect(
+      () => WorkshopFinancialSummary.preview(
+        invoices: const [],
+        payments: const [],
+        expenses: [expense(100), expense(100)],
+      ),
+      throwsArgumentError,
+    );
+  });
+
   test('rejects an empty or reversed reporting period', () {
     expect(
       () => WorkshopFinancialSummary.preview(
