@@ -202,11 +202,13 @@ class WorkshopRepository {
   }
 
   Future<List<InventoryMovement>> listInventoryMovements(String partId) async {
+    final ownerId = _ownerId;
+    final validatedPartId = WorkshopInputValidator.uuid(partId, 'partId');
     final rows = await _client
         .from('inventory_movements')
         .select()
-        .eq('owner_id', _ownerId)
-        .eq('part_id', partId)
+        .eq('owner_id', ownerId)
+        .eq('part_id', validatedPartId)
         .order('created_at', ascending: false);
     return rows.map(InventoryMovement.fromJson).toList();
   }
@@ -232,7 +234,7 @@ class WorkshopRepository {
     required int quantity,
     String? note,
   }) async {
-    final ownerId = _ownerId;
+    _ownerId;
     final validatedPartId = WorkshopInputValidator.uuid(partId, 'partId');
     if (movementType != 'in' && movementType != 'out') {
       throw ArgumentError.value(movementType, 'movementType');
@@ -253,7 +255,7 @@ class WorkshopRepository {
     String? note,
   }) async {
     WorkshopInputValidator.positiveQuantity(quantity, 'quantity');
-    final ownerId = _ownerId;
+    _ownerId;
     final validatedWorkOrderId = WorkshopInputValidator.uuid(workOrderId, 'workOrderId');
     final validatedPartId = WorkshopInputValidator.uuid(partId, 'partId');
     await _client.rpc('issue_part_to_work_order', params: {
