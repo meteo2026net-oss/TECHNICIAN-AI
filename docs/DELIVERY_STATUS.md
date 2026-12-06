@@ -536,3 +536,10 @@
 - أضيف اختبار Flutter يمرر ملاحظة بطول 501 محرف إلى `issuePartToWorkOrder` ويتحقق من رفضها قبل الحاجة إلى جلسة مصادقة، بما يطابق حد 500 محرف الذي تفرضه طبقة التطبيق ومسودة RPC.
 - commit: [اختبار رفض الملاحظة الطويلة](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/96bac1b63127776a56c6007b006e0d9352969a1e).
 - ينتظر الاختبار تشغيل GitHub Actions؛ لم يتم تشغيل Flutter محلياً.
+
+
+## توحيد حد ملاحظات حركات المخزون — 2026-12-06
+- تم اكتشاف عدم اتساق بين مسودة الخادم وواجهة التطبيق: RPC يفرض 500 محرف، بينما استدعاء تسجيل الحركة اليدوية كان يستخدم الحد العام 2000 محرف.
+- تم توحيد الحد في `WorkshopRepository.recordInventoryMovement` إلى 500 محرف، وأضيف اختبار يرفض 501 محرف قبل المصادقة. كما صُحح fixture اختبار صرف القطعة ليستخدم إنشاء نص صالح في Dart.
+- commits: [توحيد حد الواجهة](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/108bd81e52dd4d5db0154e05ad7db33cba635732)، [اختبار حركة المخزون](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/7631ab85669e2f00815a2099aefc8058e46cbb4a)، [تصحيح fixture](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/e1e7e92890ad3077128306bc32ac173d802a9940).
+- هذه تغييرات كود واختبارات مرفوعة؛ لا تُعد ناجحة حتى تنتهي GitHub Actions.
