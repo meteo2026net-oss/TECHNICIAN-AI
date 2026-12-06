@@ -16,6 +16,13 @@ void main() {
 
   tearDown(() => client.dispose());
 
+  test('blocks specialty subscription reads without a session', () {
+    expect(
+      repository.listMySpecialtySubscriptions('org-1'),
+      throwsA(isA<AuthException>()),
+    );
+  });
+
   test('blocks organization member reads without a session', () {
     expect(
       repository.listMembers('org-1'),
