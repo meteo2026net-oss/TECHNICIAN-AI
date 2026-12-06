@@ -497,13 +497,13 @@ class _OrganizationManagementPageState extends State<OrganizationManagementPage>
                           subscription.graceEndsAt ?? subscription.endsAt;
                       final expiryText = expiry == null
                           ? 'دون تاريخ انتهاء محدد'
-                          : 'حتى \${MaterialLocalizations.of(context).formatMediumDate(expiry.toLocal())}';
+                          : 'حتى ' + MaterialLocalizations.of(context).formatMediumDate(expiry.toLocal());
                       return ListTile(
                         contentPadding: EdgeInsets.zero,
                         leading: const Icon(Icons.workspace_premium_outlined),
                         title: Text(specialty?.nameAr ?? subscription.specialtyId),
                         subtitle: Text(
-                          '\${subscription.statusLabelAr} • $expiryText',
+                          subscription.statusLabelAr + ' • ' + expiryText,
                         ),
                         dense: true,
                       );
