@@ -48,7 +48,7 @@ void main() {
       expect(
         () => CommerceInputValidator.validateSupplier(
           name: 'Parts supplier',
-          email: 'NaN@example.com',
+          email: '${'a' * 250}@example.com',
         ),
         throwsArgumentError,
       );
