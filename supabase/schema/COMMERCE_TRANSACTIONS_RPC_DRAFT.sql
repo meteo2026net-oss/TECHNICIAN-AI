@@ -610,7 +610,7 @@ declare
   v_owner_id uuid := auth.uid();
   v_total bigint;
   v_status text;
-  v_paid bigint;
+  v_paid numeric;
   v_payment_id uuid;
 begin
   if v_owner_id is null then
@@ -640,7 +640,9 @@ begin
     from public.invoice_payments p
    where p.invoice_id = p_invoice_id and p.owner_id = v_owner_id;
 
-  if v_paid + p_amount_minor > v_total then
+  -- SUM returns numeric; keep the addition numeric too so a maliciously
+  -- large historical ledger cannot overflow bigint before the balance check.
+  if v_paid + p_amount_minor::numeric > v_total::numeric then
     raise exception 'Payment exceeds invoice balance' using errcode = '23514';
   end if;
 
@@ -652,7 +654,7 @@ begin
   ) returning id into v_payment_id;
 
   update public.workshop_invoices
-     set status = case when v_paid + p_amount_minor = v_total
+     set status = case when v_paid + p_amount_minor::numeric = v_total::numeric
                        then 'paid' else 'partially_paid' end
    where id = p_invoice_id and owner_id = v_owner_id;
 
