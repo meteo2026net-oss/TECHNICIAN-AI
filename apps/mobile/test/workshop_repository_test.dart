@@ -175,6 +175,18 @@ void main() {
     );
   });
 
+  test('rejects oversized part issue notes before requiring a session', () {
+    expect(
+      repository.issuePartToWorkOrder(
+        workOrderId: 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee',
+        partId: '11111111-2222-4333-8444-555555555555',
+        quantity: 1,
+        note: 'x' * 501,
+      ),
+      throwsArgumentError,
+    );
+  });
+
   test('rejects issue quantity above PostgreSQL integer range before backend access', () {
     expect(
       repository.issuePartToWorkOrder(
