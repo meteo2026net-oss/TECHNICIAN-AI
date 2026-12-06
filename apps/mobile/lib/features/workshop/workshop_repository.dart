@@ -1,28 +1,12 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'workshop_models.dart';
+import 'workshop_input_validator.dart';
 
 class WorkshopRepository {
   WorkshopRepository(this._client);
 
   final SupabaseClient _client;
-
-  String _requiredText(String value, String field, {int maxLength = 180}) {
-    final normalized = value.trim();
-    if (normalized.isEmpty || normalized.length > maxLength) {
-      throw ArgumentError.value(value, field, 'القيمة مطلوبة ويجب ألا تتجاوز $maxLength محرفاً.');
-    }
-    return normalized;
-  }
-
-  String? _optionalText(String? value, {int maxLength = 2000}) {
-    final normalized = value?.trim();
-    if (normalized == null || normalized.isEmpty) return null;
-    if (normalized.length > maxLength) {
-      throw ArgumentError.value(value, 'value', 'النص أطول من الحد المسموح.');
-    }
-    return normalized;
-  }
 
   String get _ownerId {
     final id = _client.auth.currentUser?.id;
@@ -51,10 +35,10 @@ class WorkshopRepository {
         .from('customers')
         .insert({
           'owner_id': _ownerId,
-          'name': _requiredText(name, 'name', maxLength: 160),
-          'phone': _optionalText(phone, maxLength: 40),
-          'email': _optionalText(email, maxLength: 254),
-          'notes': _optionalText(notes),
+          'name': WorkshopInputValidator.requiredText(name, 'name', maxLength: 160),
+          'phone': WorkshopInputValidator.optionalText(phone, maxLength: 40),
+          'email': WorkshopInputValidator.optionalText(email, maxLength: 254),
+          'notes': WorkshopInputValidator.optionalText(notes),
         })
         .select()
         .single();
@@ -83,11 +67,11 @@ class WorkshopRepository {
         .insert({
           'owner_id': _ownerId,
           'customer_id': customerId,
-          'device_type': _requiredText(deviceType, 'deviceType', maxLength: 100),
-          'brand': _requiredText(brand, 'brand', maxLength: 100),
-          'model': _requiredText(model, 'model', maxLength: 120),
-          'serial_number': _optionalText(serialNumber, maxLength: 160),
-          'notes': _optionalText(notes),
+          'device_type': WorkshopInputValidator.requiredText(deviceType, 'deviceType', maxLength: 100),
+          'brand': WorkshopInputValidator.requiredText(brand, 'brand', maxLength: 100),
+          'model': WorkshopInputValidator.requiredText(model, 'model', maxLength: 120),
+          'serial_number': WorkshopInputValidator.optionalText(serialNumber, maxLength: 160),
+          'notes': WorkshopInputValidator.optionalText(notes),
         })
         .select()
         .single();
@@ -113,8 +97,8 @@ class WorkshopRepository {
         .insert({
           'owner_id': _ownerId,
           'customer_id': customerId,
-          'title': _requiredText(title, 'title'),
-          'description': _optionalText(description),
+          'title': WorkshopInputValidator.requiredText(title, 'title'),
+          'description': WorkshopInputValidator.optionalText(description),
         })
         .select()
         .single();
@@ -189,7 +173,7 @@ class WorkshopRepository {
       'p_part_id': partId,
       'p_movement_type': movementType,
       'p_quantity': quantity,
-      'p_note': _optionalText(note),
+      'p_note': WorkshopInputValidator.optionalText(note),
     });
   }
 
@@ -205,10 +189,10 @@ class WorkshopRepository {
     final createdId = await _client.rpc(
       'create_inventory_part',
       params: {
-        'p_name': _requiredText(name, 'name'),
+        'p_name': WorkshopInputValidator.requiredText(name, 'name'),
         'p_quantity': quantity,
         'p_reorder_level': reorderLevel,
-        'p_sku': _optionalText(sku, maxLength: 80),
+        'p_sku': WorkshopInputValidator.optionalText(sku, maxLength: 80),
       },
     ) as String;
     final row = await _client
