@@ -246,3 +246,11 @@
 - أضيفت اختبارات حدود الصفر والقيم السالبة والقيم الموجبة.
 - commits: [validator](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/9b637ab8826a31a74f7e4d97b37978c62661f4b9)، [repository](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/b9da3949461473d5a4d287236035a3e46692b962)، [tests](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/04d61e011e966a2f3d4eecef292620f163e22fae).
 - التحقق محلي على طبقة التطبيق فقط؛ يجب أن تفرض قاعدة البيانات القيود نفسها، ولا يوجد تشغيل CI ناجح مرتبط بهذا التحديث حتى الآن.
+
+
+## مؤشرات حالة المخزون في الواجهة — 2026-12-06
+- أضيفت خصائص مشتقة إلى `InventoryPart`: `isLowStock` و`isOutOfStock`، مع اختبارات لحالة نفاد المخزون والمساواة مع حد إعادة الطلب وتجاوز الحد.
+- أصبحت شاشة المخزون تميز نصياً بين «نفد المخزون» و«مخزون منخفض»، وتعرض أيقونة تحذير مناسبة بدلاً من إظهار رمز عام فقط.
+- commits: [model](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/7e2c0d94f803bb3a325a3c55e851f09def55c665)، [UI](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/7e2c0d94f803bb3a325a3c55e851f09def55c665)، [tests](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/449265eab776a1065b5b03b77532ebdeafe52fbd).
+- هذا تنبيه بصري على الرصيد الحالي فقط؛ لا ينشئ أوامر شراء تلقائية ولا يستبدل مراجعة المخزون من الخادم.
+- لم يظهر CI ناجح مرتبط بآخر تغييرات التحقق ومؤشرات المخزون حتى الآن.
