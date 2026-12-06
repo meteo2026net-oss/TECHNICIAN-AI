@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'commerce_models.dart';
 import 'commerce_repository.dart';
+import '../workshop/workshop_models.dart';
 
 /// Supplier, invoice collection, and expense workspace.
 ///
@@ -98,6 +99,144 @@ class _CommerceManagementPageState extends State<CommerceManagementPage> {
       _showError(error);
     } finally {
       name.dispose(); phone.dispose(); email.dispose(); tax.dispose(); notes.dispose();
+    }
+  }
+
+  Future<void> _addPurchaseOrder() async {
+    try {
+      final suppliers = await _repository.listSuppliers();
+      final inventory = await _repository.listInventoryParts();
+      if (!mounted) return;
+      if (suppliers.isEmpty || inventory.isEmpty) {
+        _showError(StateError(
+          suppliers.isEmpty
+              ? 'أضف مورداً أولاً قبل إنشاء طلب شراء.'
+              : 'أضف صنفاً إلى المخزون أولاً قبل إنشاء طلب شراء.',
+        ));
+        return;
+      }
+
+      String? supplierId = suppliers.first.id;
+      String? partId = inventory.first.id;
+      final quantity = TextEditingController(text: '1');
+      final unitCost = TextEditingController(text: '0.00');
+      final reference = TextEditingController();
+      final notes = TextEditingController();
+      try {
+        final values = await showDialog<Map<String, String>>(
+          context: context,
+          builder: (dialogContext) => StatefulBuilder(
+            builder: (context, setDialogState) => AlertDialog(
+              title: const Text('إنشاء طلب شراء'),
+              content: SizedBox(
+                width: 480,
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      DropdownButtonFormField<String>(
+                        value: supplierId,
+                        isExpanded: true,
+                        decoration: const InputDecoration(labelText: 'المورد *'),
+                        items: suppliers.map((supplier) => DropdownMenuItem(
+                          value: supplier.id, child: Text(supplier.name),
+                        )).toList(growable: false),
+                        onChanged: (value) => setDialogState(() => supplierId = value),
+                      ),
+                      const SizedBox(height: 12),
+                      DropdownButtonFormField<String>(
+                        value: partId,
+                        isExpanded: true,
+                        decoration: const InputDecoration(labelText: 'الصنف *'),
+                        items: inventory.map((part) => DropdownMenuItem(
+                          value: part.id,
+                          child: Text('${part.name} • المتوفر: ${part.quantity}'),
+                        )).toList(growable: false),
+                        onChanged: (value) => setDialogState(() => partId = value),
+                      ),
+                      TextField(
+                        controller: quantity,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(labelText: 'الكمية المطلوبة *'),
+                      ),
+                      TextField(
+                        controller: unitCost,
+                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        decoration: const InputDecoration(labelText: 'تكلفة الوحدة *'),
+                      ),
+                      TextField(
+                        controller: reference,
+                        decoration: const InputDecoration(labelText: 'مرجع الطلب'),
+                      ),
+                      TextField(
+                        controller: notes,
+                        maxLines: 2,
+                        decoration: const InputDecoration(labelText: 'ملاحظات'),
+                      ),
+                      const SizedBox(height: 8),
+                      const Text(
+                        'سيُنشأ الطلب كمسودة. لا يؤثر في رصيد المخزون حتى تسجيل الاستلام.',
+                        style: TextStyle(fontSize: 12),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogContext),
+                  child: const Text('إلغاء'),
+                ),
+                FilledButton(
+                  onPressed: () => Navigator.pop(dialogContext, {
+                    'supplierId': supplierId ?? '',
+                    'partId': partId ?? '',
+                    'quantity': quantity.text,
+                    'unitCost': unitCost.text,
+                    'reference': reference.text,
+                    'notes': notes.text,
+                  }),
+                  child: const Text('إنشاء المسودة'),
+                ),
+              ],
+            ),
+          ),
+        );
+        if (values == null) return;
+        final selectedPart = inventory.firstWhere(
+          (part) => part.id == values['partId'],
+        );
+        final requestedQuantity = int.tryParse(values['quantity']!.trim());
+        if (requestedQuantity == null || requestedQuantity <= 0) {
+          throw const FormatException('أدخل كمية صحيحة أكبر من صفر.');
+        }
+        await _repository.createPurchaseOrder(
+          supplierId: values['supplierId']!,
+          reference: values['reference'],
+          notes: values['notes'],
+          lines: [
+            PurchaseOrderLine(
+              partId: selectedPart.id,
+              description: selectedPart.name,
+              quantity: requestedQuantity,
+              unitCostMinor: _parseMinor(values['unitCost']!),
+            ),
+          ],
+        );
+        if (mounted) {
+          _refresh();
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('تم إنشاء طلب الشراء كمسودة.')),
+          );
+        }
+      } finally {
+        quantity.dispose();
+        unitCost.dispose();
+        reference.dispose();
+        notes.dispose();
+      }
+    } catch (error) {
+      _showError(error);
     }
   }
 
@@ -344,6 +483,11 @@ class _CommerceManagementPageState extends State<CommerceManagementPage> {
           _section<PurchaseOrder>(
             title: 'طلبات الشراء والاستلام', icon: Icons.inventory_2_outlined,
             future: _purchaseOrders, emptyText: 'لا توجد طلبات شراء.',
+            action: IconButton(
+              tooltip: 'إنشاء طلب شراء',
+              onPressed: _addPurchaseOrder,
+              icon: const Icon(Icons.add_shopping_cart_outlined),
+            ),
             builder: (order) => ExpansionTile(
               tilePadding: EdgeInsets.zero,
               title: Text(order.reference?.trim().isNotEmpty == true
