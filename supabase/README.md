@@ -4,7 +4,7 @@ No Supabase project has been provisioned specifically for TECHNICIAN AI yet.
 The only project visible in the connected account belongs to another product and
 is inactive, so it must not be reused for this application.
 
-The SQL under `schema/` is a design draft, not an applied migration.
+The SQL under `schema/` is a design draft, not an applied migration. This now includes `COMMERCE_SCHEMA_DRAFT.sql` for suppliers, purchase orders, invoices, payments, and expenses. It uses owner-scoped RLS and restricted insert columns for financial records. It deliberately does not provide production posting/receipt RPCs, organization/branch scoping, or verified accounting settlement.
 
 The current draft review has made these security boundaries explicit:
 - Privileged database routines are implemented under the non-API `private` schema.
