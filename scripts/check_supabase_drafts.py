@@ -13,6 +13,7 @@ FILES = {
     "commerce_transactions": SCHEMA / "COMMERCE_TRANSACTIONS_RPC_DRAFT.sql",
     "commerce_hardening": SCHEMA / "COMMERCE_PRIVILEGE_HARDENING_DRAFT.sql",
     "organization_access": SCHEMA / "ORGANIZATION_DATA_ACCESS_DRAFT.sql",
+    "organization_backfill": SCHEMA / "WORKSHOP_ORGANIZATION_BACKFILL_DRAFT.sql",
 }
 EXPECTED_TABLES = {
     "workshop": (
@@ -31,6 +32,7 @@ EXPECTED_TABLES = {
     "commerce_transactions": (),
     "commerce_hardening": (),
     "organization_access": (),
+    "organization_backfill": (),
 }
 
 def fail(message: str) -> None:
@@ -592,6 +594,30 @@ def main() -> None:
     if not re.search(r"not\s+a\s+migration", org_access, re.I):
         fail("organization access draft: rollout warning must state that this file is not a migration")
 
+
+    backfill = drafts["organization_backfill"]
+    for table in (
+        "customers", "work_orders", "work_order_status_history",
+        "parts_inventory", "customer_devices", "inventory_movements",
+        "workshop_suppliers", "purchase_orders", "purchase_order_lines",
+        "purchase_order_receipts", "workshop_invoices", "invoice_payments",
+        "workshop_expenses",
+    ):
+        if not re.search(rf"\b{table}\b", backfill, re.I):
+            fail(f"organization backfill draft: missing legacy table {table}")
+    for pattern, message in (
+        (r"begin\s*;", "backfill must be transactional"),
+        (r"commit\s*;", "backfill must commit as one transaction"),
+        (r"created_by\s*=\s*v_owner", "personal organization must be linked to the data owner"),
+        (r"on\s+conflict\s*\(organization_id,\s*user_id\)\s+do\s+nothing", "owner membership backfill must be idempotent"),
+        (r"branches[\s\S]*?is_default", "default branch must be provisioned"),
+        (r"add\s+column\s+if\s+not\s+exists\s+organization_id", "organization_id addition must be repeat-safe"),
+        (r"add\s+column\s+if\s+not\s+exists\s+branch_id", "branch_id addition must be repeat-safe"),
+        (r"Organization backfill incomplete", "backfill must fail closed on unmapped rows"),
+        (r"not setting NOT NULL or replacing policies", "backfill must not prematurely replace RLS policies"),
+    ):
+        if not re.search(pattern, backfill, re.I | re.S):
+            fail(f"organization backfill draft: {message}")
 
     print("PASS: SQL draft guardrails verified, including atomic commerce RPC invariants (static checks only; not a PostgreSQL, concurrency, or live RLS test).")
 
