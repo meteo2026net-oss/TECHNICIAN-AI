@@ -1,0 +1,40 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:technician_ai/features/workshop/workshop_repository.dart';
+
+void main() {
+  late SupabaseClient client;
+  late WorkshopRepository repository;
+
+  setUp(() {
+    client = SupabaseClient(
+      'https://example.supabase.co',
+      'test-publishable-key',
+    );
+    repository = WorkshopRepository(client);
+  });
+
+  tearDown(() => client.dispose());
+
+  test('blocks part issue when no authenticated session exists', () {
+    expect(
+      repository.issuePartToWorkOrder(
+        workOrderId: 'work-order-1',
+        partId: 'part-1',
+        quantity: 1,
+      ),
+      throwsA(isA<AuthException>()),
+    );
+  });
+
+  test('validates issue quantity before attempting a backend request', () {
+    expect(
+      repository.issuePartToWorkOrder(
+        workOrderId: 'work-order-1',
+        partId: 'part-1',
+        quantity: 0,
+      ),
+      throwsArgumentError,
+    );
+  });
+}
