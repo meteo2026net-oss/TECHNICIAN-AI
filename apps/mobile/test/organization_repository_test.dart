@@ -134,3 +134,35 @@ void main() {
     );
   });
 }
+
+  test('blocks member branch reads without a session', () {
+    expect(
+      repository.listMemberBranchIds(
+        organizationId: 'org-1',
+        memberUserId: 'user-2',
+      ),
+      throwsA(isA<AuthException>()),
+    );
+  });
+
+  test('rejects malformed branch identifiers before authentication', () async {
+    await expectLater(
+      repository.setMemberBranches(
+        organizationId: 'org-1',
+        memberUserId: 'user-2',
+        branchIds: {'not-a-uuid'},
+      ),
+      throwsA(isA<ArgumentError>()),
+    );
+  });
+
+  test('requires authentication to replace member branch scope', () {
+    expect(
+      repository.setMemberBranches(
+        organizationId: '00000000-0000-4000-8000-000000000001',
+        memberUserId: '00000000-0000-4000-8000-000000000002',
+        branchIds: const {},
+      ),
+      throwsA(isA<AuthException>()),
+    );
+  });
