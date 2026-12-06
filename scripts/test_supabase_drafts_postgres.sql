@@ -243,6 +243,84 @@ select exists (
   \quit 1
 \endif
 
+select
+  (select (w.organization_id, w.branch_id) =
+          (c.organization_id, c.branch_id)
+     from public.work_orders w
+     join public.customers c on c.id = w.customer_id
+    where w.id = 'c3000000-0000-4000-8000-000000000001')
+  and
+  (select (d.organization_id, d.branch_id) =
+          (c.organization_id, c.branch_id)
+     from public.customer_devices d
+     join public.customers c on c.id = d.customer_id
+    where d.id = 'c4000000-0000-4000-8000-000000000001')
+  and
+  (select (h.organization_id, h.branch_id) =
+          (w.organization_id, w.branch_id)
+     from public.work_order_status_history h
+     join public.work_orders w on w.id = h.work_order_id
+    where w.id = 'c3000000-0000-4000-8000-000000000001')
+  and
+  (select (i.organization_id, i.branch_id) =
+          (c.organization_id, c.branch_id)
+     from public.workshop_invoices i
+     join public.customers c on c.id = i.customer_id
+    where i.id = 'c9000000-0000-4000-8000-000000000001')
+  and
+  (select (p.organization_id, p.branch_id) =
+          (i.organization_id, i.branch_id)
+     from public.invoice_payments p
+     join public.workshop_invoices i on i.id = p.invoice_id
+    where i.id = 'c9000000-0000-4000-8000-000000000001')
+  as customer_workshop_finance_scope_inherited
+\gset
+\if :customer_workshop_finance_scope_inherited
+  \echo "PASS: customer, device, work order, history, invoice and payment inherit matching scope"
+\else
+  \echo "FAIL: customer/workshop/finance child scope did not inherit its parent"
+  \quit 1
+\endif
+
+select
+  (select (po.organization_id, po.branch_id) =
+          (s.organization_id, s.branch_id)
+     from public.purchase_orders po
+     join public.workshop_suppliers s on s.id = po.supplier_id
+    where po.id = 'c7000000-0000-4000-8000-000000000001')
+  and
+  (select (l.organization_id, l.branch_id) =
+          (po.organization_id, po.branch_id)
+     from public.purchase_order_lines l
+     join public.purchase_orders po on po.id = l.purchase_order_id
+    where l.id = 'c8000000-0000-4000-8000-000000000001')
+  and
+  (select (r.organization_id, r.branch_id) =
+          (l.organization_id, l.branch_id)
+     from public.purchase_order_receipts r
+     join public.purchase_order_lines l on l.id = r.purchase_order_line_id
+    where l.id = 'c8000000-0000-4000-8000-000000000001')
+  and
+  (select (m.organization_id, m.branch_id) =
+          (p.organization_id, p.branch_id)
+     from public.inventory_movements m
+     join public.parts_inventory p on p.id = m.part_id
+    where p.id = 'c5000000-0000-4000-8000-000000000001')
+  and
+  (select (e.organization_id, e.branch_id) =
+          (s.organization_id, s.branch_id)
+     from public.workshop_expenses e
+     join public.workshop_suppliers s on s.id = e.supplier_id
+    limit 1)
+  as commerce_inventory_scope_inherited
+\gset
+\if :commerce_inventory_scope_inherited
+  \echo "PASS: supplier, purchase order, lines, receipts, inventory and expenses retain matching scope"
+\else
+  \echo "FAIL: commerce/inventory child scope did not inherit its parent"
+  \quit 1
+\endif
+
 select exists (
   select 1 from public.customers
    where name = 'existing organization only'
