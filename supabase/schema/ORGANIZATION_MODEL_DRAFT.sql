@@ -486,3 +486,38 @@ $$;
 revoke all on function public.accept_organization_invitation(uuid) from public, anon;
 grant execute on function public.accept_organization_invitation(uuid) to authenticated;
 
+
+
+-- Avoid recursive RLS evaluation on organization_members by centralizing
+-- the manager lookup in a narrowly scoped SECURITY DEFINER predicate.
+create or replace function private.is_active_org_manager(p_organization_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1
+      from public.organization_members m
+     where m.organization_id = p_organization_id
+       and m.user_id = auth.uid()
+       and m.membership_status = 'active'
+       and m.role in ('owner', 'admin', 'manager')
+  );
+$$;
+revoke all on function private.is_active_org_manager(uuid) from public, anon;
+grant execute on function private.is_active_org_manager(uuid) to authenticated;
+
+drop policy if exists organization_members_read_managed_org
+  on public.organization_members;
+create policy organization_members_read_managed_org
+  on public.organization_members for select to authenticated
+  using (private.is_active_org_manager(organization_id));
+
+drop policy if exists organization_invitations_read_managed_org
+  on public.organization_invitations;
+create policy organization_invitations_read_managed_org
+  on public.organization_invitations for select to authenticated
+  using (private.is_active_org_manager(organization_id));
+
