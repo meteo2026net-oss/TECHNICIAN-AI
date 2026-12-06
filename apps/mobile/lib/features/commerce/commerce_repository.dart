@@ -2,6 +2,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'commerce_input_validator.dart';
 import 'commerce_models.dart';
+import '../workshop/workshop_models.dart';
 
 /// Supabase access for purchasing and workshop accounting.
 ///
@@ -44,6 +45,49 @@ class CommerceRepository {
       'p_purchase_order_line_id': purchaseOrderLineId,
       'p_quantity': quantity,
     }) as String;
+  }
+
+  Future<List<InventoryPart>> listInventoryParts() async {
+    _requireAuthenticated();
+    final rows = await _client
+        .from('parts_inventory')
+        .select('id, owner_id, name, quantity, reorder_level, sku')
+        .eq('owner_id', _ownerId)
+        .order('name', ascending: true);
+    return rows.map(InventoryPart.fromJson).toList(growable: false);
+  }
+
+  Future<String> createPurchaseOrder({
+    required String supplierId,
+    required List<PurchaseOrderLine> lines,
+    String? reference,
+    String? notes,
+  }) async {
+    _requireAuthenticated();
+    CommerceInputValidator.requiredText(supplierId, 'supplierId');
+    if (lines.isEmpty) {
+      throw ArgumentError.value(lines, 'lines', 'يجب إضافة بند واحد على الأقل.');
+    }
+    for (final line in lines) {
+      CommerceInputValidator.validatePurchaseOrderLine(
+        partId: line.partId,
+        description: line.description,
+        quantity: line.quantity,
+        unitCostMinor: line.unitCostMinor,
+      );
+    }
+    final id = await _client.rpc('create_purchase_order', params: {
+      'p_supplier_id': supplierId,
+      'p_reference': _optionalText(reference, 120),
+      'p_notes': _optionalText(notes, 1000),
+      'p_lines': lines.map((line) => {
+        'part_id': line.partId,
+        'description': line.description,
+        'quantity': line.quantity,
+        'unit_cost_minor': line.unitCostMinor,
+      }).toList(growable: false),
+    });
+    return id as String;
   }
 
   Future<List<PurchaseOrder>> listPurchaseOrders() async {
