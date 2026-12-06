@@ -61,6 +61,7 @@ abstract final class PurchaseOrderStatus {
 
 class PurchaseOrderLine {
   const PurchaseOrderLine({
+    this.id,
     required this.partId,
     required this.description,
     required this.quantity,
@@ -68,6 +69,7 @@ class PurchaseOrderLine {
     this.receivedQuantity = 0,
   });
 
+  final String? id;
   final String partId;
   final String description;
   final int quantity;
@@ -97,6 +99,7 @@ class PurchaseOrderLine {
     }
 
     return PurchaseOrderLine(
+      id: id,
       partId: partId,
       description: description,
       quantity: quantity,
@@ -115,6 +118,7 @@ class PurchaseOrderLine {
       );
 
   Map<String, dynamic> toJson() => {
+        if (id != null) 'id': id,
         'part_id': partId,
         'description': description,
         'quantity': quantity,
