@@ -729,6 +729,8 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
       _showError('لا يمكن صرف قطع لأمر صيانة مغلق.');
       return;
     }
+    final quantity = TextEditingController(text: '1');
+    final note = TextEditingController();
     try {
       final parts = await _repository.listInventory();
       if (!mounted) return;
@@ -736,8 +738,6 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
         _showError('أضف أصنافاً إلى المخزون أولاً.');
         return;
       }
-      final quantity = TextEditingController(text: '1');
-      final note = TextEditingController();
       var partId = parts.first.id;
       final saved = await showDialog<bool>(
         context: context,
@@ -807,10 +807,11 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
           );
         }
       }
-      quantity.dispose();
-      note.dispose();
     } catch (error) {
       if (mounted) _showError('تعذر صرف القطعة: قد لا يكفي المخزون أو لم تُطبق قاعدة البيانات.');
+    } finally {
+      quantity.dispose();
+      note.dispose();
     }
   }
 
