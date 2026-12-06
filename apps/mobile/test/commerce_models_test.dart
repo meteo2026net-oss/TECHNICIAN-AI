@@ -499,9 +499,9 @@ void main() {
   });
 
 
-  group('WorkshopFinancialSummary', () {
+  group('WorkshopFinancialReport', () {
     test('parses server totals and derives net cash', () {
-      final summary = WorkshopFinancialSummary.fromJson({
+      final summary = WorkshopFinancialReport.fromJson({
         'invoiced_minor': 125000,
         'received_minor': 90000,
         'outstanding_minor': 35000,
@@ -517,7 +517,7 @@ void main() {
     });
 
     test('supports integer JSON values from PostgREST', () {
-      final summary = WorkshopFinancialSummary.fromJson({
+      final summary = WorkshopFinancialReport.fromJson({
         'invoiced_minor': 100,
         'received_minor': 80,
         'outstanding_minor': 20,
