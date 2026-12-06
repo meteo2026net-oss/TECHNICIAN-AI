@@ -2,6 +2,37 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:technician_ai/features/workshop/workshop_input_validator.dart';
 
 void main() {
+
+  group('WorkshopInputValidator.uuid', () {
+    test('normalizes valid UUIDs to lowercase', () {
+      expect(
+        WorkshopInputValidator.uuid(
+          ' AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE ',
+          'id',
+        ),
+        'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee',
+      );
+    });
+
+    test('rejects blank and malformed identifiers', () {
+      expect(
+        () => WorkshopInputValidator.uuid(' ', 'id'),
+        throwsArgumentError,
+      );
+      expect(
+        () => WorkshopInputValidator.uuid('not-a-uuid', 'id'),
+        throwsArgumentError,
+      );
+      expect(
+        () => WorkshopInputValidator.uuid(
+          'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee-extra',
+          'id',
+        ),
+        throwsArgumentError,
+      );
+    });
+  });
+
   group('WorkshopInputValidator.requiredText', () {
     test('trims surrounding whitespace', () {
       expect(
