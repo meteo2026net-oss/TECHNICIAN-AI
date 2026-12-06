@@ -138,6 +138,16 @@ void main() {
     expect(repository.listInvoices(), throwsA(isA<AuthException>()));
   });
 
+  test('blocks financial summary reads when no authenticated session exists', () {
+    expect(
+      repository.getFinancialSummary(
+        fromInclusive: DateTime.utc(2026, 12, 1),
+        toExclusive: DateTime.utc(2027, 1, 1),
+      ),
+      throwsA(isA<AuthException>()),
+    );
+  });
+
   test('blocks expense reads when no authenticated session exists', () {
     expect(repository.listExpenses(), throwsA(isA<AuthException>()));
   });
