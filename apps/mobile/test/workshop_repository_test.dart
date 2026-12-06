@@ -20,21 +20,21 @@ void main() {
   test('rejects blank customer name before requiring a session', () {
     expect(
       repository.createCustomer(name: '   '),
-      throwsArgumentError,
+      throwsA(isA<ArgumentError>()),
     );
   });
 
   test('rejects invalid customer email before requiring a session', () {
     expect(
       repository.createCustomer(name: 'Customer', email: 'not-an-email'),
-      throwsArgumentError,
+      throwsA(isA<ArgumentError>()),
     );
   });
 
   test('rejects malformed customer update id before requiring a session', () {
     expect(
       repository.updateCustomer(customerId: 'not-a-uuid', name: 'Customer'),
-      throwsArgumentError,
+      throwsA(isA<ArgumentError>()),
     );
   });
 
@@ -164,7 +164,7 @@ void main() {
         quantity: 1,
         note: List.filled(501, 'x').join(),
       ),
-      throwsArgumentError,
+      throwsA(isA<ArgumentError>()),
     );
   });
 
@@ -216,7 +216,7 @@ void main() {
         quantity: 1,
         note: List.filled(501, 'x').join(),
       ),
-      throwsArgumentError,
+      throwsA(isA<ArgumentError>()),
     );
   });
 
