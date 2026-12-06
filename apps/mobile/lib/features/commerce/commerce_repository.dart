@@ -35,9 +35,7 @@ class CommerceRepository {
   }) async {
     final lineId = CommerceInputValidator.uuid(
       purchaseOrderLineId, 'purchaseOrderLineId');
-    if (quantity <= 0) {
-      throw ArgumentError.value(quantity, 'quantity');
-    }
+    CommerceInputValidator.positiveIntegerQuantity(quantity, 'quantity');
     _requireAuthenticated();
     return await _client.rpc('receive_purchase_order_line', params: {
       'p_purchase_order_line_id': lineId,
@@ -55,9 +53,7 @@ class CommerceRepository {
     if (movementType != 'in' && movementType != 'out') {
       throw ArgumentError.value(movementType, 'movementType');
     }
-    if (quantity <= 0) {
-      throw ArgumentError.value(quantity, 'quantity');
-    }
+    CommerceInputValidator.positiveIntegerQuantity(quantity, 'quantity');
     final validatedNote = _optionalText(note, 500);
     _requireAuthenticated();
     return await _client.rpc('record_inventory_movement', params: {
