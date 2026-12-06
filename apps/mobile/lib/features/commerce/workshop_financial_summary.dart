@@ -7,6 +7,20 @@ import 'invoice_settlement.dart';
 /// enforce tenant access, validate transactions, and calculate authoritative
 /// financial reports.
 class WorkshopFinancialSummary {
+  static const int _maxSafeMinor = 0x7FFFFFFFFFFFFFFF;
+
+  static int _addMinorUnits(int current, int amount, String field) {
+    if (amount < 0 || amount > _maxSafeMinor ||
+        current > _maxSafeMinor - amount) {
+      throw ArgumentError.value(
+        amount,
+        field,
+        'المجموع المالي يتجاوز النطاق العددي الآمن.',
+      );
+    }
+    return current + amount;
+  }
+
   const WorkshopFinancialSummary({
     required this.invoiceTotalMinor,
     required this.collectedMinor,
@@ -66,8 +80,12 @@ class WorkshopFinancialSummary {
         invoice: invoice,
         payments: invoicePayments,
       );
-      invoiceTotal += invoice.totalMinor;
-      outstanding += settlement.outstandingMinor;
+      invoiceTotal = _addMinorUnits(
+        invoiceTotal, invoice.totalMinor, 'invoice.totalMinor',
+      );
+      outstanding = _addMinorUnits(
+        outstanding, settlement.outstandingMinor, 'outstandingMinor',
+      );
     }
 
     // Cash collections belong to the date the money was received, not the
@@ -78,14 +96,16 @@ class WorkshopFinancialSummary {
       if (!invoiceIds.contains(payment.invoiceId) || !inPeriod(payment.paidAt)) {
         continue;
       }
-      if (payment.amountMinor <= 0) {
+      if (payment.amountMinor <= 0 || payment.amountMinor > _maxSafeMinor) {
         throw ArgumentError.value(
           payment.amountMinor,
           'payment.amountMinor',
           'يجب أن تكون قيمة الدفعة أكبر من صفر.',
         );
       }
-      collected += payment.amountMinor;
+      collected = _addMinorUnits(
+        collected, payment.amountMinor, 'payment.amountMinor',
+      );
     }
 
     var expenseTotal = 0;
@@ -95,10 +115,12 @@ class WorkshopFinancialSummary {
         throw ArgumentError('معرفات المصروفات يجب أن تكون فريدة.');
       }
       if (!inPeriod(expense.spentAt)) continue;
-      if (expense.amountMinor < 0) {
+      if (expense.amountMinor < 0 || expense.amountMinor > _maxSafeMinor) {
         throw ArgumentError.value(expense.amountMinor, 'expense.amountMinor');
       }
-      expenseTotal += expense.amountMinor;
+      expenseTotal = _addMinorUnits(
+        expenseTotal, expense.amountMinor, 'expense.amountMinor',
+      );
     }
 
     return WorkshopFinancialSummary(
