@@ -85,4 +85,96 @@ void main() {
       throwsArgumentError,
     );
   });
+
+  test('filters invoices and expenses by a half-open date range while '
+      'counting only in-period collections', () {
+    final start = DateTime.utc(2026, 12, 1);
+    final end = DateTime.utc(2027, 1, 1);
+    final novemberInvoice = WorkshopInvoice(
+      id: 'november',
+      customerId: 'c1',
+      status: 'issued',
+      subtotalMinor: 1000,
+      taxMinor: 0,
+      totalMinor: 1000,
+      issuedAt: DateTime.utc(2026, 11, 30, 23, 59),
+    );
+    final decemberInvoice = invoice('december', 5000);
+    final payments = [
+      payment('before', 'december', 1000)
+        ..toString(),
+      payment('during', 'december', 1500),
+    ];
+    final datedPayments = [
+      InvoicePayment(
+        id: 'before',
+        invoiceId: 'december',
+        amountMinor: 1000,
+        method: 'cash',
+        paidAt: DateTime.utc(2026, 11, 30),
+      ),
+      InvoicePayment(
+        id: 'during',
+        invoiceId: 'december',
+        amountMinor: 1500,
+        method: 'cash',
+        paidAt: DateTime.utc(2026, 12, 15),
+      ),
+    ];
+    final datedExpenses = [
+      WorkshopExpense(
+        id: 'old',
+        category: 'supplies',
+        description: 'Old expense',
+        amountMinor: 700,
+        spentAt: DateTime.utc(2026, 11, 30),
+      ),
+      WorkshopExpense(
+        id: 'current',
+        category: 'supplies',
+        description: 'Current expense',
+        amountMinor: 300,
+        spentAt: DateTime.utc(2026, 12, 20),
+      ),
+    ];
+
+    final summary = WorkshopFinancialSummary.preview(
+      invoices: [novemberInvoice, decemberInvoice],
+      payments: datedPayments,
+      expenses: datedExpenses,
+      fromInclusive: start,
+      toExclusive: end,
+    );
+
+    expect(summary.invoiceTotalMinor, 5000);
+    expect(summary.collectedMinor, 1500);
+    expect(summary.outstandingMinor, 2500);
+    expect(summary.expenseTotalMinor, 300);
+    expect(summary.netCashFlowMinor, 1200);
+    expect(payments, hasLength(2));
+  });
+
+  test('rejects an empty or reversed reporting period', () {
+    expect(
+      () => WorkshopFinancialSummary.preview(
+        invoices: const [],
+        payments: const [],
+        expenses: const [],
+        fromInclusive: DateTime.utc(2026, 12, 1),
+        toExclusive: DateTime.utc(2026, 12, 1),
+      ),
+      throwsArgumentError,
+    );
+    expect(
+      () => WorkshopFinancialSummary.preview(
+        invoices: const [],
+        payments: const [],
+        expenses: const [],
+        fromInclusive: DateTime.utc(2026, 12, 2),
+        toExclusive: DateTime.utc(2026, 12, 1),
+      ),
+      throwsArgumentError,
+    );
+  });
+
 }
