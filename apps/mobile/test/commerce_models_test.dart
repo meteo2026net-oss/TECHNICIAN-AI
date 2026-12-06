@@ -334,6 +334,66 @@ void main() {
     });
   });
 
+  group('PurchaseOrder value reconciliation', () {
+    test('separates received and remaining purchase value', () {
+      final order = PurchaseOrder(
+        id: 'order-values',
+        supplierId: 'supplier-1',
+        status: PurchaseOrderStatus.partiallyReceived,
+        createdAt: DateTime.utc(2026, 12, 6),
+        lines: const [
+          PurchaseOrderLine(
+            partId: '11111111-2222-4333-8444-555555555555',
+            description: 'Display',
+            quantity: 5,
+            unitCostMinor: 1250,
+            receivedQuantity: 2,
+          ),
+          PurchaseOrderLine(
+            partId: '22222222-3333-4444-8555-666666666666',
+            description: 'Battery',
+            quantity: 3,
+            unitCostMinor: 500,
+            receivedQuantity: 1,
+          ),
+        ],
+      );
+
+      expect(order.totalMinor, 7750);
+      expect(order.receivedValueMinor, 3000);
+      expect(order.remainingValueMinor, 4750);
+      expect(order.receivedValueMinor + order.remainingValueMinor,
+          order.totalMinor);
+    });
+
+    test('rejects overflow while aggregating received purchase value', () {
+      final order = PurchaseOrder(
+        id: 'order-overflow',
+        supplierId: 'supplier-1',
+        status: PurchaseOrderStatus.partiallyReceived,
+        createdAt: DateTime.utc(2026, 12, 6),
+        lines: const [
+          PurchaseOrderLine(
+            partId: '11111111-2222-4333-8444-555555555555',
+            description: 'Part A',
+            quantity: 1,
+            unitCostMinor: 0x7FFFFFFFFFFFFFFF,
+            receivedQuantity: 1,
+          ),
+          PurchaseOrderLine(
+            partId: '22222222-3333-4444-8555-666666666666',
+            description: 'Part B',
+            quantity: 1,
+            unitCostMinor: 1,
+            receivedQuantity: 1,
+          ),
+        ],
+      );
+
+      expect(() => order.receivedValueMinor, throwsArgumentError);
+    });
+  });
+
   group('PurchaseOrder receipt processing', () {
     PurchaseOrder makeOrder({
       String status = PurchaseOrderStatus.submitted,
