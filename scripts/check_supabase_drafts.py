@@ -555,6 +555,44 @@ def main() -> None:
     if not re.search(r"permissive\s+policies\s+are\s+OR-ed", org_access, re.I):
         fail("organization access draft: legacy permissive policy warning missing")
 
+    # Every private authorization helper must have an explicit, narrow EXECUTE grant.
+    function_signatures = {
+        "is_active_org_member": ("uuid",),
+        "can_access_org_branch": ("uuid, uuid, text[]",),
+        "can_manage_org_branch": ("uuid, uuid",),
+    }
+    for function_name, (signature,) in function_signatures.items():
+        if not re.search(
+            rf"revoke\s+all\s+on\s+function\s+private\.{function_name}\s*\(\s*{re.escape(signature)}\s*\)\s+from\s+public\s*,\s*anon",
+            org_access, re.I,
+        ):
+            fail(f"organization access draft: PUBLIC/anon execution not revoked for {function_name}")
+        if not re.search(
+            rf"grant\s+execute\s+on\s+function\s+private\.{function_name}\s*\(\s*{re.escape(signature)}\s*\)[\s\S]*?to\s+authenticated",
+            org_access, re.I,
+        ):
+            fail(f"organization access draft: authenticated EXECUTE grant missing for {function_name}")
+
+    branch_access = re.search(
+        r"create\s+or\s+replace\s+function\s+private\.can_access_org_branch[\s\S]*?\$\$;",
+        org_access, re.I,
+    )
+    branch_management = re.search(
+        r"create\s+or\s+replace\s+function\s+private\.can_manage_org_branch[\s\S]*?\$\$;",
+        org_access, re.I,
+    )
+    if not branch_access or not re.search(r"p_branch_id\s+is\s+null", branch_access.group(0), re.I):
+        fail("organization access draft: organization-wide rows must explicitly handle NULL branch")
+    if not branch_access or not re.search(r"bm\.organization_id\s*=\s*m\.organization_id", branch_access.group(0), re.I):
+        fail("organization access draft: branch membership must match the active organization")
+    if not branch_management or not re.search(r"p_branch_id\s+is\s+not\s+null", branch_management.group(0), re.I):
+        fail("organization access draft: manager must not manage an unspecified organization-wide branch")
+    if not branch_management or not re.search(r"bm\.branch_id\s*=\s*p_branch_id", branch_management.group(0), re.I):
+        fail("organization access draft: manager authority must be limited to the assigned branch")
+    if not re.search(r"not\s+a\s+migration", org_access, re.I):
+        fail("organization access draft: rollout warning must state that this file is not a migration")
+
+
     print("PASS: SQL draft guardrails verified, including atomic commerce RPC invariants (static checks only; not a PostgreSQL, concurrency, or live RLS test).")
 
 if __name__ == "__main__":
