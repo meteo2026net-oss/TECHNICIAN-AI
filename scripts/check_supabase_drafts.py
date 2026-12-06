@@ -924,7 +924,8 @@ def main() -> None:
         (r"branches[\s\S]*?is_default", "default branch must be provisioned"),
         (r"add\s+column\s+if\s+not\s+exists\s+organization_id", "organization_id addition must be repeat-safe"),
         (r"add\s+column\s+if\s+not\s+exists\s+branch_id", "branch_id addition must be repeat-safe"),
-        (r"Organization backfill incomplete", "backfill must fail closed on unmapped rows"),
+        (r"Organization backfill incomplete", "backfill must fail closed on unmapped or inconsistent rows"),
+        (r"not\\s+exists\\s*\\(select\\s+1\\s+from\\s+public\\.branches\\s+b[\\s\\S]*?b\\.id\\s*=\\s*t\\.branch_id[\\s\\S]*?b\\.organization_id\\s*=\\s*t\\.organization_id", "backfill must reject branch/organization mismatches"),
         (r"not setting NOT NULL or replacing policies", "backfill must not prematurely replace RLS policies"),
     ):
         if not re.search(pattern, backfill, re.I | re.S):
