@@ -71,8 +71,8 @@ void main() {
   test('blocks membership role changes without a session', () {
     expect(
       repository.manageMember(
-        organizationId: 'org-1',
-        memberUserId: 'user-2',
+        organizationId: '00000000-0000-4000-8000-000000000001',
+        memberUserId: '00000000-0000-4000-8000-000000000002',
         newRole: 'technician',
       ),
       throwsA(isA<AuthException>()),
@@ -147,9 +147,20 @@ void main() {
   test('rejects empty branch identifiers before authentication', () async {
     await expectLater(
       repository.setMemberBranches(
-        organizationId: 'org-1',
-        memberUserId: 'user-2',
+        organizationId: '00000000-0000-4000-8000-000000000001',
+        memberUserId: '00000000-0000-4000-8000-000000000002',
         branchIds: {''},
+      ),
+      throwsA(isA<ArgumentError>()),
+    );
+  });
+
+  test('rejects malformed UUID branch identifiers before authentication', () async {
+    await expectLater(
+      repository.setMemberBranches(
+        organizationId: '00000000-0000-4000-8000-000000000001',
+        memberUserId: '00000000-0000-4000-8000-000000000002',
+        branchIds: {'not-a-uuid'},
       ),
       throwsA(isA<ArgumentError>()),
     );
