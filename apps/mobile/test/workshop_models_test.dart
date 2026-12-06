@@ -264,6 +264,10 @@ group('CustomerDevice', () {
       );
 
       expect(metrics.openWorkOrders, 3);
+      expect(metrics.receivedWorkOrders, 1);
+      expect(metrics.diagnosingWorkOrders, 0);
+      expect(metrics.awaitingApprovalWorkOrders, 0);
+      expect(metrics.inProgressWorkOrders, 0);
       expect(metrics.waitingForParts, 1);
       expect(metrics.readyForDelivery, 1);
       expect(metrics.lowStockParts, 2);
