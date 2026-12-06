@@ -150,10 +150,6 @@ grant select on public.invoice_payments to authenticated;
 grant insert (owner_id, invoice_id, amount_minor, method, reference)
   on public.invoice_payments to authenticated;
 grant select on public.workshop_expenses to authenticated;
-grant insert (
-  owner_id, category, description, amount_minor, supplier_id, reference
-) on public.workshop_expenses to authenticated;
-
 create policy workshop_suppliers_owner_all on public.workshop_suppliers
   for all to authenticated
   using ((select auth.uid()) = owner_id)
