@@ -98,3 +98,12 @@
 - الملفات: `apps/mobile/lib/features/workshop/workshop_input_validator.dart` و`apps/mobile/test/workshop_input_validator_test.dart`، مع تحديث `WorkshopRepository` لاستخدام الأداة المشتركة.
 - commits: [ef35180](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/ef35180e98546613252617d431851e8e59d941b4)، [2b42564](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/2b4256411aa499278dbaf30c852c6db3fa375b2a)، [e94ebec](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/e94ebec9207934b346989985b2bf1e9a32201205).
 - لم تُعلن الاختبارات ناجحة قبل ظهور نتيجة GitHub Actions الخاصة بهذه التغييرات.
+
+
+## عقود الواجهات الخلفية — 2026-12-06
+- أضيفت وثيقة تصميم موحدة لعقود API الإصدار الأول في `docs/API_CONTRACTS_V1_DRAFT.md`، تغطي الهوية والمؤسسات والفروع والموظفين والورشة والمخزون والعمليات التجارية والاشتراكات وبوابة AI.
+- توضح الوثيقة حدود الثقة، واستجابة الأخطاء، وعزل المؤسسة/الفرع، وقواعد RLS، والتعامل الآمن مع أسرار المزودين، ومتطلبات idempotency والتدقيق.
+- رابط التغيير: [commit 454e48c](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/454e48c32fc8577edb5571c5d44eeef62cf21458).
+- رُبطت الوثيقة بخارطة الطريق في [commit 25865d3](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/25865d3a6ee33be61ff0e7843234cadd410d05c9).
+- هذا عقد تصميم فقط؛ لا توجد Edge Functions أو REST API منشورة بعد، ولا تعتبر المسارات المذكورة متاحة للتطبيق.
+- تشغيل CI رقم [47587520818](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47587520818): نجح Analyze وTest؛ كان بناء Debug APK جارياً عند آخر تحقق ولم يظهر Artifact بعد.
