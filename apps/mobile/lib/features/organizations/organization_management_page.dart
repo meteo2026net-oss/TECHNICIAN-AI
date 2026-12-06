@@ -16,6 +16,7 @@ class _OrganizationManagementPageState extends State<OrganizationManagementPage>
   Future<List<OrganizationBranch>>? _branches;
   Future<List<OrganizationInvitation>>? _invitations;
   Future<List<OrganizationMember>>? _members;
+  Future<List<OrganizationMemberEvent>>? _memberEvents;
   String? _selectedOrganizationId;
 
   @override
@@ -32,6 +33,7 @@ class _OrganizationManagementPageState extends State<OrganizationManagementPage>
       _branches = _repository.listBranches(_selectedOrganizationId!);
       _invitations = _repository.listInvitations(_selectedOrganizationId!);
       _members = _repository.listMembers(_selectedOrganizationId!);
+      _memberEvents = _repository.listMemberEvents(_selectedOrganizationId!);
     }
     return memberships;
   }
@@ -52,6 +54,7 @@ class _OrganizationManagementPageState extends State<OrganizationManagementPage>
       _branches = selected == null ? null : _repository.listBranches(selected);
       _invitations = selected == null ? null : _repository.listInvitations(selected);
       _members = selected == null ? null : _repository.listMembers(selected);
+      _memberEvents = selected == null ? null : _repository.listMemberEvents(selected);
     });
   }
 
@@ -526,6 +529,7 @@ class _OrganizationManagementPageState extends State<OrganizationManagementPage>
                               _branches = _repository.listBranches(value);
                               _invitations = _repository.listInvitations(value);
                               _members = _repository.listMembers(value);
+                              _memberEvents = _repository.listMemberEvents(value);
                             });
                           },
                         ),
@@ -656,6 +660,49 @@ class _OrganizationManagementPageState extends State<OrganizationManagementPage>
                                         ),
                                       ],
                                     ),
+                            ),
+                          );
+                        }).toList(growable: false),
+                      );
+                    },
+                  ),
+                ],
+                if ({'owner', 'admin'}.contains(selected.role)) ...[
+                  const SizedBox(height: 20),
+                  const Text(
+                    'سجل تدقيق العضويات',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 8),
+                  FutureBuilder<List<OrganizationMemberEvent>>(
+                    future: _memberEvents,
+                    builder: (context, eventSnapshot) {
+                      if (eventSnapshot.connectionState == ConnectionState.waiting) {
+                        return const LinearProgressIndicator();
+                      }
+                      if (eventSnapshot.hasError) {
+                        return const Text('تعذر تحميل سجل التدقيق.');
+                      }
+                      final events = eventSnapshot.data ?? [];
+                      if (events.isEmpty) {
+                        return const Text('لا توجد تغييرات مسجلة على العضويات.');
+                      }
+                      return Column(
+                        children: events.map((event) {
+                          final date = event.createdAt.toLocal();
+                          final when =
+                              '${date.year}/${date.month.toString().padLeft(2, '0')}/${date.day.toString().padLeft(2, '0')} ${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
+                          final action = switch (event.eventType) {
+                            'suspended' => 'تعليق عضوية',
+                            'reactivated' => 'إعادة تفعيل عضوية',
+                            _ => 'تغيير دور',
+                          };
+                          return ListTile(
+                            dense: true,
+                            leading: const Icon(Icons.policy_outlined),
+                            title: Text('$action • ${event.memberUserId.substring(0, 8)}'),
+                            subtitle: Text(
+                              '${_roleLabel(event.oldRole)} ← ${_roleLabel(event.newRole)} • $when',
                             ),
                           );
                         }).toList(growable: false),
