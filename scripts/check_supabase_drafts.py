@@ -137,6 +137,25 @@ def main() -> None:
         if not re.search(pattern, invite_accept.group(0), re.I | re.S):
             fail(message)
 
+    invite_revoke = re.search(
+        r"create\s+or\s+replace\s+function\s+private\.revoke_organization_invitation[\s\S]*?\$\$;",
+        organizations,
+        re.I,
+    )
+    if not invite_revoke:
+        fail("organizations: invitation revocation RPC missing")
+    for pattern, message in (
+        (r"security\s+definer", "invitation revocation must be private SECURITY DEFINER"),
+        (r"set\s+search_path\s*=\s*''", "invitation revocation must pin empty search_path"),
+        (r"auth\.uid\(\)", "invitation revocation must derive caller identity"),
+        (r"for\s+update", "invitation revocation must lock the invitation"),
+        (r"v_role\s+is\s+null", "invitation revocation must reject non-members"),
+        (r"v_status\s*<>\s*'pending'", "invitation revocation must only revoke pending invitations"),
+        (r"set\s+status\s*=\s*'revoked'", "invitation revocation must persist revoked state"),
+    ):
+        if not re.search(pattern, invite_revoke.group(0), re.I | re.S):
+            fail(message)
+
     if not re.search(
         r"create\s+or\s+replace\s+function\s+private\.is_active_org_manager[\s\S]*?security\s+definer[\s\S]*?set\s+search_path\s*=\s*''",
         organizations,
