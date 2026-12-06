@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../organizations/organization_management_page.dart';
 import '../specialties/specialty_catalog_page.dart';
 import 'workshop_models.dart';
 import 'workshop_repository.dart';
@@ -393,6 +394,13 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
       appBar: AppBar(
         title: const Text('إدارة الورشة'),
         actions: [
+          IconButton(
+            tooltip: 'المؤسسات والفروع',
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (_) => const OrganizationManagementPage(),
+            )),
+            icon: const Icon(Icons.business_outlined),
+          ),
           IconButton(
             tooltip: 'التخصصات الفنية',
             onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
