@@ -505,6 +505,96 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
     }
   }
 
+  Future<void> _issuePartToOrder(WorkOrder order) async {
+    if (WorkOrderStatus.isTerminal(order.status)) {
+      _showError('لا يمكن صرف قطع لأمر صيانة مغلق.');
+      return;
+    }
+    try {
+      final parts = await _repository.listInventory();
+      if (!mounted) return;
+      if (parts.isEmpty) {
+        _showError('أضف أصنافاً إلى المخزون أولاً.');
+        return;
+      }
+      final quantity = TextEditingController(text: '1');
+      final note = TextEditingController();
+      var partId = parts.first.id;
+      final saved = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => StatefulBuilder(
+          builder: (context, setDialogState) => AlertDialog(
+            title: Text('صرف قطعة لأمر: ${order.title}'),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  DropdownButtonFormField<String>(
+                    initialValue: partId,
+                    decoration: const InputDecoration(labelText: 'قطعة الغيار'),
+                    items: parts.map((part) => DropdownMenuItem(
+                      value: part.id,
+                      child: Text('${part.name} • الرصيد ${part.quantity}'),
+                    )).toList(growable: false),
+                    onChanged: (value) {
+                      if (value != null) setDialogState(() => partId = value);
+                    },
+                  ),
+                  TextField(
+                    controller: quantity,
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(labelText: 'الكمية'),
+                  ),
+                  TextField(
+                    controller: note,
+                    maxLength: 500,
+                    decoration: const InputDecoration(labelText: 'ملاحظة فنية (اختيارية)'),
+                  ),
+                  const Text(
+                    'سيتم خصم الكمية وتسجيل الحركة وربطها بأمر الصيانة في عملية خادمية واحدة.',
+                    style: TextStyle(fontSize: 12),
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: const Text('إلغاء'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(
+                  dialogContext,
+                  int.tryParse(quantity.text) != null &&
+                      int.parse(quantity.text) > 0,
+                ),
+                child: const Text('تأكيد الصرف'),
+              ),
+            ],
+          ),
+        ),
+      );
+      if (saved == true) {
+        await _repository.issuePartToWorkOrder(
+          workOrderId: order.id,
+          partId: partId,
+          quantity: int.parse(quantity.text),
+          note: note.text,
+        );
+        if (mounted) {
+          _refresh();
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('تم صرف القطعة وربطها بأمر الصيانة.')),
+          );
+        }
+      }
+      quantity.dispose();
+      note.dispose();
+    } catch (error) {
+      if (mounted) _showError('تعذر صرف القطعة: قد لا يكفي المخزون أو لم تُطبق قاعدة البيانات.');
+    }
+  }
+
   Future<void> _recordStockMovement(InventoryPart part) async {
     final quantity = TextEditingController(text: '1');
     final note = TextEditingController();
@@ -820,20 +910,32 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
             title: Text(o.title),
             subtitle: Text('الحالة: ${WorkOrderStatus.labelAr(o.status)}'),
             onTap: () => _showOrderHistory(o),
-            trailing: DropdownButton<String>(
-              value: o.status,
-              underline: const SizedBox.shrink(),
-              items: WorkOrderStatus.choicesFrom(o.status)
-                  .map((status) => DropdownMenuItem(
-                        value: status,
-                        child: Text(WorkOrderStatus.labelAr(status)),
-                      ))
-                  .toList(),
-              onChanged: (value) {
-                if (value != null && value != o.status) {
-                  _changeOrderStatus(o, value);
-                }
-              },
+            trailing: Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 2,
+              children: [
+                if (!WorkOrderStatus.isTerminal(o.status))
+                  IconButton(
+                    tooltip: 'صرف قطعة غيار',
+                    onPressed: () => _issuePartToOrder(o),
+                    icon: const Icon(Icons.add_shopping_cart_outlined),
+                  ),
+                DropdownButton<String>(
+                  value: o.status,
+                  underline: const SizedBox.shrink(),
+                  items: WorkOrderStatus.choicesFrom(o.status)
+                      .map((status) => DropdownMenuItem(
+                            value: status,
+                            child: Text(WorkOrderStatus.labelAr(status)),
+                          ))
+                      .toList(),
+                  onChanged: (value) {
+                    if (value != null && value != o.status) {
+                      _changeOrderStatus(o, value);
+                    }
+                  },
+                ),
+              ],
             )))),
         _asyncList<InventoryPart>(
           future: _inventory, emptyText: 'لا توجد أصناف مخزون بعد.',
