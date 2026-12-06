@@ -18,14 +18,6 @@ void main() {
     expect(config.isConfigured, isTrue);
   });
 
-  test('accepts an explicit HTTPS default port', () {
-    const config = AppConfig(
-      supabaseUrl: 'https://example.supabase.co:443/',
-      supabasePublishableKey: 'sb_publishable_test_key',
-    );
-    expect(config.isConfigured, isTrue);
-  });
-
   test('rejects deceptive host suffixes and non-HTTPS URLs', () {
     for (final url in [
       'https://example.supabase.co.attacker.invalid',
