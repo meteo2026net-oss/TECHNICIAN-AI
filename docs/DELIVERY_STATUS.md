@@ -363,3 +363,10 @@
 - أضيف فحص حواجز ثابتة للمسودة الجديدة ضمن `scripts/check_supabase_drafts.py`.
 - commits: [RPC transactions draft](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/d28e4f6fc39696407d6deee39af5835106cdd24d)، [security guard tests](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/17af7c1b5b90ccf0f454817608b19534b76778e3)، [ربط المسودة بفحص CI](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/4aca23ab3697ef754fbb32576d3f14fceaa02566).
 - هذه مسودة تصميم غير مطبقة. يجب مراجعة توافق المفاتيح المركبة مع schema النهائية، واختبار التزامن والـ rollback وRLS على مشروع مستقل قبل الإنتاج.
+
+## ربط عمليات المشتريات والمدفوعات من Flutter — 2026-12-06
+- أضيف `CommerceRepository` لاستدعاء RPC استلام بند أمر الشراء وRPC تسجيل دفعة الفاتورة، وقراءة سجل الاستلامات ومدفوعات الفاتورة.
+- تُفحص جلسة المصادقة قبل استدعاء العمليات الحساسة، وتتحقق مدخلات الدفع من رقم الفاتورة والمبلغ وطريقة الدفع.
+- أضيفت اختبارات حواجز SQL للتأكد من وجود تطبيقات RPC داخل `private` وواجهات عامة بصلاحية invoker، ومنع الإدخال المباشر إلى سجل الاستلامات.
+- commits: [مستودع العمليات](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/5c6379b207ee88625aa3839bd7b9b937ff92511a)، [اختبارات حواجز SQL](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/fcf264b18c00b10b5fdfcde27723824d0b5b3e6f)، [التحقق من المصادقة](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/ca991c3286106287e09f798c58edb5582f4a127e).
+- تنبيه: هذا يجهز طبقة الوصول في التطبيق فقط؛ RPCs والجداول ما زالت مسودات غير منشورة، ولا يوجد حتى الآن اختبار تكامل على قاعدة Supabase فعلية.
