@@ -36,6 +36,106 @@ create policy purchase_order_receipts_owner_read
   on public.purchase_order_receipts for select to authenticated
   using ((select auth.uid()) = owner_id);
 
+-- Creates a complete draft purchase order and all of its lines atomically.
+-- The caller cannot choose owner_id or create orders for another workshop.
+create or replace function private.create_purchase_order(
+  p_supplier_id uuid,
+  p_reference text,
+  p_notes text,
+  p_lines jsonb
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  v_owner_id uuid := auth.uid();
+  v_order_id uuid;
+  v_line jsonb;
+  v_part_id uuid;
+  v_description text;
+  v_quantity integer;
+  v_unit_cost_minor bigint;
+begin
+  if v_owner_id is null then
+    raise exception 'Authentication required' using errcode = '42501';
+  end if;
+  if p_supplier_id is null or not exists (
+    select 1 from public.workshop_suppliers s
+     where s.id = p_supplier_id and s.owner_id = v_owner_id
+  ) then
+    raise exception 'Supplier not found' using errcode = 'P0002';
+  end if;
+  if jsonb_typeof(p_lines) <> 'array' or jsonb_array_length(p_lines) = 0 then
+    raise exception 'At least one purchase line is required' using errcode = '22023';
+  end if;
+  if length(trim(coalesce(p_reference, ''))) > 120
+     or length(trim(coalesce(p_notes, ''))) > 1000 then
+    raise exception 'Purchase order text is too long' using errcode = '22023';
+  end if;
+
+  insert into public.purchase_orders (owner_id, supplier_id, reference, notes)
+  values (
+    v_owner_id, p_supplier_id,
+    nullif(trim(coalesce(p_reference, '')), ''),
+    nullif(trim(coalesce(p_notes, '')), '')
+  ) returning id into v_order_id;
+
+  for v_line in select value from jsonb_array_elements(p_lines)
+  loop
+    v_part_id := (v_line ->> 'part_id')::uuid;
+    v_description := trim(coalesce(v_line ->> 'description', ''));
+    v_quantity := (v_line ->> 'quantity')::integer;
+    v_unit_cost_minor := (v_line ->> 'unit_cost_minor')::bigint;
+
+    if v_description = '' or length(v_description) > 240
+       or v_quantity is null or v_quantity <= 0
+       or v_unit_cost_minor is null or v_unit_cost_minor < 0 then
+      raise exception 'Invalid purchase order line' using errcode = '22023';
+    end if;
+    if not exists (
+      select 1 from public.parts_inventory p
+       where p.id = v_part_id and p.owner_id = v_owner_id
+    ) then
+      raise exception 'Inventory item not found' using errcode = 'P0002';
+    end if;
+
+    insert into public.purchase_order_lines (
+      owner_id, purchase_order_id, part_id, description, quantity, unit_cost_minor
+    ) values (
+      v_owner_id, v_order_id, v_part_id, v_description, v_quantity, v_unit_cost_minor
+    );
+  end loop;
+
+  return v_order_id;
+end;
+$;
+revoke all on function private.create_purchase_order(uuid, text, text, jsonb)
+  from public, anon;
+grant execute on function private.create_purchase_order(uuid, text, text, jsonb)
+  to authenticated;
+
+create or replace function public.create_purchase_order(
+  p_supplier_id uuid,
+  p_reference text,
+  p_notes text,
+  p_lines jsonb
+)
+returns uuid
+language sql
+security invoker
+set search_path = ''
+as $
+  select private.create_purchase_order(
+    p_supplier_id, p_reference, p_notes, p_lines
+  );
+$;
+revoke all on function public.create_purchase_order(uuid, text, text, jsonb)
+  from public, anon;
+grant execute on function public.create_purchase_order(uuid, text, text, jsonb)
+  to authenticated;
+
 -- Locks the order, line, and inventory item; writes receipt history, updates
 -- received quantity and stock, and derives order status in one transaction.
 create or replace function private.receive_purchase_order_line(
