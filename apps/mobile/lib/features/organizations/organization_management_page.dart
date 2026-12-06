@@ -93,7 +93,7 @@ class _OrganizationManagementPageState extends State<OrganizationManagementPage>
     if (saved == true) {
       try {
         await _repository.createBranch(organizationId: organizationId, name: name.text, code: code.text);
-        setState(() => _branches = _repository.listBranches(organizationId));
+        if (mounted) setState(() => _branches = _repository.listBranches(organizationId));
       } catch (_) {
         _message('تعذر إضافة الفرع. تحقق من صلاحيات المؤسسة ومخطط قاعدة البيانات.');
       }
@@ -116,7 +116,7 @@ class _OrganizationManagementPageState extends State<OrganizationManagementPage>
         if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
         if (snapshot.hasError) return _FailureState(
           message: 'تعذر تحميل المؤسسات. قد لا يكون مخطط المؤسسات مطبقاً بعد.',
-          onRetry: () => setState(() => _memberships = _repository.listMyOrganizations()),
+          onRetry: () => setState(() => _memberships = _loadMemberships()),
         );
         final memberships = snapshot.data ?? [];
         if (memberships.isEmpty) return const Center(child: Padding(
