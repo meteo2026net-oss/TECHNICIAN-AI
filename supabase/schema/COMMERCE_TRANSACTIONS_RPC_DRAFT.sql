@@ -193,6 +193,68 @@ $;
 revoke all on function public.submit_purchase_order(uuid) from public, anon;
 grant execute on function public.submit_purchase_order(uuid) to authenticated;
 
+-- Cancel only an unreceived draft/submitted purchase order.
+-- Receipt history makes cancellation unavailable; partial receipts must be
+-- reconciled rather than silently discarded.
+create or replace function private.cancel_purchase_order(
+  p_purchase_order_id uuid
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  v_owner_id uuid := auth.uid();
+  v_status text;
+begin
+  if v_owner_id is null then
+    raise exception 'Authentication required' using errcode = '42501';
+  end if;
+
+  select po.status into v_status
+    from public.purchase_orders po
+   where po.id = p_purchase_order_id
+     and po.owner_id = v_owner_id
+   for update;
+
+  if not found then
+    raise exception 'Purchase order not found' using errcode = 'P0002';
+  end if;
+  if v_status not in ('draft', 'submitted') then
+    raise exception 'Only draft or unreceived submitted orders can be cancelled'
+      using errcode = '22023';
+  end if;
+  if exists (
+    select 1 from public.purchase_order_receipts r
+     where r.purchase_order_id = p_purchase_order_id
+       and r.owner_id = v_owner_id
+  ) then
+    raise exception 'Orders with receipt history cannot be cancelled'
+      using errcode = '23514';
+  end if;
+
+  update public.purchase_orders
+     set status = 'cancelled', updated_at = now()
+   where id = p_purchase_order_id and owner_id = v_owner_id;
+
+  return p_purchase_order_id;
+end;
+$;
+revoke all on function private.cancel_purchase_order(uuid) from public, anon;
+grant execute on function private.cancel_purchase_order(uuid) to authenticated;
+
+create or replace function public.cancel_purchase_order(p_purchase_order_id uuid)
+returns uuid
+language sql
+security invoker
+set search_path = ''
+as $
+  select private.cancel_purchase_order(p_purchase_order_id);
+$;
+revoke all on function public.cancel_purchase_order(uuid) from public, anon;
+grant execute on function public.cancel_purchase_order(uuid) to authenticated;
+
 -- Locks the order, line, and inventory item; writes receipt history, updates
 -- received quantity and stock, and derives order status in one transaction.
 create or replace function private.receive_purchase_order_line(
