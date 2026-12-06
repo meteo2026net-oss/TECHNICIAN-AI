@@ -168,6 +168,26 @@ void main() {
       );
     });
 
+    test('rejects duplicate UUIDs even when their letter casing differs', () {
+      expect(
+        () => CommerceInputValidator.validatePurchaseOrderLines([
+          const PurchaseOrderLine(
+            partId: 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee',
+            description: 'Screen',
+            quantity: 1,
+            unitCostMinor: 100,
+          ),
+          const PurchaseOrderLine(
+            partId: 'AAAAAAAA-BBBB-4CCC-8DDD-EEEEEEEEEEEE',
+            description: 'Same screen with uppercase UUID',
+            quantity: 1,
+            unitCostMinor: 100,
+          ),
+        ]),
+        throwsArgumentError,
+      );
+    });
+
     test('rejects empty orders and aggregate totals outside safe range', () {
       const maxSafeMinor = 0x7FFFFFFFFFFFFFFF;
       expect(
