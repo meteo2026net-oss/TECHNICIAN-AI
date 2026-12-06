@@ -296,4 +296,20 @@ void main() {
       throwsA(isA<ArgumentError>()),
     );
   });
+
+  test('validates work-order inventory history identifier before authentication', () {
+    expect(
+      repository.listWorkOrderInventoryMovements('work-order-invalid'),
+      throwsA(isA<ArgumentError>()),
+    );
+  });
+
+  test('blocks work-order inventory history without an authenticated session', () {
+    expect(
+      repository.listWorkOrderInventoryMovements(
+        'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee',
+      ),
+      throwsA(isA<AuthException>()),
+    );
+  });
 }
