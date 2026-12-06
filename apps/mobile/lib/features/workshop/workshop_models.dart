@@ -153,6 +153,9 @@ class InventoryPart {
   final int reorderLevel;
   final String? sku;
 
+  bool get isLowStock => quantity <= reorderLevel;
+  bool get isOutOfStock => quantity == 0;
+
   factory InventoryPart.fromJson(Map<String, dynamic> json) =>
       InventoryPart(
         id: json['id'] as String,
