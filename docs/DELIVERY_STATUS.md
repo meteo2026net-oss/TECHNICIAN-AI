@@ -571,3 +571,11 @@
 - تم تحويل جميع توقعات `ArgumentError` في اختبارات مستودع الورشة والتجارة إلى `throwsA(isA<ArgumentError>())` حتى ينتظر الاختبار خطأ Future.
 - commits: [commerce tests](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/709f5361bdf7b37dfa384269cd5fe4d19aa092b1) و[workshop tests](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/2ed86808f249de0cd282810c28ca5a257fa4d934).
 - هذا تصحيح لطريقة الاختبار، ولا يثبت نجاحها قبل اكتمال CI.
+
+
+## تحقق CI بعد توحيد اختبارات الأخطاء غير المتزامنة — 2026-12-06
+- التشغيل [#47626963479](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47626963479) على commit `709f5361` نجح بالكامل: فحص SQL الثابت، إعداد Flutter/Java، `flutter analyze`، `flutter test`، بناء Debug APK، وبناء Release test APK وAAB ورفع الملفات الثلاثة.
+- artifacts المنشورة في هذا التشغيل: [Debug APK](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47626963479)، [Release test APK](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47626963479)، [Release test AAB](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47626963479). الملفات تجريبية وليست موقعة بمفتاح نشر إنتاجي.
+- التشغيل [#47626965898](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47626965898) اجتاز Analyze وTest (235 اختباراً ناجحاً) وفشل فقط في تنزيل تبعيات Gradle أثناء بناء Debug بسبب استجابة Maven Central HTTP 429 (Too Many Requests)، وليس بسبب فشل Dart أو الاختبارات.
+- أضيفت إعادة محاولة حتى ثلاث مرات مع فواصل انتظار متزايدة لبناء Debug وRelease APK وAAB لمعالجة throttling المؤقت في تنزيل التبعيات: [commit 84d1097](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/84d109792b0a899710428e9fb0d930b7b7d31956). ننتظر تحقق CI بعد هذا التعديل.
+- لا تزال قاعدة البيانات الخلفية غير منشورة؛ فحص SQL في CI ثابت/نصي فقط ولا يعادل تشغيل PostgreSQL أو اختبار RLS فعلي.
