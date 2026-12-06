@@ -148,7 +148,7 @@ void main() {
     expect(summary.netCashFlowMinor, 1200);
   });
 
-  test('does not count payments belonging to invoices outside the period', () {
+  test('counts payments by receipt date even when the invoice predates the period', () {
     final summary = WorkshopFinancialSummary.preview(
       invoices: [
         WorkshopInvoice(
@@ -172,7 +172,7 @@ void main() {
     );
 
     expect(summary.invoiceTotalMinor, 2000);
-    expect(summary.collectedMinor, 500);
+    expect(summary.collectedMinor, 1500);
     expect(summary.outstandingMinor, 1500);
   });
 
