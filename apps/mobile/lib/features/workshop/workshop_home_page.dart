@@ -819,52 +819,56 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
     final quantity = TextEditingController(text: '1');
     final note = TextEditingController();
     var movementType = 'in';
-    final saved = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog(
-          title: Text('حركة مخزون: ${part.name}'),
-          content: Column(mainAxisSize: MainAxisSize.min, children: [
-            DropdownButtonFormField<String>(
-              initialValue: movementType,
-              decoration: const InputDecoration(labelText: 'نوع الحركة'),
-              items: const [
-                DropdownMenuItem(value: 'in', child: Text('إدخال للمخزون')),
-                DropdownMenuItem(value: 'out', child: Text('صرف من المخزون')),
-              ],
-              onChanged: (value) {
-                if (value != null) setDialogState(() => movementType = value);
-              },
-            ),
-            TextField(controller: quantity, keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'الكمية')),
-            TextField(controller: note,
-              decoration: const InputDecoration(labelText: 'ملاحظة')),
-          ]),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(dialogContext, false),
-              child: const Text('إلغاء')),
-            FilledButton(
-              onPressed: () => Navigator.pop(dialogContext,
-                int.tryParse(quantity.text) != null &&
-                int.parse(quantity.text) > 0),
-              child: const Text('تسجيل الحركة')),
-          ],
+    try {
+      final saved = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => StatefulBuilder(
+          builder: (context, setDialogState) => AlertDialog(
+            title: Text('حركة مخزون: ${part.name}'),
+            content: Column(mainAxisSize: MainAxisSize.min, children: [
+              DropdownButtonFormField<String>(
+                initialValue: movementType,
+                decoration: const InputDecoration(labelText: 'نوع الحركة'),
+                items: const [
+                  DropdownMenuItem(value: 'in', child: Text('إدخال للمخزون')),
+                  DropdownMenuItem(value: 'out', child: Text('صرف من المخزون')),
+                ],
+                onChanged: (value) {
+                  if (value != null) setDialogState(() => movementType = value);
+                },
+              ),
+              TextField(controller: quantity, keyboardType: TextInputType.number,
+                decoration: const InputDecoration(labelText: 'الكمية')),
+              TextField(controller: note, maxLength: 500,
+                decoration: const InputDecoration(labelText: 'ملاحظة')),
+            ]),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(dialogContext, false),
+                child: const Text('إلغاء')),
+              FilledButton(
+                onPressed: () => Navigator.pop(dialogContext,
+                  int.tryParse(quantity.text) != null &&
+                  int.parse(quantity.text) > 0),
+                child: const Text('تسجيل الحركة')),
+            ],
+          ),
         ),
-      ),
-    );
-    if (saved == true) {
-      try {
+      );
+      if (saved == true) {
         await _repository.recordInventoryMovement(
-          partId: part.id, movementType: movementType,
-          quantity: int.parse(quantity.text), note: note.text);
-        _refresh();
-      } catch (_) {
-        _showError('تعذر تسجيل الحركة. قد يكون الرصيد غير كافٍ أو لم يتم تطبيق مخطط قاعدة البيانات.');
+          partId: part.id,
+          movementType: movementType,
+          quantity: int.parse(quantity.text),
+          note: note.text,
+        );
+        if (mounted) _refresh();
       }
+    } catch (_) {
+      _showError('تعذر تسجيل الحركة. قد يكون الرصيد غير كافٍ أو لم يتم تطبيق مخطط قاعدة البيانات.');
+    } finally {
+      quantity.dispose();
+      note.dispose();
     }
-    quantity.dispose();
-    note.dispose();
   }
 
   Future<void> _addPart() async {
@@ -872,43 +876,49 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
     final sku = TextEditingController();
     final quantity = TextEditingController(text: '0');
     final reorder = TextEditingController(text: '0');
-    final saved = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('إضافة صنف مخزون'),
-        content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(controller: name, decoration: const InputDecoration(labelText: 'اسم الصنف')),
-            TextField(controller: sku, decoration: const InputDecoration(labelText: 'رمز الصنف')),
-            TextField(controller: quantity, keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'الرصيد الافتتاحي')),
-            TextField(controller: reorder, keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'حد إعادة الطلب')),
-          ])),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('إلغاء')),
-          FilledButton(onPressed: () => Navigator.pop(dialogContext,
-            name.text.trim().isNotEmpty &&
-            int.tryParse(quantity.text) != null &&
-            int.tryParse(reorder.text) != null &&
-            int.parse(quantity.text) >= 0 && int.parse(reorder.text) >= 0),
-            child: const Text('حفظ')),
-        ],
-      ),
-    );
-    if (saved == true) {
-      try {
+    try {
+      final saved = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('إضافة صنف مخزون'),
+          content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(controller: name, decoration: const InputDecoration(labelText: 'اسم الصنف')),
+              TextField(controller: sku, decoration: const InputDecoration(labelText: 'رمز الصنف')),
+              TextField(controller: quantity, keyboardType: TextInputType.number,
+                decoration: const InputDecoration(labelText: 'الرصيد الافتتاحي')),
+              TextField(controller: reorder, keyboardType: TextInputType.number,
+                decoration: const InputDecoration(labelText: 'حد إعادة الطلب')),
+            ])),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('إلغاء')),
+            FilledButton(onPressed: () => Navigator.pop(dialogContext,
+              name.text.trim().isNotEmpty &&
+              int.tryParse(quantity.text) != null &&
+              int.tryParse(reorder.text) != null &&
+              int.parse(quantity.text) >= 0 && int.parse(reorder.text) >= 0),
+              child: const Text('حفظ')),
+          ],
+        ),
+      );
+      if (saved == true) {
         await _repository.createInventoryPart(
-          name: name.text, sku: sku.text,
+          name: name.text,
+          sku: sku.text,
           quantity: int.parse(quantity.text),
-          reorderLevel: int.parse(reorder.text));
-        _refresh();
-      } catch (_) {
-        _showError('تعذر إضافة الصنف. تحقق من إعداد قاعدة البيانات.');
+          reorderLevel: int.parse(reorder.text),
+        );
+        if (mounted) _refresh();
       }
+    } catch (_) {
+      _showError('تعذر إضافة الصنف. تحقق من إعداد قاعدة البيانات.');
+    } finally {
+      name.dispose();
+      sku.dispose();
+      quantity.dispose();
+      reorder.dispose();
     }
-    name.dispose(); sku.dispose(); quantity.dispose(); reorder.dispose();
   }
 
   void _showError(String message) {
