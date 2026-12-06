@@ -35,6 +35,8 @@ grant execute on function public.submit_purchase_order(uuid)
   to authenticated;
 grant execute on function public.cancel_purchase_order(uuid)
   to authenticated;
+grant execute on function public.void_workshop_invoice(uuid)
+  to authenticated;
 grant execute on function public.receive_purchase_order_line(uuid, integer)
   to authenticated;
 grant execute on function public.create_workshop_invoice(uuid, uuid, bigint, bigint, timestamptz)
