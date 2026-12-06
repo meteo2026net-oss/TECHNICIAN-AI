@@ -335,3 +335,10 @@
 
 - أضيف أيضاً `CustomerDevice.toInsertJson()` في [commit c2be3be](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/c2be3be163d97ed24611e3959eb206c921aa6709)، واختبار يثبت عدم إرسال `id` و`owner_id` ضمن حقول الإدخال في [commit 3e85ddc](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/3e85ddce7440549c89b02885fefa945a55f8b551).
 - تشغيل [CI #47592694047](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47592694047) يشمل التغييرات الأخيرة؛ فحص حواجز SQL الثابتة نجح، وبقية مراحل Flutter والبناء قيد التنفيذ عند آخر تحقق.
+
+## تقارير مالية بفترات زمنية — 2026-12-06
+- أضيفت حدود فترة اختيارية إلى `WorkshopFinancialSummary.preview`: بداية شاملة `fromInclusive` ونهاية غير شاملة `toExclusive`.
+- فواتير الفترة تُختار حسب تاريخ الإصدار، والتحصيلات تُحسب حسب تاريخ الدفع ضمن الفترة، بينما الرصيد المتبقي للفواتير المختارة يعكس جميع دفعاتها المسجلة، والمصروفات تُختار حسب تاريخ الصرف.
+- تُرفض الفترة الفارغة أو المعكوسة. أضيفت اختبارات لحدود الفترة والفواتير والتحصيلات والمصروفات.
+- هذه معاينة محاسبية على بيانات العميل وليست دفتر أستاذ أو تقريراً ضريبياً معتمداً؛ يجب إعادة الحساب والتحقق على الخادم.
+- commits: [المنطق](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/2fc39e2718cc055f70fedcf76ede0fd602243058)، [الاختبارات](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/70cb94a90407576aedd0b1e0fdd749fff6cac966)، [تحسين تحميل المدفوعات](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/2fba56f4ecc0df66c160e1c62acef8b59abe4799)، [تنظيف fixture الاختبار](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/59035a135b144f37e12d4e23063c91a4e6a3edf3).
