@@ -356,3 +356,36 @@ class WorkshopExpense {
         'reference': reference,
       };
 }
+
+
+/// Server-aggregated month-to-date workshop financial summary.
+/// Values are minor currency units; this is not a client-side ledger preview.
+class WorkshopFinancialSummary {
+  const WorkshopFinancialSummary({
+    required this.invoicedMinor,
+    required this.receivedMinor,
+    required this.outstandingMinor,
+    required this.expensesMinor,
+    required this.from,
+    required this.to,
+  });
+
+  final int invoicedMinor;
+  final int receivedMinor;
+  final int outstandingMinor;
+  final int expensesMinor;
+  final DateTime from;
+  final DateTime to;
+
+  int get netCashMinor => receivedMinor - expensesMinor;
+
+  factory WorkshopFinancialSummary.fromJson(Map<String, dynamic> json) =>
+      WorkshopFinancialSummary(
+        invoicedMinor: (json['invoiced_minor'] as num).toInt(),
+        receivedMinor: (json['received_minor'] as num).toInt(),
+        outstandingMinor: (json['outstanding_minor'] as num).toInt(),
+        expensesMinor: (json['expenses_minor'] as num).toInt(),
+        from: DateTime.parse(json['period_from'] as String),
+        to: DateTime.parse(json['period_to'] as String),
+      );
+}
