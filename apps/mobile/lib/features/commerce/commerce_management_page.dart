@@ -156,7 +156,7 @@ class _CommerceManagementPageState extends State<CommerceManagementPage> {
 
   int _parseMinor(String value) {
     final normalized = value.trim();
-    if (!RegExp(r'^\\d+(?:\\.\\d{1,2})?$').hasMatch(normalized)) {
+    if (!RegExp(r'^\d+(?:\.\d{1,2})?$').hasMatch(normalized)) {
       throw const FormatException('أدخل مبلغاً صحيحاً حتى منزلتين عشريتين.');
     }
     final pieces = normalized.split('.');
