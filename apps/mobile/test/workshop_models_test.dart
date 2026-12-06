@@ -77,6 +77,13 @@ void main() {
       }
     });
 
+    test('identifies delivered and cancelled as terminal states', () {
+      expect(WorkOrderStatus.isTerminal(WorkOrderStatus.delivered), isTrue);
+      expect(WorkOrderStatus.isTerminal(WorkOrderStatus.cancelled), isTrue);
+      expect(WorkOrderStatus.isTerminal(WorkOrderStatus.received), isFalse);
+      expect(WorkOrderStatus.isTerminal(WorkOrderStatus.inProgress), isFalse);
+    });
+
     test('prevents skipping diagnosis and reopening terminal states', () {
       expect(WorkOrderStatus.canTransition('received', 'ready'), isFalse);
       expect(WorkOrderStatus.canTransition('delivered', 'in_progress'), isFalse);
