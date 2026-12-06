@@ -3,7 +3,7 @@ import 'package:technician_ai/features/commerce/commerce_input_validator.dart';
 import 'package:technician_ai/features/commerce/commerce_models.dart';
 
 void main() {
-  group('CommerceInputValidator', () {
+  group('CommerceInputValidator - core', () {
     test('trims required text and rejects blank text', () {
       expect(CommerceInputValidator.requiredText('  Supplier  ', 'name'),
           'Supplier');
@@ -98,6 +98,64 @@ void main() {
         () => CommerceInputValidator.validateSupplier(
           name: 'Supplier',
           email: 'not-an-email',
+        ),
+        throwsArgumentError,
+      );
+    });
+  });
+
+  group('CommerceInputValidator - payments and expenses', () {
+    test('requires valid positive invoice payments', () {
+      CommerceInputValidator.validatePayment(
+        invoiceId: 'invoice-1',
+        amountMinor: 2500,
+        method: 'cash',
+      );
+      expect(
+        () => CommerceInputValidator.validatePayment(
+          invoiceId: 'invoice-1',
+          amountMinor: 0,
+          method: 'cash',
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        () => CommerceInputValidator.validatePayment(
+          invoiceId: ' ',
+          amountMinor: 100,
+          method: 'cash',
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    test('requires categorized positive workshop expenses', () {
+      CommerceInputValidator.validateExpense(
+        category: 'parts',
+        description: 'Replacement display',
+        amountMinor: 3000,
+      );
+      expect(
+        () => CommerceInputValidator.validateExpense(
+          category: ' ',
+          description: 'Replacement display',
+          amountMinor: 3000,
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        () => CommerceInputValidator.validateExpense(
+          category: 'parts',
+          description: ' ',
+          amountMinor: 3000,
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        () => CommerceInputValidator.validateExpense(
+          category: 'parts',
+          description: 'Replacement display',
+          amountMinor: -1,
         ),
         throwsArgumentError,
       );
