@@ -177,6 +177,29 @@ group('CustomerDevice', () {
       expect(device.model, 'Model X');
       expect(device.serialNumber, 'SN-001');
     });
+
+    test('serializes only editable device fields', () {
+      const device = CustomerDevice(
+        id: 'server-device',
+        ownerId: 'server-owner',
+        customerId: 'customer-1',
+        deviceType: 'Phone',
+        brand: 'Example',
+        model: 'Model Y',
+        serialNumber: 'SN-002',
+      );
+
+      expect(device.toInsertJson(), {
+        'customer_id': 'customer-1',
+        'device_type': 'Phone',
+        'brand': 'Example',
+        'model': 'Model Y',
+        'serial_number': 'SN-002',
+        'notes': null,
+      });
+      expect(device.toInsertJson().containsKey('owner_id'), isFalse);
+      expect(device.toInsertJson().containsKey('id'), isFalse);
+    });
   });
   group('InventoryPart stock warnings', () {
     InventoryPart part(int quantity, int reorderLevel) => InventoryPart(
