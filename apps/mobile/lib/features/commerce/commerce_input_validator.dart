@@ -82,7 +82,16 @@ abstract final class CommerceInputValidator {
     if (email != null && email.trim().isNotEmpty) {
       final normalized = email.trim();
       if (normalized.length > 254 ||
-          !RegExp(r'^[^\\s@]+@[^\\s@]+\\.[^\\s@]+).hasMatch(normalized)) {
+          !RegExp(r'^[^\\s@]+@[^\\s@]+\\.[^\\s@]+) {
+        throw ArgumentError.value(email, 'email', 'صيغة البريد الإلكتروني غير صحيحة.');
+      }
+    }
+    if (phone != null && phone.trim().length > 40) {
+      throw ArgumentError.value(phone, 'phone', 'رقم الهاتف طويل جداً.');
+    }
+  }
+}
+).hasMatch(normalized)) {
         throw ArgumentError.value(email, 'email', 'صيغة البريد الإلكتروني غير صحيحة.');
       }
     }
