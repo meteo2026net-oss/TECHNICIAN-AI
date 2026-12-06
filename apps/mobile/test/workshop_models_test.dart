@@ -148,12 +148,14 @@ void main() {
         'id': 'order-1',
         'owner_id': 'owner-1',
         'customer_id': 'customer-1',
+        'device_id': 'device-1',
         'title': 'Device inspection',
         'status': 'received',
         'description': 'Initial intake',
       });
 
       expect(order.customerId, 'customer-1');
+      expect(order.deviceId, 'device-1');
       expect(order.status, 'received');
     });
 
@@ -164,10 +166,12 @@ void main() {
         customerId: 'customer-1',
         title: 'Repair request',
         status: 'received',
+        deviceId: 'device-1',
       );
 
       expect(order.toInsertJson(), {
         'customer_id': 'customer-1',
+        'device_id': 'device-1',
         'title': 'Repair request',
         'description': null,
       });
