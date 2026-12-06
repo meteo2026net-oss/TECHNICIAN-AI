@@ -1,0 +1,67 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:technician_ai/features/organizations/organization_scope.dart';
+
+void main() {
+  const valid = <String, dynamic>{
+    'organization_id': 'c0000000-0000-4000-8000-00000000000c',
+    'branch_organization_id': 'c0000000-0000-4000-8000-00000000000c',
+    'organization_name': 'مؤسسة الصيانة',
+    'role': 'technician',
+    'branch_id': 'd0000000-0000-4000-8000-00000000000d',
+    'branch_name': 'الفرع الرئيسي',
+    'is_default': true,
+  };
+
+  test('parses a valid assigned organization branch scope', () {
+    final scope = OrganizationOperationalScope.fromJson(valid);
+    expect(scope.organizationId, valid['organization_id']);
+    expect(scope.branchId, valid['branch_id']);
+    expect(scope.role, 'technician');
+    expect(scope.isDefaultBranch, isTrue);
+  });
+
+  test('rejects a branch belonging to another organization', () {
+    expect(
+      () => OrganizationOperationalScope.fromJson({
+        ...valid,
+        'branch_organization_id':
+            'e0000000-0000-4000-8000-00000000000e',
+      }),
+      throwsFormatException,
+    );
+  });
+
+  test('rejects malformed organization and branch identifiers', () {
+    expect(
+      () => OrganizationOperationalScope.fromJson({
+        ...valid,
+        'organization_id': 'not-a-uuid',
+      }),
+      throwsArgumentError,
+    );
+    expect(
+      () => OrganizationOperationalScope.fromJson({
+        ...valid,
+        'branch_id': '',
+      }),
+      throwsArgumentError,
+    );
+  });
+
+  test('rejects invalid role, names, and default flag', () {
+    expect(
+      () => OrganizationOperationalScope.fromJson({
+        ...valid,
+        'role': '',
+      }),
+      throwsFormatException,
+    );
+    expect(
+      () => OrganizationOperationalScope.fromJson({
+        ...valid,
+        'is_default': 'true',
+      }),
+      throwsFormatException,
+    );
+  });
+}
