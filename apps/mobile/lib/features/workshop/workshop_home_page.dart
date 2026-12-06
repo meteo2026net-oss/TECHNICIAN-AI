@@ -467,41 +467,76 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
 
   Future<void> _showOrderHistory(WorkOrder order) async {
     try {
-      final events = await _repository.listWorkOrderStatusHistory(order.id);
+      final values = await Future.wait<Object>([
+        _repository.listWorkOrderStatusHistory(order.id),
+        _repository.listWorkOrderInventoryMovements(order.id),
+      ]);
       if (!mounted) return;
+      final events = values[0] as List<WorkOrderStatusEvent>;
+      final movements = values[1] as List<InventoryMovement>;
       await showModalBottomSheet<void>(
         context: context,
         showDragHandle: true,
         isScrollControlled: true,
         builder: (sheetContext) => SafeArea(
           child: SizedBox(
-            height: MediaQuery.sizeOf(sheetContext).height * 0.6,
-            child: events.isEmpty
-                ? const Center(child: Text('لا يوجد سجل تغييرات لهذا الأمر بعد.'))
-                : ListView.separated(
+            height: MediaQuery.sizeOf(sheetContext).height * 0.72,
+            child: events.isEmpty && movements.isEmpty
+                ? const Center(child: Text('لا يوجد سجل تغييرات أو قطع مصروفة لهذا الأمر بعد.'))
+                : ListView(
                     padding: const EdgeInsets.all(16),
-                    itemCount: events.length,
-                    separatorBuilder: (_, __) => const Divider(),
-                    itemBuilder: (context, index) {
-                      final event = events[index];
-                      final date = event.changedAt.toLocal();
-                      final timestamp =
-                          '${date.year}/${date.month.toString().padLeft(2, '0')}/${date.day.toString().padLeft(2, '0')} '
-                          '${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
-                      return ListTile(
-                        leading: const Icon(Icons.history),
-                        title: Text(
-                          'من ${WorkOrderStatus.labelAr(event.oldStatus)} إلى ${WorkOrderStatus.labelAr(event.newStatus)}',
-                        ),
-                        subtitle: Text(timestamp),
-                      );
-                    },
+                    children: [
+                      Text('سجل حالات الصيانة',
+                          style: Theme.of(sheetContext).textTheme.titleMedium),
+                      if (events.isEmpty)
+                        const ListTile(
+                          dense: true,
+                          title: Text('لا توجد تغييرات مسجلة.'),
+                        )
+                      else
+                        ...events.map((event) {
+                          final date = event.changedAt.toLocal();
+                          final timestamp =
+                              '${date.year}/${date.month.toString().padLeft(2, '0')}/${date.day.toString().padLeft(2, '0')} '
+                              '${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
+                          return ListTile(
+                            leading: const Icon(Icons.history),
+                            title: Text(
+                              'من ${WorkOrderStatus.labelAr(event.oldStatus)} إلى ${WorkOrderStatus.labelAr(event.newStatus)}',
+                            ),
+                            subtitle: Text(timestamp),
+                          );
+                        }),
+                      const Divider(),
+                      Text('قطع الغيار المصروفة (${movements.length})',
+                          style: Theme.of(sheetContext).textTheme.titleMedium),
+                      if (movements.isEmpty)
+                        const ListTile(
+                          dense: true,
+                          title: Text('لم تُصرف قطع غيار لهذا الأمر.'),
+                        )
+                      else
+                        ...movements.map((movement) {
+                          final date = movement.createdAt.toLocal();
+                          final timestamp =
+                              '${date.year}/${date.month.toString().padLeft(2, '0')}/${date.day.toString().padLeft(2, '0')} '
+                              '${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
+                          return ListTile(
+                            leading: const Icon(Icons.build_circle_outlined),
+                            title: Text('صُرف عدد ${movement.quantity}'),
+                            subtitle: Text([
+                              timestamp,
+                              if ((movement.note ?? '').isNotEmpty) movement.note!,
+                            ].join(' • ')),
+                          );
+                        }),
+                    ],
                   ),
           ),
         ),
       );
-    } catch (_) {
-      _showError('تعذر تحميل سجل حالات أمر الصيانة.');
+    } catch (error) {
+      _showError('تعذر تحميل سجل أمر الصيانة: $error');
     }
   }
 
