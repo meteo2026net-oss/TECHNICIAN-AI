@@ -120,6 +120,7 @@ def main() -> None:
     for pattern, message in (
         (r"security\s+definer", "inventory movement must be a private SECURITY DEFINER routine"),
         (r"set\s+search_path\s*=\s*''", "inventory movement must pin an empty search_path"),
+        (r"length\s*\(\s*trim\s*\(\s*coalesce\s*\(p_note,\s*''\)\)\s*\)\s*>\s*500", "inventory movement note must be limited to 500 characters"),
         (r"for\s+update", "inventory movement must lock the stock row"),
         (r"p_movement_type\s*=\s*'in'[\s\S]*?2147483647\s*-\s*p_quantity", "stock-in must reject integer overflow"),
         (r"p_movement_type\s*=\s*'out'[\s\S]*?v_current_quantity\s*<\s*p_quantity", "stock-out must prevent negative inventory"),
