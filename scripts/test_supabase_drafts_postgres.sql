@@ -391,6 +391,49 @@ select count(*) = 0 as second_org_manager_cannot_read_other_org_audit
   \echo "FAIL: manager read another organization's audit events"
   \quit 1
 \endif
+select count(*) = 3 as second_org_manager_sees_own_members
+  from public.organization_members
+ where organization_id = 'c0000000-0000-4000-8000-00000000000c'
+\gset
+\if :second_org_manager_sees_own_members
+  \echo "PASS: manager sees members in own organization"
+\else
+  \echo "FAIL: manager cannot see own organization members"
+  \quit 1
+\endif
+
+select count(*) = 0 as second_org_manager_cannot_read_other_org_members
+  from public.organization_members
+ where organization_id = '30000000-0000-4000-8000-000000000003'
+\gset
+\if :second_org_manager_cannot_read_other_org_members
+  \echo "PASS: manager cannot read another organization's members"
+\else
+  \echo "FAIL: manager read another organization's members"
+  \quit 1
+\endif
+
+select count(*) = 1 as second_org_manager_sees_own_branch_assignments
+  from public.branch_members
+ where organization_id = 'c0000000-0000-4000-8000-00000000000c'
+\gset
+\if :second_org_manager_sees_own_branch_assignments
+  \echo "PASS: manager sees branch assignments in own organization"
+\else
+  \echo "FAIL: manager cannot see own branch assignments"
+  \quit 1
+\endif
+
+select count(*) = 0 as second_org_manager_cannot_read_other_org_assignments
+  from public.branch_members
+ where organization_id = '30000000-0000-4000-8000-000000000003'
+\gset
+\if :second_org_manager_cannot_read_other_org_assignments
+  \echo "PASS: manager cannot read another organization's branch assignments"
+\else
+  \echo "FAIL: manager read another organization's branch assignments"
+  \quit 1
+\endif
 reset role;
 
 set role authenticated;
