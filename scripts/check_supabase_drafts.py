@@ -563,6 +563,25 @@ def main() -> None:
                 fail(message)
 
 
+    payment_rpc = re.search(
+        r"create\s+or\s+replace\s+function\s+private\.record_invoice_payment[\s\S]*?\$\$;",
+        transactions,
+        re.I,
+    )
+    if not payment_rpc:
+        fail("commerce transactions: invoice payment RPC body missing")
+    for pattern, message in (
+        (r"p_amount_minor\s+is\s+null\s+or\s+p_amount_minor\s*<=\s*0", "invoice payment must reject null/non-positive amounts"),
+        (r"select\s+i\.total_minor\s*,\s*i\.status[\s\S]*?for\s+update", "invoice payment must lock the caller-owned invoice before reading its ledger"),
+        (r"v_status\s+in\s*\('draft'\s*,\s*'void'\)", "invoice payment must reject draft and void invoices"),
+        (r"sum\(p\.amount_minor\)", "invoice payment must aggregate the existing payment ledger"),
+        (r"v_paid\s*\+\s*p_amount_minor::numeric\s*>\s*v_total::numeric", "invoice payment must prevent overpayment without bigint addition overflow"),
+        (r"insert\s+into\s+public\.invoice_payments", "invoice payment must append a ledger row"),
+        (r"set\s+status\s*=\s*case[\s\S]*?then\s+'paid'[\s\S]*?else\s+'partially_paid'", "invoice payment must atomically update paid/partially-paid status"),
+    ):
+        if not re.search(pattern, payment_rpc.group(0), re.I | re.S):
+            fail(message)
+
     purchase_creation = re.search(
         r"create\s+or\s+replace\s+function\s+private\.create_purchase_order[\s\S]*?\$\$;",
         transactions,
