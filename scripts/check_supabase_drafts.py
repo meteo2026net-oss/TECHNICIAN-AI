@@ -70,6 +70,40 @@ def main() -> None:
             ):
                 fail(f"{name}: no explicit policy found for public.{table}")
 
+    workshop = drafts["workshop"]
+    transition = re.search(
+        r"create\\s+or\\s+replace\\s+function\\s+private\\.transition_work_order_status[\\s\\S]*?\\$\\$;",
+        workshop, re.I,
+    )
+    if not transition:
+        fail("workshop: private atomic work-order transition routine missing")
+    for pattern, message in (
+        (r"security\\s+definer", "work-order transition must be a private SECURITY DEFINER routine"),
+        (r"set\\s+search_path\\s*=\\s*''", "work-order transition must pin an empty search_path"),
+        (r"auth\\.uid\\(\\)", "work-order transition must derive the owner from auth.uid()"),
+        (r"for\\s+update", "work-order transition must lock the target work order"),
+        (r"not\\s+\\(p_new_status\\s*=\\s*any\\(v_allowed\\)\\)", "work-order transition must enforce the allowed transition graph"),
+        (r"update\\s+public\\.work_orders", "work-order transition must update the work order atomically"),
+        (r"insert\\s+into\\s+public\\.work_order_status_history", "work-order transition must append an audit event atomically"),
+    ):
+        if not re.search(pattern, transition.group(0), re.I | re.S):
+            fail(message)
+    if not re.search(
+        r"create\\s+or\\s+replace\\s+function\\s+public\\.transition_work_order_status[\\s\\S]*?security\\s+invoker",
+        workshop, re.I | re.S,
+    ):
+        fail("workshop: public invoker wrapper missing for work-order transition")
+    if re.search(
+        r"grant\\s+(?:insert|update|delete)[^;]*on\\s+public\\.work_order_status_history",
+        workshop, re.I | re.S,
+    ):
+        fail("workshop: clients must not directly mutate work-order status history")
+    if re.search(
+        r"create\\s+policy\\s+\\w+\\s+on\\s+public\\.work_order_status_history\\s+for\\s+(?:insert|update|delete|all)\\b",
+        workshop, re.I,
+    ):
+        fail("workshop: direct work-order status history mutation policies are forbidden")
+
     commerce = drafts["commerce"]
     # Direct client writes must not change workflow/accounting state or stock.
     forbidden_column_grants = (
