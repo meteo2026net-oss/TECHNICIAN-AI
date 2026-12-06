@@ -672,16 +672,8 @@ class _CommerceManagementPageState extends State<CommerceManagementPage> {
     }
   }
 
-  int _parseMinor(String value) {
-    final normalized = value.trim();
-    if (!RegExp(r'^\d+(?:\.\d{1,2})?$').hasMatch(normalized)) {
-      throw const FormatException('أدخل مبلغاً صحيحاً حتى منزلتين عشريتين.');
-    }
-    final pieces = normalized.split('.');
-    final whole = int.parse(pieces[0]);
-    final fraction = pieces.length == 1 ? 0 : int.parse(pieces[1].padRight(2, '0'));
-    return whole * 100 + fraction;
-  }
+  int _parseMinor(String value) =>
+      CommerceInputValidator.parseAmountMinor(value);
 
   Future<void> _voidInvoice(WorkshopInvoice invoice) async {
     if (invoice.status != 'issued' && invoice.status != 'overdue') return;
