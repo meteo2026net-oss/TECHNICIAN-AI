@@ -1,0 +1,75 @@
+import 'organization_input_validator.dart';
+
+/// A branch the signed-in member is explicitly assigned to.
+///
+/// This is a client-side navigation context only. PostgreSQL RLS and every
+/// operational RPC must independently verify the same membership and branch.
+class OrganizationOperationalScope {
+  const OrganizationOperationalScope({
+    required this.organizationId,
+    required this.organizationName,
+    required this.role,
+    required this.branchId,
+    required this.branchName,
+    required this.isDefaultBranch,
+  });
+
+  final String organizationId;
+  final String organizationName;
+  final String role;
+  final String branchId;
+  final String branchName;
+  final bool isDefaultBranch;
+
+  factory OrganizationOperationalScope.fromJson(
+    Map<String, dynamic> json,
+  ) {
+    final organizationId = OrganizationInputValidator.uuid(
+      json['organization_id'] as String? ?? '',
+      field: 'organizationId',
+    );
+    final branchOrganizationId = OrganizationInputValidator.uuid(
+      json['branch_organization_id'] as String? ?? '',
+      field: 'branchOrganizationId',
+    );
+    if (organizationId != branchOrganizationId) {
+      throw const FormatException('الفرع لا يتبع المؤسسة المحددة.');
+    }
+
+    final organizationName = _requiredText(
+      json['organization_name'],
+      'organizationName',
+      160,
+    );
+    final role = _requiredText(json['role'], 'role', 40);
+    final branchId = OrganizationInputValidator.uuid(
+      json['branch_id'] as String? ?? '',
+      field: 'branchId',
+    );
+    final branchName = _requiredText(json['branch_name'], 'branchName', 120);
+    final isDefault = json['is_default'];
+    if (isDefault is! bool) {
+      throw const FormatException('حالة الفرع الافتراضي غير صالحة.');
+    }
+
+    return OrganizationOperationalScope(
+      organizationId: organizationId,
+      organizationName: organizationName,
+      role: role,
+      branchId: branchId,
+      branchName: branchName,
+      isDefaultBranch: isDefault,
+    );
+  }
+
+  static String _requiredText(Object? value, String field, int maxLength) {
+    if (value is! String) {
+      throw FormatException('حقل $field يجب أن يكون نصاً.');
+    }
+    final normalized = value.trim();
+    if (normalized.isEmpty || normalized.runes.length > maxLength) {
+      throw FormatException('حقل $field فارغ أو يتجاوز الحد المسموح.');
+    }
+    return normalized;
+  }
+}
