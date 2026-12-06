@@ -366,8 +366,7 @@ select count(*) = 13 as all_branch_org_foreign_keys_validated
   \echo "FAIL: operational branch-to-organization constraints are missing or unvalidated"
   \quit 1
 \endif
-
-do $
+do $$
 declare
   v_rejected boolean := false;
 begin
@@ -382,7 +381,7 @@ begin
     raise exception 'Cross-organization branch assignment was not rejected';
   end if;
 end;
-$;
+$$;
 \echo "PASS: operational row cannot reference a branch from another organization"
 
 select exists (
