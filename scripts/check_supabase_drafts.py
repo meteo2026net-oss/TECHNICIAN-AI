@@ -343,6 +343,7 @@ def main() -> None:
         (r"workshop_invoices[\s\S]*?for\s+update", "payments must lock the invoice row"),
         (r"v_status\s+in\s*\('draft',\s*'void'\)", "payments must reject draft and void invoices"),
         (r"sum\s*\(p\.amount_minor\)", "payments must total prior payments"),
+        (r"length\(coalesce\(p_reference,\s*''\)\)\s*>\s*120", "payment reference must be length-bounded"),
         (r"v_paid\s*\+\s*p_amount_minor\s*>\s*v_total", "payments must reject overpayment"),
         (r"insert\s+into\s+public\.invoice_payments", "payments must append a payment record"),
         (r"update\s+public\.workshop_invoices[\s\S]*?status\s*=", "payments must derive invoice status"),
