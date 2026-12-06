@@ -50,9 +50,9 @@ def main() -> None:
     for name, sql in drafts.items():
         if "DESIGN DRAFT ONLY" not in sql and "DESIGN DRAFT" not in sql:
             fail(f"{name} SQL must remain clearly marked as a draft")
-        if re.search(r"^\\s*(?:as|do)\\s+\\$(?!\\$)\\s*$|^\\s*\\$;\\s*$", sql, re.I | re.M):
+        if re.search(r"^\s*(?:as|do)\s+\$(?!\$)\s*$|^\s*\$;\s*$", sql, re.I | re.M):
             fail(f"{name} SQL contains a malformed single-dollar function delimiter")
-        if sql.count("$") % 2:
+        if sql.count("$$") % 2:
             fail(f"{name} SQL has an unmatched dollar-quote delimiter")
         if re.search(r"grant\s+all\s+privileges", sql, re.I):
             fail(f"{name} SQL contains an unrestricted ALL PRIVILEGES grant")
