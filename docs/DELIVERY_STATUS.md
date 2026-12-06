@@ -154,3 +154,13 @@
 - هذا يمنع تجاوز التحقق عند استدعاء خدمة المصادقة من واجهات أو تدفقات أخرى مستقبلاً.
 - commit: [289c27d](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/289c27dca66f37cd74ccc6d623465fd415134664).
 - يلزم انتظار GitHub Actions المرتبط بهذا التغيير؛ لم تُعلن نتيجة CI بعد.
+
+
+## تحسين التحقق من بيانات المؤسسات والفروع — 2026-12-06
+- أضيفت أداة `OrganizationInputValidator` مستقلة للتحقق من أسماء المؤسسات والفروع ورموز الفروع.
+- أصبحت حدود طول أسماء المؤسسات والفروع تُحسب بنقاط Unicode، وتُحوّل رموز الفروع الفارغة إلى `null`، مع حد واضح لطول الرمز.
+- رُبط التحقق بمستودع المؤسسات والفروع وأضيفت اختبارات للقيم العربية والرموز التعبيرية والحدود والقيم الفارغة.
+- الملفات: `apps/mobile/lib/features/organizations/organization_input_validator.dart` و`apps/mobile/test/organization_input_validator_test.dart`.
+- commits: [validator](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/d454b9c20f7b5cf3ac5deb38c436fe4e38053a7c) و[repository integration](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/a847990119a76f9df70685d24c2bb1c80fda6c72).
+- الاختبارات أضيفت في commit منفصل؛ لا تعتبر ناجحة قبل اكتمال CI.
+- ما تزال هذه واجهة ومستودع أوليين مرتبطين بمخطط SQL غير مطبق؛ لا يوجد عزل فعلي للمؤسسات حتى تشغيل migrations واختبار RLS على قاعدة مستقلة.
