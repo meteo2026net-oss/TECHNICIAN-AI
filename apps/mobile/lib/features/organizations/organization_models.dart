@@ -30,3 +30,34 @@ class OrganizationBranch {
     code: json['code'] as String?,
   );
 }
+
+class OrganizationInvitation {
+  const OrganizationInvitation({
+    required this.id,
+    required this.organizationId,
+    required this.email,
+    required this.role,
+    required this.status,
+    required this.expiresAt,
+    this.branchId,
+  });
+
+  final String id;
+  final String organizationId;
+  final String email;
+  final String role;
+  final String status;
+  final DateTime expiresAt;
+  final String? branchId;
+
+  factory OrganizationInvitation.fromJson(Map<String, dynamic> json) =>
+      OrganizationInvitation(
+        id: json['id'] as String,
+        organizationId: json['organization_id'] as String,
+        email: json['invited_email'] as String,
+        role: json['role'] as String,
+        status: json['status'] as String,
+        expiresAt: DateTime.parse(json['expires_at'] as String),
+        branchId: json['branch_id'] as String?,
+      );
+}
