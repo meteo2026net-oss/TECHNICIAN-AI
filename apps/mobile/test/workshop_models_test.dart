@@ -54,6 +54,24 @@ void main() {
   });
 
   group('WorkOrderStatus', () {
+
+    test('identifies only canonical workflow states', () {
+      for (final status in [
+        WorkOrderStatus.received,
+        WorkOrderStatus.diagnosing,
+        WorkOrderStatus.awaitingApproval,
+        WorkOrderStatus.awaitingPart,
+        WorkOrderStatus.inProgress,
+        WorkOrderStatus.ready,
+        WorkOrderStatus.delivered,
+        WorkOrderStatus.cancelled,
+      ]) {
+        expect(WorkOrderStatus.isKnown(status), isTrue);
+      }
+      expect(WorkOrderStatus.isKnown('unknown'), isFalse);
+      expect(WorkOrderStatus.isKnown('READY'), isFalse);
+    });
+
     test('allows valid forward and return transitions', () {
       expect(WorkOrderStatus.canTransition('received', 'diagnosing'), isTrue);
       expect(WorkOrderStatus.canTransition('ready', 'in_progress'), isTrue);
