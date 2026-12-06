@@ -2,17 +2,50 @@ import 'package:flutter/material.dart';
 
 import 'specialty_catalog.dart';
 
-/// Browsable multi-specialty selector. It does not create subscriptions or
-/// grant access; paid entitlements must be loaded and persisted server-side.
+/// Browsable multi-specialty selector.
+///
+/// The selected IDs are returned to the caller; persistence and paid access
+/// must be implemented by a trusted backend before they are treated as
+/// account preferences or entitlements.
 class SpecialtyCatalogPage extends StatefulWidget {
-  const SpecialtyCatalogPage({super.key});
+  const SpecialtyCatalogPage({
+    super.key,
+    this.initialSelectedIds = const <String>[],
+  });
+
+  final List<String> initialSelectedIds;
 
   @override
   State<SpecialtyCatalogPage> createState() => _SpecialtyCatalogPageState();
 }
 
 class _SpecialtyCatalogPageState extends State<SpecialtyCatalogPage> {
-  final Set<String> _selected = <String>{};
+  late final Set<String> _selected;
+
+  @override
+  void initState() {
+    super.initState();
+    _selected = SpecialtyCatalog.resolveSelection(
+      widget.initialSelectedIds,
+    ).map((item) => item.id).toSet();
+  }
+
+  void _toggle(String id, bool selected) {
+    setState(() {
+      if (selected) {
+        _selected.add(id);
+      } else {
+        _selected.remove(id);
+      }
+    });
+  }
+
+  void _confirmSelection() {
+    final selected = SpecialtyCatalog.resolveSelection(_selected)
+        .map((item) => item.id)
+        .toList(growable: false);
+    Navigator.of(context).pop(selected);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -23,9 +56,13 @@ class _SpecialtyCatalogPageState extends State<SpecialtyCatalogPage> {
         actions: [
           Center(
             child: Padding(
-              padding: const EdgeInsetsDirectional.only(end: 16),
+              padding: const EdgeInsetsDirectional.only(end: 12),
               child: Text('${_selected.length} محدد'),
             ),
+          ),
+          TextButton(
+            onPressed: _confirmSelection,
+            child: const Text('اعتماد الاختيار'),
           ),
         ],
       ),
@@ -42,9 +79,9 @@ class _SpecialtyCatalogPageState extends State<SpecialtyCatalogPage> {
                   SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      'يمكن للفني اختيار أكثر من مجال. هذه الشاشة لاستعراض '
-                      'التخصصات وتحديد الاهتمامات فقط؛ تفعيل الاشتراك '
-                      'والصلاحيات يتم لاحقاً عبر الخادم.',
+                      'يمكن للفني اختيار أكثر من مجال. عند اعتماد الاختيار '
+                      'تُعاد المعرفات إلى لوحة الورشة الحالية. الحفظ الدائم '
+                      'واشتراكات التخصصات والصلاحيات تحتاج إلى الخادم.',
                     ),
                   ),
                 ],
@@ -67,13 +104,7 @@ class _SpecialtyCatalogPageState extends State<SpecialtyCatalogPage> {
                 return Card(
                   clipBehavior: Clip.antiAlias,
                   child: InkWell(
-                    onTap: () => setState(() {
-                      if (isSelected) {
-                        _selected.remove(specialty.id);
-                      } else {
-                        _selected.add(specialty.id);
-                      }
-                    }),
+                    onTap: () => _toggle(specialty.id, !isSelected),
                     child: Padding(
                       padding: const EdgeInsets.all(12),
                       child: Column(
@@ -91,13 +122,8 @@ class _SpecialtyCatalogPageState extends State<SpecialtyCatalogPage> {
                               ),
                               Checkbox(
                                 value: isSelected,
-                                onChanged: (value) => setState(() {
-                                  if (value == true) {
-                                    _selected.add(specialty.id);
-                                  } else {
-                                    _selected.remove(specialty.id);
-                                  }
-                                }),
+                                onChanged: (value) =>
+                                    _toggle(specialty.id, value == true),
                               ),
                             ],
                           ),
