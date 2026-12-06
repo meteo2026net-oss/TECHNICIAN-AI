@@ -225,6 +225,37 @@ void main() {
       expect(part.reorderLevel, 3);
       expect(part.sku, 'GEN-001');
     });
+
+    test('rejects invalid stock and reorder values from the backend', () {
+      final base = {
+        'id': 'part-2',
+        'owner_id': 'owner-1',
+        'name': 'Generic component',
+        'quantity': 4,
+        'reorder_level': 2,
+        'sku': null,
+      };
+      for (final invalid in [-1, 2147483648, 1.5, '4']) {
+        expect(
+          () => InventoryPart.fromJson({...base, 'quantity': invalid}),
+          throwsFormatException,
+        );
+      }
+      for (final invalid in [-1, 2147483648, 1.5]) {
+        expect(
+          () => InventoryPart.fromJson({...base, 'reorder_level': invalid}),
+          throwsFormatException,
+        );
+      }
+      expect(
+        () => InventoryPart.fromJson({...base, 'name': '   '}),
+        throwsFormatException,
+      );
+      expect(
+        () => InventoryPart.fromJson({...base, 'name': 'x' * 181}),
+        throwsFormatException,
+      );
+    });
   });
 
 group('CustomerDevice', () {
