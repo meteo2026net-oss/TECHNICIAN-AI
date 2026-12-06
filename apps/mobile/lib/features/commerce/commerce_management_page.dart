@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'commerce_models.dart';
+import 'commerce_input_validator.dart';
 import 'commerce_repository.dart';
 import 'invoice_settlement.dart';
 import '../workshop/workshop_models.dart';
