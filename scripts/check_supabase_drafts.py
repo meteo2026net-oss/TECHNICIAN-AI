@@ -130,7 +130,7 @@ def main() -> None:
     for routine in (
         "create_purchase_order", "submit_purchase_order",
         "receive_purchase_order_line", "create_workshop_invoice",
-        "record_invoice_payment",
+        "record_invoice_payment", "cancel_purchase_order",
     ):
         if not re.search(
             rf"grant\s+execute\s+on\s+function\s+public\.{routine}\s*\(",
@@ -146,7 +146,7 @@ def main() -> None:
         fail("commerce transactions: receipt ledger RLS is not enabled")
     if not re.search(r"create\s+policy\s+[\w\"]+\s+on\s+public\.purchase_order_receipts\b", transactions, re.I):
         fail("commerce transactions: receipt ledger owner policy is missing")
-    for routine in ("create_purchase_order", "submit_purchase_order", "create_workshop_invoice", "receive_purchase_order_line", "record_invoice_payment"):
+    for routine in ("create_purchase_order", "submit_purchase_order", "cancel_purchase_order", "create_workshop_invoice", "receive_purchase_order_line", "record_invoice_payment"):
         if not re.search(r"create\s+or\s+replace\s+function\s+private\." + routine, transactions, re.I):
             fail(f"commerce transactions: private implementation missing for {routine}")
         public_wrapper = re.search(r"create\s+or\s+replace\s+function\s+public\." + routine + r"[\s\S]*?as\s+\$\$", transactions, re.I)
@@ -155,6 +155,26 @@ def main() -> None:
     if re.search(r"grant\s+insert\s*\([^)]*\)\s+on\s+public\.purchase_order_receipts", transactions, re.I | re.S):
         fail("commerce transactions: clients must not insert receipt ledger rows directly")
 
+
+    cancellation = re.search(
+        r"create\s+or\s+replace\s+function\s+private\.cancel_purchase_order[\s\S]*?\$\$;",
+        transactions,
+        re.I,
+    )
+    if not cancellation:
+        fail("commerce transactions: cancellation RPC body missing")
+    for pattern, message in (
+        (r"security\s+definer", "cancellation must be a private SECURITY DEFINER routine"),
+        (r"set\s+search_path\s*=\s*''", "cancellation must pin an empty search_path"),
+        (r"auth\.uid\(\)", "cancellation must derive identity from auth.uid()"),
+        (r"v_owner_id\s+is\s+null", "cancellation must reject unauthenticated calls"),
+        (r"for\s+update", "cancellation must lock the purchase order"),
+        (r"v_status\s+not\s+in\s*\('draft'\s*,\s*'submitted'\)", "cancellation must reject received or terminal orders"),
+        (r"purchase_order_receipts[\s\S]*?exists", "cancellation must reject orders with receipt history"),
+        (r"set\s+status\s*=\s*'cancelled'", "cancellation must persist the cancelled state"),
+    ):
+        if not re.search(pattern, cancellation.group(0), re.I | re.S):
+            fail(message)
 
     # Verify the commerce RPCs enforce atomicity and caller ownership, not just their names.
     for routine in ("receive_purchase_order_line", "record_invoice_payment"):
