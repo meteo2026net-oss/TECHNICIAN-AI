@@ -467,16 +467,12 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
             trailing: DropdownButton<String>(
               value: o.status,
               underline: const SizedBox.shrink(),
-              items: const [
-                DropdownMenuItem(value: 'received', child: Text('مستلم')),
-                DropdownMenuItem(value: 'diagnosing', child: Text('قيد الفحص')),
-                DropdownMenuItem(value: 'awaiting_approval', child: Text('بانتظار الموافقة')),
-                DropdownMenuItem(value: 'awaiting_part', child: Text('بانتظار قطعة')),
-                DropdownMenuItem(value: 'in_progress', child: Text('قيد العمل')),
-                DropdownMenuItem(value: 'ready', child: Text('جاهز')),
-                DropdownMenuItem(value: 'delivered', child: Text('تم التسليم')),
-                DropdownMenuItem(value: 'cancelled', child: Text('ملغي')),
-              ],
+              items: WorkOrderStatus.choicesFrom(o.status)
+                  .map((status) => DropdownMenuItem(
+                        value: status,
+                        child: Text(WorkOrderStatus.labelAr(status)),
+                      ))
+                  .toList(),
               onChanged: (value) {
                 if (value != null && value != o.status) {
                   _changeOrderStatus(o, value);
