@@ -1,4 +1,9 @@
 -- DESIGN DRAFT ONLY.
+-- Privileged implementation functions live in the non-exposed private schema.
+create schema if not exists private;
+revoke all on schema private from public, anon;
+grant usage on schema private to authenticated;
+
 -- This file is not a Supabase migration and has NOT been applied to a database.
 -- Generate a migration with: supabase migration new workshop_core
 -- Review it, apply it to a dedicated TECHNICIAN AI Supabase project,
@@ -66,7 +71,7 @@ create policy work_order_status_history_owner_read
   using ((select auth.uid()) = owner_id);
 
 -- Status transitions are performed atomically with their audit entry.
-create or replace function public.transition_work_order_status(
+create or replace function private.transition_work_order_status(
   p_work_order_id uuid,
   p_new_status text
 )
@@ -122,10 +127,25 @@ begin
 end;
 $;
 
-revoke all on function public.transition_work_order_status(uuid, text)
+revoke all on function private.transition_work_order_status(uuid, text)
   from public, anon;
-grant execute on function public.transition_work_order_status(uuid, text)
+grant execute on function private.transition_work_order_status(uuid, text)
   to authenticated;
+
+-- Public RPC wrapper is SECURITY INVOKER; the privileged implementation is not in an API schema.
+create or replace function public.transition_work_order_status(
+  p_work_order_id uuid,
+  p_new_status text
+)
+returns uuid
+language sql
+security invoker
+set search_path = ''
+as $$
+  select private.transition_work_order_status(p_work_order_id, p_new_status);
+$$;
+revoke all on function public.transition_work_order_status(uuid, text) from public, anon;
+grant execute on function public.transition_work_order_status(uuid, text) to authenticated;
 
 create table if not exists public.parts_inventory (
   id uuid primary key default gen_random_uuid(),
@@ -299,7 +319,7 @@ create policy "inventory_movements_owner_select"
 -- SECURITY DEFINER is intentionally limited to this atomic operation:
 -- it validates auth.uid(), verifies row ownership, locks the stock row,
 -- prevents negative stock, then writes both balance and ledger atomically.
-create or replace function public.record_inventory_movement(
+create or replace function private.record_inventory_movement(
   p_part_id uuid,
   p_movement_type text,
   p_quantity integer,
@@ -362,15 +382,32 @@ begin
 end;
 $$;
 
-revoke all on function public.record_inventory_movement(uuid, text, integer, text)
+revoke all on function private.record_inventory_movement(uuid, text, integer, text)
   from public, anon;
-grant execute on function public.record_inventory_movement(uuid, text, integer, text)
+grant execute on function private.record_inventory_movement(uuid, text, integer, text)
   to authenticated;
+
+-- Public RPC wrapper is SECURITY INVOKER; the privileged implementation is not in an API schema.
+create or replace function public.record_inventory_movement(
+  p_part_id uuid,
+  p_movement_type text,
+  p_quantity integer,
+  p_note text default null
+)
+returns uuid
+language sql
+security invoker
+set search_path = ''
+as $$
+  select private.record_inventory_movement(p_part_id, p_movement_type, p_quantity, p_note);
+$$;
+revoke all on function public.record_inventory_movement(uuid, text, integer, text) from public, anon;
+grant execute on function public.record_inventory_movement(uuid, text, integer, text) to authenticated;
 
 
 -- Create a part and record its opening balance atomically. Direct client INSERT
 -- is not granted on parts_inventory, so opening stock cannot bypass the ledger.
-create or replace function public.create_inventory_part(
+create or replace function private.create_inventory_part(
   p_name text,
   p_quantity integer,
   p_reorder_level integer,
@@ -420,7 +457,24 @@ begin
 end;
 $$;
 
-revoke all on function public.create_inventory_part(text, integer, integer, text)
+revoke all on function private.create_inventory_part(text, integer, integer, text)
   from public, anon;
-grant execute on function public.create_inventory_part(text, integer, integer, text)
+grant execute on function private.create_inventory_part(text, integer, integer, text)
   to authenticated;
+
+-- Public RPC wrapper is SECURITY INVOKER; the privileged implementation is not in an API schema.
+create or replace function public.create_inventory_part(
+  p_name text,
+  p_quantity integer,
+  p_reorder_level integer,
+  p_sku text default null
+)
+returns uuid
+language sql
+security invoker
+set search_path = ''
+as $$
+  select private.create_inventory_part(p_name, p_quantity, p_reorder_level, p_sku);
+$$;
+revoke all on function public.create_inventory_part(text, integer, integer, text) from public, anon;
+grant execute on function public.create_inventory_part(text, integer, integer, text) to authenticated;
