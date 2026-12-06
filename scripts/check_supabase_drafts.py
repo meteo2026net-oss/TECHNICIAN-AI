@@ -607,6 +607,13 @@ def main() -> None:
             fail(f"organization backfill draft: missing legacy table {table}")
     for pattern, message in (
         (r"begin\s*;", "backfill must be transactional"),
+        (r"coalesce\(t\.organization_id,\s*m\.organization_id\)", "backfill must preserve existing organization assignments"),
+        (r"coalesce\(t\.branch_id,\s*m\.branch_id\)", "backfill must preserve existing branch assignments"),
+        (r"t\.organization_id\s+is\s+null\s+or\s+t\.branch_id\s+is\s+null", "backfill must update only rows with missing scope"),
+        (r"select\s+distinct\s+on\s*\(o\.created_by\)", "legacy owner mapping must select one deterministic personal organization per owner"),
+        (r"order\s+by\s+o\.created_by,\s*o\.created_at,\s*o\.id", "legacy owner mapping must have deterministic tie-breaking"),
+        (r"create\s+index\s+if\s+not\s+exists", "scope indexes must be repeat-safe"),
+        (r"join\s+public\.branches\s+b[\s\S]*?b\.is_default", "legacy owner mapping must use a default branch"),
         (r"commit\s*;", "backfill must commit as one transaction"),
         (r"created_by\s*=\s*v_owner", "personal organization must be linked to the data owner"),
         (r"on\s+conflict\s*\(organization_id,\s*user_id\)\s+do\s+nothing", "owner membership backfill must be idempotent"),
