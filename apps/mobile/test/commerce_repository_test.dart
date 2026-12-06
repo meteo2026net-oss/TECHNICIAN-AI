@@ -23,21 +23,21 @@ void main() {
         purchaseOrderLineId: 'line-invalid',
         quantity: 1,
       ),
-      throwsArgumentError,
+      throwsA(isA<ArgumentError>()),
     );
-    expect(repository.submitPurchaseOrder('order-invalid'), throwsArgumentError);
-    expect(repository.cancelPurchaseOrder('order-invalid'), throwsArgumentError);
-    expect(repository.voidInvoice('invoice-invalid'), throwsArgumentError);
+    expect(repository.submitPurchaseOrder('order-invalid'), throwsA(isA<ArgumentError>()));
+    expect(repository.cancelPurchaseOrder('order-invalid'), throwsA(isA<ArgumentError>()));
+    expect(repository.voidInvoice('invoice-invalid'), throwsA(isA<ArgumentError>()));
     expect(
       repository.recordInvoicePayment(
         invoiceId: 'invoice-invalid',
         amountMinor: 100,
         method: 'cash',
       ),
-      throwsArgumentError,
+      throwsA(isA<ArgumentError>()),
     );
-    expect(repository.listInvoicePayments('invoice-invalid'), throwsArgumentError);
-    expect(repository.listPurchaseOrderReceipts('order-invalid'), throwsArgumentError);
+    expect(repository.listInvoicePayments('invoice-invalid'), throwsA(isA<ArgumentError>()));
+    expect(repository.listPurchaseOrderReceipts('order-invalid'), throwsA(isA<ArgumentError>()));
   });
 
   test('rejects malformed inventory and supplier identifiers before backend access', () {
@@ -47,15 +47,15 @@ void main() {
         movementType: 'in',
         quantity: 1,
       ),
-      throwsArgumentError,
+      throwsA(isA<ArgumentError>()),
     );
-    expect(repository.listInventoryMovements('part-invalid'), throwsArgumentError);
+    expect(repository.listInventoryMovements('part-invalid'), throwsA(isA<ArgumentError>()));
     expect(
       repository.createPurchaseOrder(
         supplierId: 'supplier-invalid',
         lines: const [],
       ),
-      throwsArgumentError,
+      throwsA(isA<ArgumentError>()),
     );
   });
 
@@ -181,7 +181,7 @@ void main() {
         subtotalMinor: 1000,
         taxMinor: 100,
       ),
-      throwsArgumentError,
+      throwsA(isA<ArgumentError>()),
     );
   });
 
@@ -192,7 +192,7 @@ void main() {
         subtotalMinor: 1000,
         taxMinor: -1,
       ),
-      throwsArgumentError,
+      throwsA(isA<ArgumentError>()),
     );
   });
 
@@ -271,7 +271,7 @@ void main() {
   test('validates supplier data before attempting an authenticated request', () {
     expect(
       repository.createSupplier(name: '  '),
-      throwsArgumentError,
+      throwsA(isA<ArgumentError>()),
     );
   });
 
@@ -282,7 +282,7 @@ void main() {
         description: 'Monthly rent',
         amountMinor: 0,
       ),
-      throwsArgumentError,
+      throwsA(isA<ArgumentError>()),
     );
   });
 
@@ -293,7 +293,7 @@ void main() {
         amountMinor: 0,
         method: 'cash',
       ),
-      throwsArgumentError,
+      throwsA(isA<ArgumentError>()),
     );
   });
 }
