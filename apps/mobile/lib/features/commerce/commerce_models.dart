@@ -80,6 +80,7 @@ class PurchaseOrderLine {
 
   void validate() {
     if (quantity <= 0 ||
+        quantity > 2147483647 ||
         unitCostMinor < 0 ||
         receivedQuantity < 0 ||
         receivedQuantity > quantity) {
