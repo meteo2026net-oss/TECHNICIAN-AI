@@ -603,4 +603,11 @@ select count(*) = 0 as suspended_audit_hidden
 \endif
 reset role;
 
+-- Restore fixture state so the shell-level negative RPC tests can continue
+-- exercising the active-member branch-validation path independently.
+update public.organization_members
+   set membership_status = 'active'
+ where organization_id = '30000000-0000-4000-8000-000000000003'
+   and user_id = '20000000-0000-4000-8000-000000000002';
+
 select 'PASS: PostgreSQL draft integration, tenant isolation and suspended-member checks completed' as result;
