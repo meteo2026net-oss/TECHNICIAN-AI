@@ -317,3 +317,10 @@
 - أضيفت اختبارات round-trip للتحقق من استعادة طلب الشراء وبنوده، والفاتورة وعلاقاتها، والمدفوعات والمصروفات بعد التحويل ذهاباً وإياباً.
 - commits: [التسلسل](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/e2d053c6a2071a51cdfde535796bca6451f462f8)، [الاختبارات](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/0dde84bec7839d33301335f5745df37877d3a451).
 - هذه عقود تحويل بيانات على جهة Flutter فقط؛ لم تُربط بعد بجداول Supabase مطبقة أو معاملات خادمية. اختبارات CI الخاصة بهذا التحديث قيد الانتظار.
+
+
+## نماذج التجارة والتحقق الآلي — 2026-12-06
+- أضيفت `toJson()` لنماذج أوامر الشراء وبنودها والفواتير والمدفوعات والمصروفات، مع اختبارات round-trip للتحقق من حفظ الحقول والتواريخ والعلاقات الاختيارية: [commit](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/e2d053c6a2) و[اختبارات](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/0dde84bec7839d33301335f5745df37877d3a451).
+- أضيف `scripts/check_supabase_drafts.py` لفحص وجود RLS وسياسات على جداول المسودات، وبعض حدود الصلاحيات الحساسة، وأضيف إلى CI ليعمل عند تعديل `supabase/` أو `scripts/`. هذه فحوص نصية فقط وليست اختبار PostgreSQL أو RLS حيّاً.
+- آخر تشغيل مكتمل الفحوص المتاحة [#47592101691](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47592101691) على commit `29abf584`: نجح Analyze وTest، ونجح بناء ورفع Debug APK بحجم 72,348,124 bytes. كان Release test APK ثم AAB ما يزالان قيد البناء عند آخر تحقق.
+- تشغيل [#47592444891](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47592444891) على commit `0dde84be` أُلغي قبل بدء أي job؛ لذلك لم يتم بعد التحقق آلياً من اختبارات JSON الجديدة أو من خطوة فحص SQL المضافة.
