@@ -4,6 +4,8 @@ on:
   push:
     paths:
       - "apps/mobile/**"
+      - "supabase/**"
+      - "scripts/**"
       - ".github/workflows/flutter.yml"
   pull_request:
     paths:
@@ -26,6 +28,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Check Supabase SQL draft guardrails
+        run: python ../../scripts/check_supabase_drafts.py
 
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
