@@ -251,3 +251,238 @@ create policy specialty_subscriptions_read_self_or_billing_admin
 
 -- Deliberately no INSERT/UPDATE/DELETE policies for subscriptions:
 -- never let a mobile client grant itself an active paid entitlement.
+
+
+-- Organization invitations: invitations are bound to a verified email address.
+-- The invitation UUID is a one-time acceptance reference; no client may write
+-- membership roles or invitation status directly.
+create table if not exists public.organization_invitations (
+  id uuid primary key default gen_random_uuid(),
+  organization_id uuid not null references public.organizations(id) on delete cascade,
+  invited_email text not null check (
+    length(trim(invited_email)) between 5 and 320
+    and invited_email = lower(trim(invited_email))
+    and invited_email like '%@%.%'
+  ),
+  role text not null check (
+    role in ('admin', 'manager', 'technician', 'accountant', 'viewer')
+  ),
+  branch_id uuid,
+  invited_by uuid not null references auth.users(id) on delete restrict,
+  status text not null default 'pending'
+    check (status in ('pending', 'accepted', 'revoked', 'expired')),
+  expires_at timestamptz not null default (now() + interval '7 days'),
+  accepted_by uuid references auth.users(id) on delete restrict,
+  accepted_at timestamptz,
+  created_at timestamptz not null default now(),
+  foreign key (branch_id, organization_id)
+    references public.branches(id, organization_id) on delete cascade,
+  check (
+    (status = 'accepted' and accepted_by is not null and accepted_at is not null)
+    or status <> 'accepted'
+  )
+);
+create index if not exists organization_invitations_org_status_idx
+  on public.organization_invitations (organization_id, status, created_at desc);
+create unique index if not exists organization_invitations_one_pending_email
+  on public.organization_invitations (organization_id, invited_email)
+  where status = 'pending';
+
+alter table public.organization_invitations enable row level security;
+grant select on public.organization_invitations to authenticated;
+
+create policy organization_members_read_managed_org
+  on public.organization_members for select to authenticated
+  using (exists (
+    select 1 from public.organization_members actor
+    where actor.organization_id = organization_members.organization_id
+      and actor.user_id = (select auth.uid())
+      and actor.membership_status = 'active'
+      and actor.role in ('owner', 'admin', 'manager')
+  ));
+
+create policy organization_invitations_read_managed_org
+  on public.organization_invitations for select to authenticated
+  using (exists (
+    select 1 from public.organization_members actor
+    where actor.organization_id = organization_invitations.organization_id
+      and actor.user_id = (select auth.uid())
+      and actor.membership_status = 'active'
+      and actor.role in ('owner', 'admin', 'manager')
+  ));
+
+create or replace function private.create_organization_invitation(
+  p_organization_id uuid,
+  p_invited_email text,
+  p_role text,
+  p_branch_id uuid default null
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_actor uuid := auth.uid();
+  v_email text := lower(trim(coalesce(p_invited_email, '')));
+  v_actor_role text;
+  v_invitation_id uuid;
+begin
+  if v_actor is null then
+    raise exception 'Authentication required' using errcode = '42501';
+  end if;
+  if v_email !~ '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$'
+     or p_role not in ('admin', 'manager', 'technician', 'accountant', 'viewer') then
+    raise exception 'Invalid invitation details' using errcode = '22023';
+  end if;
+
+  select m.role into v_actor_role
+    from public.organization_members m
+   where m.organization_id = p_organization_id
+     and m.user_id = v_actor
+     and m.membership_status = 'active'
+   for update;
+
+  if not found or v_actor_role not in ('owner', 'admin', 'manager') then
+    raise exception 'Insufficient organization role' using errcode = '42501';
+  end if;
+  if v_actor_role = 'manager' and p_role not in ('technician', 'viewer') then
+    raise exception 'Managers may invite technicians or viewers only'
+      using errcode = '42501';
+  end if;
+  if p_branch_id is not null and not exists (
+    select 1 from public.branches b
+     where b.id = p_branch_id and b.organization_id = p_organization_id
+  ) then
+    raise exception 'Branch does not belong to organization' using errcode = '23514';
+  end if;
+  if exists (
+    select 1 from auth.users u
+    join public.organization_members m on m.user_id = u.id
+    where m.organization_id = p_organization_id
+      and lower(u.email) = v_email
+      and m.membership_status = 'active'
+  ) then
+    raise exception 'User is already an active organization member'
+      using errcode = '23505';
+  end if;
+
+  insert into public.organization_invitations (
+    organization_id, invited_email, role, branch_id, invited_by
+  ) values (
+    p_organization_id, v_email, p_role, p_branch_id, v_actor
+  ) returning id into v_invitation_id;
+
+  return v_invitation_id;
+end;
+$$;
+revoke all on function private.create_organization_invitation(uuid, text, text, uuid)
+  from public, anon;
+grant execute on function private.create_organization_invitation(uuid, text, text, uuid)
+  to authenticated;
+
+create or replace function public.create_organization_invitation(
+  p_organization_id uuid,
+  p_invited_email text,
+  p_role text,
+  p_branch_id uuid default null
+)
+returns uuid
+language sql
+security invoker
+set search_path = ''
+as $$
+  select private.create_organization_invitation(
+    p_organization_id, p_invited_email, p_role, p_branch_id
+  );
+$$;
+revoke all on function public.create_organization_invitation(uuid, text, text, uuid)
+  from public, anon;
+grant execute on function public.create_organization_invitation(uuid, text, text, uuid)
+  to authenticated;
+
+create or replace function private.accept_organization_invitation(
+  p_invitation_id uuid
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_user_id uuid := auth.uid();
+  v_email text;
+  v_org_id uuid;
+  v_role text;
+  v_branch_id uuid;
+  v_status text;
+  v_expires_at timestamptz;
+begin
+  if v_user_id is null then
+    raise exception 'Authentication required' using errcode = '42501';
+  end if;
+
+  select lower(u.email) into v_email
+    from auth.users u
+   where u.id = v_user_id and u.email_confirmed_at is not null;
+  if v_email is null then
+    raise exception 'A verified account email is required' using errcode = '42501';
+  end if;
+
+  select i.organization_id, i.role, i.branch_id, i.status, i.expires_at
+    into v_org_id, v_role, v_branch_id, v_status, v_expires_at
+    from public.organization_invitations i
+   where i.id = p_invitation_id
+     and i.invited_email = v_email
+   for update;
+
+  if not found then
+    raise exception 'Invitation not found for this verified email'
+      using errcode = 'P0002';
+  end if;
+  if v_status <> 'pending' or v_expires_at <= now() then
+    if v_status = 'pending' and v_expires_at <= now() then
+      update public.organization_invitations
+         set status = 'expired'
+       where id = p_invitation_id;
+    end if;
+    raise exception 'Invitation is no longer active' using errcode = '22023';
+  end if;
+  if exists (
+    select 1 from public.organization_members m
+     where m.organization_id = v_org_id and m.user_id = v_user_id
+  ) then
+    raise exception 'User already has an organization membership'
+      using errcode = '23505';
+  end if;
+
+  insert into public.organization_members (
+    organization_id, user_id, role, membership_status
+  ) values (v_org_id, v_user_id, v_role, 'active');
+
+  if v_branch_id is not null then
+    insert into public.branch_members (organization_id, branch_id, user_id)
+    values (v_org_id, v_branch_id, v_user_id);
+  end if;
+
+  update public.organization_invitations
+     set status = 'accepted', accepted_by = v_user_id, accepted_at = now()
+   where id = p_invitation_id;
+
+  return v_org_id;
+end;
+$$;
+revoke all on function private.accept_organization_invitation(uuid) from public, anon;
+grant execute on function private.accept_organization_invitation(uuid) to authenticated;
+
+create or replace function public.accept_organization_invitation(p_invitation_id uuid)
+returns uuid
+language sql
+security invoker
+set search_path = ''
+as $$
+  select private.accept_organization_invitation(p_invitation_id);
+$$;
+revoke all on function public.accept_organization_invitation(uuid) from public, anon;
+grant execute on function public.accept_organization_invitation(uuid) to authenticated;
+
