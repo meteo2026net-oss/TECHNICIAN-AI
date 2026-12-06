@@ -747,6 +747,11 @@ def main() -> None:
         (r"membership_status\s*=\s*'active'", "specialty entitlement helper must reject inactive memberships"),
         (r"status\s+in\s*\('trialing',\s*'active'\)", "specialty entitlement helper must allow only trialing or active subscriptions"),
         (r"grace_ends_at\s*>\s*now\(\)", "specialty entitlement helper must bound grace periods"),
+        (r"s\.specialty_id\s*=\s*p_specialty_id", "specialty entitlement helper must match the requested specialty"),
+        (r"s\.organization_id\s*=\s*m\.organization_id", "specialty entitlement helper must scope subscription to the member organization"),
+        (r"s\.subscriber_user_id\s*=\s*m\.user_id", "specialty entitlement helper must scope subscription to the authenticated member"),
+        (r"s\.starts_at\s+is\s+null\s+or\s+s\.starts_at\s*<=\s*now\(\)", "specialty entitlement helper must enforce subscription start date"),
+        (r"s\.ends_at\s+is\s+null\s+or\s+s\.ends_at\s*>\s*now\(\)", "specialty entitlement helper must enforce subscription expiry"),
     ):
         if not re.search(pattern, entitlement.group(0), re.I | re.S):
             fail(message)
