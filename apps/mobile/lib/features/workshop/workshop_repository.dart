@@ -80,18 +80,28 @@ class WorkshopRepository {
     String? serialNumber,
     String? notes,
   }) async {
+    final validatedCustomerId =
+        WorkshopInputValidator.uuid(customerId, 'customerId');
+    final validatedDeviceType =
+        WorkshopInputValidator.requiredText(deviceType, 'deviceType', maxLength: 100);
+    final validatedBrand =
+        WorkshopInputValidator.requiredText(brand, 'brand', maxLength: 100);
+    final validatedModel =
+        WorkshopInputValidator.requiredText(model, 'model', maxLength: 120);
+    final validatedSerial =
+        WorkshopInputValidator.optionalText(serialNumber, maxLength: 160);
+    final validatedNotes = WorkshopInputValidator.optionalText(notes);
     final ownerId = _ownerId;
-    final validatedCustomerId = WorkshopInputValidator.uuid(customerId, 'customerId');
     final row = await _client
         .from('customer_devices')
         .insert({
           'owner_id': ownerId,
           'customer_id': validatedCustomerId,
-          'device_type': WorkshopInputValidator.requiredText(deviceType, 'deviceType', maxLength: 100),
-          'brand': WorkshopInputValidator.requiredText(brand, 'brand', maxLength: 100),
-          'model': WorkshopInputValidator.requiredText(model, 'model', maxLength: 120),
-          'serial_number': WorkshopInputValidator.optionalText(serialNumber, maxLength: 160),
-          'notes': WorkshopInputValidator.optionalText(notes),
+          'device_type': validatedDeviceType,
+          'brand': validatedBrand,
+          'model': validatedModel,
+          'serial_number': validatedSerial,
+          'notes': validatedNotes,
         })
         .select()
         .single();
