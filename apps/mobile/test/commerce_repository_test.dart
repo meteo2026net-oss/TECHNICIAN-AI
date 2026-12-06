@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:technician_ai/features/commerce/commerce_repository.dart';
+import 'package:technician_ai/features/commerce/commerce_models.dart';
 
 void main() {
   late SupabaseClient client;
@@ -119,7 +120,14 @@ void main() {
     expect(
       repository.createPurchaseOrder(
         supplierId: 'eeeeeeee-ffff-4aaa-8bbb-cccccccccccc',
-        lines: const [],
+        lines: const [
+          PurchaseOrderLine(
+            partId: 'dddddddd-eeee-4fff-8aaa-bbbbbbbbbbbb',
+            description: 'Test part',
+            quantity: 1,
+            unitCostMinor: 100,
+          ),
+        ],
       ),
       throwsA(isA<AuthException>()),
     );
