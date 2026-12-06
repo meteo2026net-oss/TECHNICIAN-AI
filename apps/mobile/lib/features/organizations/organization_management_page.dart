@@ -170,6 +170,77 @@ class _OrganizationManagementPageState extends State<OrganizationManagementPage>
     code.dispose();
   }
 
+
+  Future<void> _manageMemberBranches(OrganizationMember member) async {
+    late final List<OrganizationBranch> branches;
+    late final Set<String> assigned;
+    try {
+      branches = await _repository.listBranches(member.organizationId);
+      assigned = await _repository.listMemberBranchIds(
+        organizationId: member.organizationId,
+        memberUserId: member.userId,
+      );
+    } catch (error) {
+      _message('تعذر تحميل نطاق الفروع: $error');
+      return;
+    }
+    if (!mounted) return;
+    final selected = Set<String>.from(assigned);
+    final result = await showDialog<Set<String>>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Text('تحديد فروع العضو'),
+          content: SizedBox(
+            width: 420,
+            child: branches.isEmpty
+                ? const Text('لا توجد فروع متاحة في هذه المؤسسة.')
+                : ListView(
+                    shrinkWrap: true,
+                    children: branches.map((branch) => CheckboxListTile(
+                      value: selected.contains(branch.id),
+                      title: Text(branch.name),
+                      subtitle: Text(branch.code ?? 'دون رمز'),
+                      controlAffinity: ListTileControlAffinity.leading,
+                      onChanged: (checked) => setDialogState(() {
+                        if (checked == true) {
+                          selected.add(branch.id);
+                        } else {
+                          selected.remove(branch.id);
+                        }
+                      }),
+                    )).toList(growable: false),
+                  ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('إلغاء'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(
+                dialogContext,
+                Set<String>.from(selected),
+              ),
+              child: const Text('حفظ النطاق'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (result == null) return;
+    try {
+      await _repository.setMemberBranches(
+        organizationId: member.organizationId,
+        memberUserId: member.userId,
+        branchIds: result,
+      );
+      if (mounted) _message('تم تحديث فروع العضو وتسجيل التغييرات في سجل التدقيق.');
+    } catch (error) {
+      _message('تعذر تحديث فروع العضو: $error');
+    }
+  }
+
   Future<void> _manageMember(
     OrganizationMember member,
     OrganizationMembership actor,
@@ -716,6 +787,8 @@ class _OrganizationManagementPageState extends State<OrganizationManagementPage>
                                           _manageMember(member, selected);
                                         } else if (action == 'status') {
                                           _toggleMemberSuspension(member);
+                                        } else if (action == 'branches') {
+                                          _manageMemberBranches(member);
                                         }
                                       },
                                       itemBuilder: (context) => [
@@ -728,6 +801,10 @@ class _OrganizationManagementPageState extends State<OrganizationManagementPage>
                                           child: Text(member.status == 'suspended'
                                               ? 'إعادة التفعيل'
                                               : 'تعليق العضوية'),
+                                        ),
+                                        const PopupMenuItem(
+                                          value: 'branches',
+                                          child: Text('إدارة الفروع المسموحة'),
                                         ),
                                       ],
                                     ),
