@@ -145,6 +145,23 @@ void main() {
     test('accepts positive stock movement quantities', () {
       expect(WorkshopInputValidator.positiveQuantity(1, 'quantity'), 1);
       expect(WorkshopInputValidator.positiveQuantity(250, 'quantity'), 250);
+      expect(
+        WorkshopInputValidator.positiveQuantity(
+          WorkshopInputValidator.maxDatabaseInteger,
+          'quantity',
+        ),
+        WorkshopInputValidator.maxDatabaseInteger,
+      );
+    });
+
+    test('rejects stock movement quantities above the database integer range', () {
+      expect(
+        () => WorkshopInputValidator.positiveQuantity(
+          WorkshopInputValidator.maxDatabaseInteger + 1,
+          'quantity',
+        ),
+        throwsArgumentError,
+      );
     });
 
     test('rejects zero and negative movement quantities', () {
@@ -161,6 +178,30 @@ void main() {
     test('accepts zero for initial stock and reorder threshold', () {
       expect(WorkshopInputValidator.nonNegativeQuantity(0, 'quantity'), 0);
       expect(WorkshopInputValidator.nonNegativeQuantity(5, 'reorderLevel'), 5);
+      expect(
+        WorkshopInputValidator.nonNegativeQuantity(
+          WorkshopInputValidator.maxDatabaseInteger,
+          'reorderLevel',
+        ),
+        WorkshopInputValidator.maxDatabaseInteger,
+      );
+    });
+
+    test('rejects initial stock and reorder thresholds above database range', () {
+      expect(
+        () => WorkshopInputValidator.nonNegativeQuantity(
+          WorkshopInputValidator.maxDatabaseInteger + 1,
+          'quantity',
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        () => WorkshopInputValidator.nonNegativeQuantity(
+          WorkshopInputValidator.maxDatabaseInteger + 1,
+          'reorderLevel',
+        ),
+        throwsArgumentError,
+      );
     });
 
     test('rejects negative initial stock and reorder thresholds', () {
