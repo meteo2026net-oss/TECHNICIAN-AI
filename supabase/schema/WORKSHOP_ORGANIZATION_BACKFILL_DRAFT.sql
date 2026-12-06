@@ -118,8 +118,8 @@ begin
       v_table, v_owner_map
     );
     execute format(
-      'create index if not exists %I on public.%I (organization_id, branch_id, created_at desc)',
-      v_table || '_org_branch_created_idx', v_table
+      'create index if not exists %I on public.%I (organization_id, branch_id)',
+      v_table || '_org_branch_idx', v_table
     );
   end loop;
 end;
