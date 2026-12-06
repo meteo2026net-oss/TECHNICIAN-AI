@@ -23,10 +23,18 @@ class SpecialtyEntitlement {
   final DateTime? graceEndsAt;
 
   factory SpecialtyEntitlement.fromJson(Map<String, dynamic> json) {
+    String requiredText(String key) {
+      final value = json[key];
+      if (value is! String || value.trim().isEmpty) {
+        throw FormatException('Invalid entitlement field: $key');
+      }
+      return value.trim();
+    }
+
     DateTime? date(String key) {
       final value = json[key];
       if (value == null) return null;
-      if (value is! String) {
+      if (value is! String || value.trim().isEmpty) {
         throw FormatException('Invalid entitlement date: $key');
       }
       final parsed = DateTime.tryParse(value);
@@ -37,10 +45,10 @@ class SpecialtyEntitlement {
     }
 
     return SpecialtyEntitlement(
-      organizationId: json['organization_id'] as String,
-      subscriberUserId: json['subscriber_user_id'] as String,
-      specialtyId: json['specialty_id'] as String,
-      status: json['status'] as String,
+      organizationId: requiredText('organization_id'),
+      subscriberUserId: requiredText('subscriber_user_id'),
+      specialtyId: requiredText('specialty_id'),
+      status: requiredText('status'),
       startsAt: date('starts_at'),
       endsAt: date('ends_at'),
       graceEndsAt: date('grace_ends_at'),
