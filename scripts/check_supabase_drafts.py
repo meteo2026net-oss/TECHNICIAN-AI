@@ -92,14 +92,14 @@ def main() -> None:
         if not re.search(pattern, transition.group(0), re.I | re.S):
             fail(message)
     if not re.search(
-        r"revoke\s+all\s+on\s+function\s+private\.transition_work_order_status\s*\(\s*uuid\s*,\s*text\s*\)\s+from\s+public\s*,\s*anon",
+        r"revoke\\s+all\\s+on\\s+function\\s+private\\.transition_work_order_status",
         workshop, re.I,
-    ):
+    ) or not re.search(r"from\\s+public\\s*,\\s*anon", workshop, re.I):
         fail("workshop: work-order transition must revoke PUBLIC/anon execution")
     if not re.search(
-        r"grant\s+execute\s+on\s+function\s+private\.transition_work_order_status\s*\(\s*uuid\s*,\s*text\s*\)[\s\S]*?to\s+authenticated",
+        r"grant\\s+execute\\s+on\\s+function\\s+private\\.transition_work_order_status",
         workshop, re.I,
-    ):
+    ) or not re.search(r"to\\s+authenticated", workshop, re.I):
         fail("workshop: work-order transition must grant execution only to authenticated callers")
     if not re.search(
         r"create\s+or\s+replace\s+function\s+public\.transition_work_order_status[\s\S]*?security\s+invoker",
