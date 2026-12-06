@@ -159,6 +159,19 @@ void main() {
       expect(order.status, 'received');
     });
 
+    test('supports legacy work orders without a linked device', () {
+      final order = WorkOrder.fromJson({
+        'id': 'order-legacy',
+        'owner_id': 'owner-1',
+        'customer_id': 'customer-1',
+        'device_id': null,
+        'title': 'Legacy repair',
+        'status': 'received',
+        'description': null,
+      });
+      expect(order.deviceId, isNull);
+    });
+
     test('serializes only editable work order fields', () {
       const order = WorkOrder(
         id: 'server-id',
