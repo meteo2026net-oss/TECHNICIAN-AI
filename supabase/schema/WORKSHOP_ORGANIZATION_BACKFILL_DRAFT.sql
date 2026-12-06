@@ -140,11 +140,11 @@ declare
 begin
   foreach v_table in array v_tables loop
     execute format(
-      'select count(*) from public.%I where organization_id is null or branch_id is null',
+      'select count(*) from public.%I t where t.organization_id is null or t.branch_id is null or not exists (select 1 from public.branches b where b.id = t.branch_id and b.organization_id = t.organization_id)',
       v_table
     ) into v_count;
     if v_count > 0 then
-      raise exception 'Organization backfill incomplete for table %, rows: %',
+      raise exception 'Organization backfill incomplete or inconsistent for table %, rows: %',
         v_table, v_count;
     end if;
   end loop;
