@@ -18,7 +18,8 @@ on:
 # Keep a run alive through APK/AAB creation. Rapid successive commits previously
 # cancelled builds before their artifacts could be uploaded.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  # Give each commit its own run so rapid pushes do not replace queued validation.
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.sha }}
   cancel-in-progress: false
 
 jobs:
