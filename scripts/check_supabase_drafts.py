@@ -315,6 +315,23 @@ def main() -> None:
         if not re.search(pattern, receiving.group(0), re.I | re.S):
             fail(message)
 
+    invoice_creation = re.search(
+        r"create\s+or\s+replace\s+function\s+private\.create_workshop_invoice[\s\S]*?\$\$;",
+        transactions,
+        re.I,
+    )
+    if not invoice_creation:
+        fail("commerce transactions: invoice creation RPC body missing")
+    for pattern, message in (
+        (r"security\s+definer", "invoice creation must be a private SECURITY DEFINER routine"),
+        (r"set\s+search_path\s*=\s*''", "invoice creation must pin an empty search_path"),
+        (r"auth\.uid\(\)", "invoice creation must derive identity from auth.uid()"),
+        (r"p_subtotal_minor\s*=\s*0\s+and\s+p_tax_minor\s*=\s*0", "invoice creation must reject a zero-value invoice"),
+        (r"p_subtotal_minor\s*>\s*9000000000000000\s*-\s*p_tax_minor", "invoice creation must prevent bigint total overflow"),
+    ):
+        if not re.search(pattern, invoice_creation.group(0), re.I | re.S):
+            fail(message)
+
     payment = re.search(
         r"create\s+or\s+replace\s+function\s+private\.record_invoice_payment[\s\S]*?\$\$;",
         transactions,
