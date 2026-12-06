@@ -34,15 +34,13 @@ class CommerceRepository {
     required int quantity,
   }) async {
     _requireAuthenticated();
-    if (purchaseOrderLineId.trim().isEmpty) {
-      throw ArgumentError.value(
-        purchaseOrderLineId, 'purchaseOrderLineId');
-    }
+    final lineId = CommerceInputValidator.uuid(
+      purchaseOrderLineId, 'purchaseOrderLineId');
     if (quantity <= 0) {
       throw ArgumentError.value(quantity, 'quantity');
     }
     return await _client.rpc('receive_purchase_order_line', params: {
-      'p_purchase_order_line_id': purchaseOrderLineId,
+      'p_purchase_order_line_id': lineId,
       'p_quantity': quantity,
     }) as String;
   }
@@ -54,7 +52,7 @@ class CommerceRepository {
     String? note,
   }) async {
     _requireAuthenticated();
-    CommerceInputValidator.requiredText(partId, 'partId');
+    final validatedPartId = CommerceInputValidator.uuid(partId, 'partId');
     if (movementType != 'in' && movementType != 'out') {
       throw ArgumentError.value(movementType, 'movementType');
     }
@@ -62,7 +60,7 @@ class CommerceRepository {
       throw ArgumentError.value(quantity, 'quantity');
     }
     return await _client.rpc('record_inventory_movement', params: {
-      'p_part_id': partId,
+      'p_part_id': validatedPartId,
       'p_movement_type': movementType,
       'p_quantity': quantity,
       'p_note': _optionalText(note, 500),
@@ -73,12 +71,12 @@ class CommerceRepository {
     String partId,
   ) async {
     _requireAuthenticated();
-    CommerceInputValidator.requiredText(partId, 'partId');
+    final validatedPartId = CommerceInputValidator.uuid(partId, 'partId');
     final rows = await _client
         .from('inventory_movements')
         .select('id, movement_type, quantity, note, created_at')
         .eq('owner_id', _ownerId)
-        .eq('part_id', partId)
+        .eq('part_id', validatedPartId)
         .order('created_at', ascending: false)
         .limit(100);
     return rows
@@ -103,10 +101,10 @@ class CommerceRepository {
     String? notes,
   }) async {
     _requireAuthenticated();
-    CommerceInputValidator.requiredText(supplierId, 'supplierId');
+    final validatedSupplierId = CommerceInputValidator.uuid(supplierId, 'supplierId');
     CommerceInputValidator.validatePurchaseOrderLines(lines);
     final id = await _client.rpc('create_purchase_order', params: {
-      'p_supplier_id': supplierId,
+      'p_supplier_id': validatedSupplierId,
       'p_reference': _optionalText(reference, 120),
       'p_notes': _optionalText(notes, 1000),
       'p_lines': lines.map((line) => {
@@ -133,17 +131,17 @@ class CommerceRepository {
 
   Future<void> submitPurchaseOrder(String purchaseOrderId) async {
     _requireAuthenticated();
-    CommerceInputValidator.requiredText(purchaseOrderId, 'purchaseOrderId');
+    final validatedOrderId = CommerceInputValidator.uuid(purchaseOrderId, 'purchaseOrderId');
     await _client.rpc('submit_purchase_order', params: {
-      'p_purchase_order_id': purchaseOrderId,
+      'p_purchase_order_id': validatedOrderId,
     });
   }
 
   Future<void> voidInvoice(String invoiceId) async {
     _requireAuthenticated();
-    CommerceInputValidator.requiredText(invoiceId, 'invoiceId');
+    final validatedInvoiceId = CommerceInputValidator.uuid(invoiceId, 'invoiceId');
     await _client.rpc('void_workshop_invoice', params: {
-      'p_invoice_id': invoiceId,
+      'p_invoice_id': validatedInvoiceId,
     });
   }
 
@@ -165,7 +163,7 @@ class CommerceRepository {
           'id, purchase_order_id, purchase_order_line_id, part_id, quantity, received_by, received_at',
         )
         .eq('owner_id', _ownerId)
-        .eq('purchase_order_id', purchaseOrderId)
+        .eq('purchase_order_id', validatedOrderId)
         .order('received_at', ascending: false);
     return rows.map((row) => Map<String, dynamic>.from(row)).toList();
   }
@@ -183,7 +181,7 @@ class CommerceRepository {
     );
     _requireAuthenticated();
     return await _client.rpc('record_invoice_payment', params: {
-      'p_invoice_id': invoiceId,
+      'p_invoice_id': validatedInvoiceId,
       'p_amount_minor': amountMinor,
       'p_method': CommerceInputValidator.requiredText(
         method, 'method', maxLength: 40),
@@ -199,7 +197,7 @@ class CommerceRepository {
         .from('invoice_payments')
         .select()
         .eq('owner_id', _ownerId)
-        .eq('invoice_id', invoiceId)
+        .eq('invoice_id', validatedInvoiceId)
         .order('paid_at', ascending: false);
     return rows.map(InvoicePayment.fromJson).toList(growable: false);
   }
@@ -239,7 +237,7 @@ class CommerceRepository {
     required int taxMinor,
     DateTime? dueAt,
   }) async {
-    CommerceInputValidator.requiredText(customerId, 'customerId');
+    final validatedCustomerId = CommerceInputValidator.uuid(customerId, 'customerId');
     CommerceInputValidator.validateInvoiceTotals(
       subtotalMinor: subtotalMinor,
       taxMinor: taxMinor,
@@ -247,8 +245,10 @@ class CommerceRepository {
     );
     _requireAuthenticated();
     return await _client.rpc('create_workshop_invoice', params: {
-      'p_customer_id': customerId,
-      'p_work_order_id': _optionalText(workOrderId, 80),
+      'p_customer_id': validatedCustomerId,
+      'p_work_order_id': workOrderId == null || workOrderId.trim().isEmpty
+          ? null
+          : CommerceInputValidator.uuid(workOrderId, 'workOrderId'),
       'p_subtotal_minor': subtotalMinor,
       'p_tax_minor': taxMinor,
       'p_due_at': dueAt?.toUtc().toIso8601String(),
@@ -326,7 +326,9 @@ class CommerceRepository {
       'category': CommerceInputValidator.requiredText(category, 'category', maxLength: 80),
       'description': CommerceInputValidator.requiredText(description, 'description', maxLength: 500),
       'amount_minor': amountMinor,
-      'supplier_id': _optionalText(supplierId, 80),
+      'supplier_id': supplierId == null || supplierId.trim().isEmpty
+          ? null
+          : CommerceInputValidator.uuid(supplierId, 'supplierId'),
       'reference': _optionalText(reference, 120),
       'spent_at': (spentAt ?? DateTime.now()).toUtc().toIso8601String(),
     }).select().single();
