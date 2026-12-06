@@ -20,7 +20,7 @@ class WorkshopInputValidator {
   static String? optionalText(String? value, {int maxLength = 2000}) {
     final normalized = value?.trim();
     if (normalized == null || normalized.isEmpty) return null;
-    if (normalized.length > maxLength) {
+    if (normalized.runes.length > maxLength) {
       throw ArgumentError.value(
         value,
         'value',
@@ -29,10 +29,11 @@ class WorkshopInputValidator {
     }
     return normalized;
   }
+
   static String? optionalEmail(String? value) {
     final normalized = optionalText(value, maxLength: 254);
     if (normalized == null) return null;
-    final valid = RegExp(r'^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$')
+    final valid = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
         .hasMatch(normalized);
     if (!valid) {
       throw ArgumentError.value(
@@ -43,5 +44,4 @@ class WorkshopInputValidator {
     }
     return normalized;
   }
-
 }
