@@ -159,10 +159,16 @@ class _OrganizationManagementPageState extends State<OrganizationManagementPage>
 
   Future<void> _createInvitation(OrganizationMembership membership) async {
     if (!{'owner', 'admin', 'manager'}.contains(membership.role)) return;
-    final branches = await _repository.listBranches(membership.organizationId);
+    late final List<OrganizationBranch> branches;
+    try {
+      branches = await _repository.listBranches(membership.organizationId);
+    } catch (error) {
+      _message('تعذر تحميل الفروع: $error');
+      return;
+    }
     if (!mounted) return;
     final email = TextEditingController();
-    String role = membership.role == 'manager' ? 'technician' : 'technician';
+    String role = 'technician';
     String? branchId;
     final roles = membership.role == 'manager'
         ? const ['technician', 'viewer']
@@ -453,11 +459,12 @@ class _OrganizationManagementPageState extends State<OrganizationManagementPage>
                         style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                       ),
                     ),
-                    OutlinedButton.icon(
-                      onPressed: _createBranch,
-                      icon: const Icon(Icons.add),
-                      label: const Text('إضافة فرع'),
-                    ),
+                    if ({'owner', 'admin'}.contains(selected.role))
+                      OutlinedButton.icon(
+                        onPressed: _createBranch,
+                        icon: const Icon(Icons.add),
+                        label: const Text('إضافة فرع'),
+                      ),
                   ],
                 ),
                 const SizedBox(height: 8),
