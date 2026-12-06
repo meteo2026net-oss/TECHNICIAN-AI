@@ -17,6 +17,27 @@ void main() {
   tearDown(() => client.dispose());
 
 
+  test('rejects blank customer name before requiring a session', () {
+    expect(
+      repository.createCustomer(name: '   '),
+      throwsArgumentError,
+    );
+  });
+
+  test('rejects invalid customer email before requiring a session', () {
+    expect(
+      repository.createCustomer(name: 'Customer', email: 'not-an-email'),
+      throwsArgumentError,
+    );
+  });
+
+  test('rejects malformed customer update id before requiring a session', () {
+    expect(
+      repository.updateCustomer(customerId: 'not-a-uuid', name: 'Customer'),
+      throwsArgumentError,
+    );
+  });
+
   test('rejects unknown work-order status before requiring a session', () {
     expect(
       repository.updateWorkOrderStatus(
