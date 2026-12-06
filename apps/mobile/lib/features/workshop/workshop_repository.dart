@@ -37,7 +37,7 @@ class WorkshopRepository {
           'owner_id': _ownerId,
           'name': WorkshopInputValidator.requiredText(name, 'name', maxLength: 160),
           'phone': WorkshopInputValidator.optionalText(phone, maxLength: 40),
-          'email': WorkshopInputValidator.optionalText(email, maxLength: 254),
+          'email': WorkshopInputValidator.optionalEmail(email),
           'notes': WorkshopInputValidator.optionalText(notes),
         })
         .select()
