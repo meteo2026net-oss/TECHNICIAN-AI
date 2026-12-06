@@ -332,3 +332,6 @@
 - أضيف `CustomerDevice.toInsertJson()` لإرسال الحقول القابلة للتحرير فقط؛ لا يرسل معرف الجهاز أو المالك من العميل.
 - commits: [مقاييس الورشة](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/5c750e99d1ebbdce4ddf86d939b9b8706bfa82b7)، [واجهة المؤشرات](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/ed14dcbfeec25f36001f4e8872d26b152ad0aba3)، [اختبارات المؤشرات](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/661a09ca7fe8fb320664bf5f37ef80fedafc21c6).
 - هذه مؤشرات مشتقة من البيانات المتاحة في التطبيق وليست تقارير خادمية معتمدة. التحقق من صلاحيات البيانات والعزل يتطلب قاعدة Supabase مطبقة واختبارات RLS فعلية.
+
+- أضيف أيضاً `CustomerDevice.toInsertJson()` في [commit c2be3be](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/c2be3be163d97ed24611e3959eb206c921aa6709)، واختبار يثبت عدم إرسال `id` و`owner_id` ضمن حقول الإدخال في [commit 3e85ddc](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/3e85ddce7440549c89b02885fefa945a55f8b551).
+- تشغيل [CI #47592694047](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47592694047) يشمل التغييرات الأخيرة؛ فحص حواجز SQL الثابتة نجح، وبقية مراحل Flutter والبناء قيد التنفيذ عند آخر تحقق.
