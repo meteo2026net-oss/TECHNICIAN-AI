@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'auth_service.dart';
+import 'auth_input_validator.dart';
 
 class AuthPage extends StatefulWidget {
   const AuthPage({super.key});
@@ -32,8 +33,13 @@ class _AuthPageState extends State<AuthPage> {
   }
 
   Future<void> _submit() async {
-    if (_email.text.trim().isEmpty || _password.text.isEmpty) {
-      setState(() => _message = 'أدخل البريد الإلكتروني وكلمة المرور.');
+    late final String email;
+    late final String password;
+    try {
+      email = AuthInputValidator.email(_email.text);
+      password = AuthInputValidator.password(_password.text);
+    } on ArgumentError catch (error) {
+      if (mounted) setState(() => _message = error.message?.toString() ?? 'تحقق من بيانات الدخول.');
       return;
     }
     setState(() {
@@ -42,13 +48,13 @@ class _AuthPageState extends State<AuthPage> {
     });
     try {
       if (_register) {
-        await _auth.signUp(email: _email.text, password: _password.text);
+        await _auth.signUp(email: email, password: password);
         if (mounted) {
           setState(() => _message =
               'تم إرسال طلب التسجيل. تحقق من بريدك إذا كان تأكيد البريد مفعلاً.');
         }
       } else {
-        await _auth.signIn(email: _email.text, password: _password.text);
+        await _auth.signIn(email: email, password: password);
         if (mounted) {
           setState(() => _message = 'تم تسجيل الدخول بنجاح.');
         }
@@ -63,17 +69,25 @@ class _AuthPageState extends State<AuthPage> {
   }
 
   Future<void> _resetPassword() async {
-    if (_email.text.trim().isEmpty) {
-      setState(() => _message = 'أدخل بريدك الإلكتروني أولاً.');
+    late final String email;
+    try {
+      email = AuthInputValidator.email(_email.text);
+    } on ArgumentError catch (error) {
+      if (mounted) setState(() => _message = error.message?.toString() ?? 'تحقق من البريد الإلكتروني.');
       return;
     }
+    if (mounted) setState(() { _busy = true; _message = null; });
     try {
-      await _auth.resetPassword(_email.text);
+      await _auth.resetPassword(email);
       if (mounted) {
         setState(() => _message = 'إذا كان البريد مسجلاً فستصلك رسالة استعادة.');
       }
     } on AuthException catch (error) {
       if (mounted) setState(() => _message = error.message);
+    } catch (_) {
+      if (mounted) setState(() => _message = 'تعذر إرسال طلب الاستعادة. حاول لاحقاً.');
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
   }
 
