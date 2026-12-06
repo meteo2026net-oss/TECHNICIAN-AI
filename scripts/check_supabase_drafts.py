@@ -118,7 +118,7 @@ def main() -> None:
     # Verify the commerce RPCs enforce atomicity and caller ownership, not just their names.
     for routine in ("receive_purchase_order_line", "record_invoice_payment"):
         body_match = re.search(
-            rf"create\\s+or\\s+replace\\s+function\\s+private\\.{routine}[\\s\\S]*?\\$\\$;",
+            rf"create\s+or\s+replace\s+function\s+private\.{routine}[\s\S]*?\$\$;",
             transactions,
             re.I,
         )
@@ -126,50 +126,50 @@ def main() -> None:
             fail(f"commerce transactions: cannot isolate private body for {routine}")
         body = body_match.group(0)
         for pattern, message in (
-            (r"security\\s+definer", f"{routine} must be a private SECURITY DEFINER routine"),
-            (r"set\\s+search_path\\s*=\\s*''", f"{routine} must pin an empty search_path"),
-            (r"auth\\.uid\\(\\)", f"{routine} must derive identity from auth.uid()"),
-            (r"v_owner_id\\s+is\\s+null", f"{routine} must reject unauthenticated calls"),
-            (r"owner_id\\s*=\\s*v_owner_id", f"{routine} must scope row access to the caller"),
+            (r"security\s+definer", f"{routine} must be a private SECURITY DEFINER routine"),
+            (r"set\s+search_path\s*=\s*''", f"{routine} must pin an empty search_path"),
+            (r"auth\.uid\(\)", f"{routine} must derive identity from auth.uid()"),
+            (r"v_owner_id\s+is\s+null", f"{routine} must reject unauthenticated calls"),
+            (r"owner_id\s*=\s*v_owner_id", f"{routine} must scope row access to the caller"),
         ):
             require = re.search(pattern, body, re.I | re.S)
             if not require:
                 fail(message)
 
     receiving = re.search(
-        r"create\\s+or\\s+replace\\s+function\\s+private\\.receive_purchase_order_line[\\s\\S]*?\\$\\$;",
+        r"create\s+or\s+replace\s+function\s+private\.receive_purchase_order_line[\s\S]*?\$\$;",
         transactions,
         re.I,
     )
     if not receiving:
         fail("commerce transactions: receiving RPC body missing")
     for pattern, message in (
-        (r"purchase_orders[\\s\\S]*?for\\s+update", "receiving must lock the purchase order"),
-        (r"purchase_order_lines[\\s\\S]*?for\\s+update", "receiving must lock the purchase line"),
-        (r"parts_inventory[\\s\\S]*?for\\s+update", "receiving must lock the inventory row"),
-        (r"v_received\\s*\\+\\s*p_quantity\\s*>\\s*v_ordered", "receiving must reject excess quantity"),
-        (r"update\\s+public\\.parts_inventory[\\s\\S]*?quantity\\s*=\\s*quantity\\s*\\+\\s*p_quantity", "receiving must update stock"),
-        (r"insert\\s+into\\s+public\\.inventory_movements", "receiving must append an inventory movement"),
-        (r"insert\\s+into\\s+public\\.purchase_order_receipts", "receiving must append receipt history"),
-        (r"update\\s+public\\.purchase_orders[\\s\\S]*?status\\s*=", "receiving must derive purchase-order status"),
+        (r"purchase_orders[\s\S]*?for\s+update", "receiving must lock the purchase order"),
+        (r"purchase_order_lines[\s\S]*?for\s+update", "receiving must lock the purchase line"),
+        (r"parts_inventory[\s\S]*?for\s+update", "receiving must lock the inventory row"),
+        (r"v_received\s*\+\s*p_quantity\s*>\s*v_ordered", "receiving must reject excess quantity"),
+        (r"update\s+public\.parts_inventory[\s\S]*?quantity\s*=\s*quantity\s*\+\s*p_quantity", "receiving must update stock"),
+        (r"insert\s+into\s+public\.inventory_movements", "receiving must append an inventory movement"),
+        (r"insert\s+into\s+public\.purchase_order_receipts", "receiving must append receipt history"),
+        (r"update\s+public\.purchase_orders[\s\S]*?status\s*=", "receiving must derive purchase-order status"),
     ):
         if not re.search(pattern, receiving.group(0), re.I | re.S):
             fail(message)
 
     payment = re.search(
-        r"create\\s+or\\s+replace\\s+function\\s+private\\.record_invoice_payment[\\s\\S]*?\\$\\$;",
+        r"create\s+or\s+replace\s+function\s+private\.record_invoice_payment[\s\S]*?\$\$;",
         transactions,
         re.I,
     )
     if not payment:
         fail("commerce transactions: payment RPC body missing")
     for pattern, message in (
-        (r"workshop_invoices[\\s\\S]*?for\\s+update", "payments must lock the invoice row"),
-        (r"v_status\\s+in\\s*\\('draft',\\s*'void'\\)", "payments must reject draft and void invoices"),
-        (r"sum\\s*\\(p\\.amount_minor\\)", "payments must total prior payments"),
-        (r"v_paid\\s*\\+\\s*p_amount_minor\\s*>\\s*v_total", "payments must reject overpayment"),
-        (r"insert\\s+into\\s+public\\.invoice_payments", "payments must append a payment record"),
-        (r"update\\s+public\\.workshop_invoices[\\s\\S]*?status\\s*=", "payments must derive invoice status"),
+        (r"workshop_invoices[\s\S]*?for\s+update", "payments must lock the invoice row"),
+        (r"v_status\s+in\s*\('draft',\s*'void'\)", "payments must reject draft and void invoices"),
+        (r"sum\s*\(p\.amount_minor\)", "payments must total prior payments"),
+        (r"v_paid\s*\+\s*p_amount_minor\s*>\s*v_total", "payments must reject overpayment"),
+        (r"insert\s+into\s+public\.invoice_payments", "payments must append a payment record"),
+        (r"update\s+public\.workshop_invoices[\s\S]*?status\s*=", "payments must derive invoice status"),
     ):
         if not re.search(pattern, payment.group(0), re.I | re.S):
             fail(message)
