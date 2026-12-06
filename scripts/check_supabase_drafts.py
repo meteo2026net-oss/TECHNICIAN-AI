@@ -397,6 +397,8 @@ def main() -> None:
         (r"v_owner_id\s+is\s+null", "purchase creation must reject unauthenticated calls"),
         (r"owner_id\s*=\s*v_owner_id", "purchase creation must scope supplier and inventory to caller"),
         (r"jsonb_array_elements", "purchase creation must create every supplied line"),
+        (r"v_part_id\s*=\s*any\(v_seen_part_ids\)", "purchase creation must reject duplicate inventory items server-side"),
+        (r"v_order_total_minor\s*>\s*9223372036854775807", "purchase creation must bound aggregate monetary totals"),
     ):
         if not re.search(pattern, purchase_creation.group(0), re.I | re.S):
             fail(message)
@@ -451,7 +453,8 @@ def main() -> None:
         (r"purchase_orders[\s\S]*?for\s+update", "receiving must lock the purchase order"),
         (r"purchase_order_lines[\s\S]*?for\s+update", "receiving must lock the purchase line"),
         (r"parts_inventory[\s\S]*?for\s+update", "receiving must lock the inventory row"),
-        (r"v_received\s*\+\s*p_quantity\s*>\s*v_ordered", "receiving must reject excess quantity"),
+        (r"p_quantity\s*>\s*v_ordered\s*-\s*v_received", "receiving must reject excess quantity without integer overflow"),
+        (r"v_stock\s*>\s*2147483647\s*-\s*p_quantity", "receiving must prevent inventory integer overflow"),
         (r"update\s+public\.parts_inventory[\s\S]*?quantity\s*=\s*quantity\s*\+\s*p_quantity", "receiving must update stock"),
         (r"insert\s+into\s+public\.inventory_movements", "receiving must append an inventory movement"),
         (r"insert\s+into\s+public\.purchase_order_receipts", "receiving must append receipt history"),
