@@ -31,14 +31,20 @@ class WorkshopRepository {
     String? email,
     String? notes,
   }) async {
+    final validatedName =
+        WorkshopInputValidator.requiredText(name, 'name', maxLength: 160);
+    final validatedPhone = WorkshopInputValidator.optionalText(phone, maxLength: 40);
+    final validatedEmail = WorkshopInputValidator.optionalEmail(email);
+    final validatedNotes = WorkshopInputValidator.optionalText(notes);
+    final ownerId = _ownerId;
     final row = await _client
         .from('customers')
         .insert({
-          'owner_id': _ownerId,
-          'name': WorkshopInputValidator.requiredText(name, 'name', maxLength: 160),
-          'phone': WorkshopInputValidator.optionalText(phone, maxLength: 40),
-          'email': WorkshopInputValidator.optionalEmail(email),
-          'notes': WorkshopInputValidator.optionalText(notes),
+          'owner_id': ownerId,
+          'name': validatedName,
+          'phone': validatedPhone,
+          'email': validatedEmail,
+          'notes': validatedNotes,
         })
         .select()
         .single();
@@ -53,12 +59,17 @@ class WorkshopRepository {
     String? notes,
   }) async {
     final validatedCustomerId = WorkshopInputValidator.uuid(customerId, 'customerId');
+    final validatedName =
+        WorkshopInputValidator.requiredText(name, 'name', maxLength: 160);
+    final validatedPhone = WorkshopInputValidator.optionalText(phone, maxLength: 40);
+    final validatedEmail = WorkshopInputValidator.optionalEmail(email);
+    final validatedNotes = WorkshopInputValidator.optionalText(notes);
     final ownerId = _ownerId;
     final row = await _client.from('customers').update({
-      'name': WorkshopInputValidator.requiredText(name, 'name', maxLength: 160),
-      'phone': WorkshopInputValidator.optionalText(phone, maxLength: 40),
-      'email': WorkshopInputValidator.optionalEmail(email),
-      'notes': WorkshopInputValidator.optionalText(notes),
+      'name': validatedName,
+      'phone': validatedPhone,
+      'email': validatedEmail,
+      'notes': validatedNotes,
     }).eq('id', validatedCustomerId).eq('owner_id', ownerId).select().single();
     return WorkshopCustomer.fromJson(row);
   }
