@@ -36,6 +36,8 @@ create table if not exists public.purchase_orders (
 );
 create index if not exists purchase_orders_owner_created_idx
   on public.purchase_orders (owner_id, created_at desc);
+create index if not exists purchase_orders_supplier_owner_idx
+  on public.purchase_orders (supplier_id, owner_id);
 
 create table if not exists public.purchase_order_lines (
   id uuid primary key default gen_random_uuid(),
@@ -56,6 +58,10 @@ create table if not exists public.purchase_order_lines (
 );
 create index if not exists purchase_order_lines_order_idx
   on public.purchase_order_lines (purchase_order_id, created_at);
+create index if not exists purchase_order_lines_order_owner_idx
+  on public.purchase_order_lines (purchase_order_id, owner_id);
+create index if not exists purchase_order_lines_part_owner_idx
+  on public.purchase_order_lines (part_id, owner_id);
 
 create table if not exists public.workshop_invoices (
   id uuid primary key default gen_random_uuid(),
@@ -79,6 +85,11 @@ create table if not exists public.workshop_invoices (
 );
 create index if not exists workshop_invoices_owner_issued_idx
   on public.workshop_invoices (owner_id, issued_at desc);
+create index if not exists workshop_invoices_customer_owner_idx
+  on public.workshop_invoices (customer_id, owner_id);
+create index if not exists workshop_invoices_work_order_owner_idx
+  on public.workshop_invoices (work_order_id, owner_id)
+  where work_order_id is not null;
 
 create table if not exists public.invoice_payments (
   id uuid primary key default gen_random_uuid(),
@@ -93,7 +104,7 @@ create table if not exists public.invoice_payments (
     references public.workshop_invoices(id, owner_id) on delete restrict
 );
 create index if not exists invoice_payments_invoice_paid_idx
-  on public.invoice_payments (invoice_id, paid_at desc);
+  on public.invoice_payments (invoice_id, owner_id, paid_at desc);
 create index if not exists invoice_payments_owner_paid_idx
   on public.invoice_payments (owner_id, paid_at desc);
 
@@ -112,6 +123,9 @@ create table if not exists public.workshop_expenses (
 );
 create index if not exists workshop_expenses_owner_spent_idx
   on public.workshop_expenses (owner_id, spent_at desc);
+create index if not exists workshop_expenses_supplier_owner_idx
+  on public.workshop_expenses (supplier_id, owner_id)
+  where supplier_id is not null;
 
 alter table public.workshop_suppliers enable row level security;
 alter table public.purchase_orders enable row level security;
