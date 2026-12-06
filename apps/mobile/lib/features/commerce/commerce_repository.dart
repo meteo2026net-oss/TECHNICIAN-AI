@@ -110,6 +110,14 @@ class CommerceRepository {
     });
   }
 
+  Future<void> voidInvoice(String invoiceId) async {
+    _requireAuthenticated();
+    CommerceInputValidator.requiredText(invoiceId, 'invoiceId');
+    await _client.rpc('void_workshop_invoice', params: {
+      'p_invoice_id': invoiceId,
+    });
+  }
+
   Future<void> cancelPurchaseOrder(String purchaseOrderId) async {
     _requireAuthenticated();
     CommerceInputValidator.requiredText(purchaseOrderId, 'purchaseOrderId');
