@@ -140,17 +140,25 @@ class WorkshopRepository {
   Future<WorkOrder> createWorkOrder({
     required String customerId,
     required String title,
+    String? deviceId,
     String? description,
   }) async {
+    final validatedCustomerId =
+        WorkshopInputValidator.uuid(customerId, 'customerId');
+    final validatedDeviceId = deviceId == null
+        ? null
+        : WorkshopInputValidator.uuid(deviceId, 'deviceId');
+    final validatedTitle = WorkshopInputValidator.requiredText(title, 'title');
+    final validatedDescription = WorkshopInputValidator.optionalText(description);
     final ownerId = _ownerId;
-    final validatedCustomerId = WorkshopInputValidator.uuid(customerId, 'customerId');
     final row = await _client
         .from('work_orders')
         .insert({
           'owner_id': ownerId,
           'customer_id': validatedCustomerId,
-          'title': WorkshopInputValidator.requiredText(title, 'title'),
-          'description': WorkshopInputValidator.optionalText(description),
+          'device_id': validatedDeviceId,
+          'title': validatedTitle,
+          'description': validatedDescription,
         })
         .select()
         .single();
