@@ -432,3 +432,14 @@
 - رُبط التحقق الشامل بمسار إنشاء طلب الشراء في Flutter، مع اختبارات للحالات الصحيحة وحدود الإجمالي والتكرار.
 - commits: [حماية الملخص المالي](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/d3d8e11759c0705458e510c4156de940269637d9)، [اختبارات الملخص](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/25560bfd157ef50cffee36f32245595a34b57898)، [تحقق بنود الشراء](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/777b5e468ee3d8e485b8aaa0bccbb5968e2d876a)، [ربط التحقق بالمستودع](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/94893a7d5e19db14e8d73d0e32351b3989105db1)، [اختبارات طلب الشراء](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/c87564db225549826b39bc57d5f8dc0c3a237659).
 - تشغيلات CI لهذه الدفعة بدأت على commits متتالية؛ لا تُعد ناجحة حتى يكتمل Analyze وTest والبناء لكل commit ذي صلة. لم تُنشر تغييرات Backend على Supabase ولم تُجر اختبارات تكامل حية.
+
+
+## تحسين أمان معاملات الشراء والاستلام — 2026-12-06
+- تم تقوية مسودة RPC الخاصة بإنشاء طلب الشراء على الخادم: رفض تكرار الصنف نفسه حتى عند استدعاء RPC مباشرة، وحساب إجمالي الطلب باستخدام وسيط `numeric` قبل قبول القيمة ضمن مجال `bigint`.
+- تم جعل فحص الكمية المستلمة يعتمد على الكمية المتبقية لتجنب تجاوز جمع الأعداد الصحيحة، وإضافة فحص يمنع تجاوز الحد الأعلى لكمية المخزون من نوع `integer` قبل تحديث الرصيد.
+- تم تحديث فاحص SQL الثابت ليتحقق من هذه الحواجز الجديدة بدلاً من الاعتماد على تعبير الجمع القديم.
+- commits: [SQL draft](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/fd61f19c9f57f5d7e1002a15a73fc058cec7cdb8) و[guardrails](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/7a0ecf873742b4aab093d519739de9338d1c2c64).
+- تشغيل CI [#47602839425](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47602839425): اجتاز فحص SQL الثابت، وكانت خطوات Flutter لم تكتمل عند آخر تحقق.
+- تشغيل CI [#47602758830](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47602758830): نجح Analyze وTest على commit إصلاح استيراد نموذج بند الشراء، وكان بناء Debug APK جارياً عند آخر تحقق.
+- تشغيل [#47602819656](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47602819656) فشل لأن فاحص SQL القديم كان لا يزال يتوقع تعبير جمع الكمية السابق؛ عُدّل الفاحص في commit `7a0ecf8` وأعاد التشغيل الجديد اجتياز فحص SQL.
+- تظل جميع ملفات SQL مسودات تصميم ولم تُطبّق على أي مشروع Supabase. لا توجد نتيجة PostgreSQL فعلية أو اختبار RLS منشور حتى الآن.
