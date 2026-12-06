@@ -189,3 +189,12 @@
 - نجحت اختبارات Flutter.
 - كان بناء Debug APK جارياً وقت التحقق؛ لم تكن خطوات Release APK وAAB قد بدأت بعد.
 - النتيجة الكلية لا تزال قيد التنفيذ، لذلك لا يوجد إعلان نهائي لنجاح البناء حتى اكتماله.
+
+
+## نموذج حالة اشتراكات التخصصات في Flutter — 2026-12-06
+- أضيف `SpecialtyEntitlement` لقراءة حالة اشتراك تخصص من استجابة خادم موثوق، بما يشمل المؤسسة والمستخدم والتخصص والحالة وتواريخ البداية والنهاية وفترة السماح.
+- أضيفت دالة `isDisplayActiveAt` لتقديم مؤشر عرض فقط في الواجهة، وتتعامل مع الحالات `active`, `trialing`, `grace_period` ورفض الاشتراكات المستقبلية والمنتهية والملغاة.
+- أضيفت اختبارات للحالات الزمنية وقراءة التواريخ ورفض التاريخ غير الصحيح.
+- الملفات: `apps/mobile/lib/features/specialties/specialty_entitlement.dart` و`apps/mobile/test/specialty_entitlement_test.dart`.
+- commits: [model](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/0efec9e72e5c4866071a64703edc8c6fa04b3dda) و[tests](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/7631517bd8af4a5597b2be241e51335239719cc7).
+- هذا نموذج قراءة فقط ولا ينشئ اشتراكاً ولا يمنح صلاحية مدفوعة؛ يجب أن يظل الخادم وRLS مصدر القرار الأمني. لم يظهر بعد تشغيل CI مرتبط بهذه التغييرات عند آخر فحص.
