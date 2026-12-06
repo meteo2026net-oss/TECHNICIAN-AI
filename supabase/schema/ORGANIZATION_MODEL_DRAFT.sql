@@ -903,3 +903,167 @@ revoke all on function public.has_active_specialty_entitlement(uuid, text)
   from public, anon;
 grant execute on function public.has_active_specialty_entitlement(uuid, text)
   to authenticated;
+
+-- Audited branch-scope assignment for existing organization members.
+-- This is still a design draft: deploy only as part of reviewed migrations.
+create table if not exists public.branch_member_events (
+  id uuid primary key default gen_random_uuid(),
+  organization_id uuid not null references public.organizations(id) on delete cascade,
+  branch_id uuid not null,
+  member_user_id uuid not null references auth.users(id) on delete restrict,
+  actor_user_id uuid not null references auth.users(id) on delete restrict,
+  action text not null check (action in ('granted', 'revoked')),
+  created_at timestamptz not null default now(),
+  foreign key (branch_id, organization_id)
+    references public.branches(id, organization_id) on delete cascade
+);
+create index if not exists branch_member_events_org_created_idx
+  on public.branch_member_events (organization_id, created_at desc);
+alter table public.branch_member_events enable row level security;
+grant select on public.branch_member_events to authenticated;
+
+-- Managers can inspect branch assignments only within organizations they manage.
+create policy branch_members_read_managers
+  on public.branch_members for select to authenticated
+  using (private.is_active_org_manager(organization_id));
+
+create policy branch_member_events_read_managers
+  on public.branch_member_events for select to authenticated
+  using (private.is_active_org_manager(organization_id));
+
+create or replace function private.set_organization_member_branches(
+  p_organization_id uuid,
+  p_member_user_id uuid,
+  p_branch_ids uuid[]
+)
+returns integer
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_actor uuid := auth.uid();
+  v_actor_role text;
+  v_member_role text;
+  v_member_status text;
+  v_branch_id uuid;
+  v_changed integer := 0;
+begin
+  if v_actor is null then
+    raise exception 'Authentication required' using errcode = '42501';
+  end if;
+  if p_organization_id is null or p_member_user_id is null
+     or p_branch_ids is null then
+    raise exception 'Organization, member and branch list are required'
+      using errcode = '22023';
+  end if;
+  if cardinality(p_branch_ids) <> (
+    select count(distinct x) from unnest(p_branch_ids) as x
+  ) then
+    raise exception 'Duplicate branch assignment supplied' using errcode = '22023';
+  end if;
+
+  select m.role into v_actor_role
+    from public.organization_members m
+   where m.organization_id = p_organization_id
+     and m.user_id = v_actor
+     and m.membership_status = 'active'
+   for update;
+  if not found or v_actor_role not in ('owner', 'admin') then
+    raise exception 'Only an owner or admin may assign branches'
+      using errcode = '42501';
+  end if;
+  if p_member_user_id = v_actor then
+    raise exception 'You cannot change your own branch scope'
+      using errcode = '42501';
+  end if;
+
+  select m.role, m.membership_status
+    into v_member_role, v_member_status
+    from public.organization_members m
+   where m.organization_id = p_organization_id
+     and m.user_id = p_member_user_id
+   for update;
+  if not found or v_member_status <> 'active' then
+    raise exception 'Active organization member not found'
+      using errcode = 'P0002';
+  end if;
+  if v_member_role = 'owner' then
+    raise exception 'Owner branch scope is protected' using errcode = '42501';
+  end if;
+  if v_actor_role = 'admin' and v_member_role = 'admin' then
+    raise exception 'Admins cannot change another admin branch scope'
+      using errcode = '42501';
+  end if;
+
+  if exists (
+    select 1
+      from unnest(p_branch_ids) as requested(branch_id)
+     where not exists (
+       select 1 from public.branches b
+        where b.id = requested.branch_id
+          and b.organization_id = p_organization_id
+     )
+  ) then
+    raise exception 'A requested branch does not belong to this organization'
+      using errcode = '23514';
+  end if;
+
+  for v_branch_id in
+    delete from public.branch_members bm
+     where bm.organization_id = p_organization_id
+       and bm.user_id = p_member_user_id
+       and not (bm.branch_id = any(p_branch_ids))
+    returning bm.branch_id
+  loop
+    insert into public.branch_member_events (
+      organization_id, branch_id, member_user_id, actor_user_id, action
+    ) values (
+      p_organization_id, v_branch_id, p_member_user_id, v_actor, 'revoked'
+    );
+    v_changed := v_changed + 1;
+  end loop;
+
+  for v_branch_id in
+    select requested.branch_id
+      from unnest(p_branch_ids) as requested(branch_id)
+  loop
+    insert into public.branch_members (organization_id, branch_id, user_id)
+    values (p_organization_id, v_branch_id, p_member_user_id)
+    on conflict (branch_id, user_id) do nothing;
+    if found then
+      insert into public.branch_member_events (
+        organization_id, branch_id, member_user_id, actor_user_id, action
+      ) values (
+        p_organization_id, v_branch_id, p_member_user_id, v_actor, 'granted'
+      );
+      v_changed := v_changed + 1;
+    end if;
+  end loop;
+
+  return v_changed;
+end;
+$$;
+revoke all on function private.set_organization_member_branches(uuid, uuid, uuid[])
+  from public, anon;
+grant execute on function private.set_organization_member_branches(uuid, uuid, uuid[])
+  to authenticated;
+
+create or replace function public.set_organization_member_branches(
+  p_organization_id uuid,
+  p_member_user_id uuid,
+  p_branch_ids uuid[]
+)
+returns integer
+language sql
+security invoker
+set search_path = ''
+as $$
+  select private.set_organization_member_branches(
+    p_organization_id, p_member_user_id, p_branch_ids
+  );
+$$;
+revoke all on function public.set_organization_member_branches(uuid, uuid, uuid[])
+  from public, anon;
+grant execute on function public.set_organization_member_branches(uuid, uuid, uuid[])
+  to authenticated;
