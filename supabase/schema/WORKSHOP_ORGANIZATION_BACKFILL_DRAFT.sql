@@ -98,9 +98,21 @@ begin
       'alter table public.%I add column if not exists organization_id uuid, add column if not exists branch_id uuid',
       v_table
     );
+    -- Fully unscoped legacy rows go to the owner's dedicated personal workspace.
     execute format(
-      'update public.%I t set organization_id = coalesce(t.organization_id, m.organization_id), branch_id = coalesce(t.branch_id, m.branch_id) from (%s) m where t.owner_id = m.owner_id and (t.organization_id is null or t.branch_id is null)',
+      'update public.%I t set organization_id = m.organization_id, branch_id = m.branch_id from (%s) m where t.owner_id = m.owner_id and t.organization_id is null and t.branch_id is null',
       v_table, v_owner_map
+    );
+    -- Partially scoped rows retain their existing organization and receive
+    -- only that same organization's default branch.
+    execute format(
+      'update public.%I t set branch_id = b.id from public.branches b where t.organization_id = b.organization_id and b.is_default and t.organization_id is not null and t.branch_id is null',
+      v_table
+    );
+    -- If only branch_id exists, derive organization_id from that exact branch.
+    execute format(
+      'update public.%I t set organization_id = b.organization_id from public.branches b where t.branch_id = b.id and t.branch_id is not null and t.organization_id is null',
+      v_table
     );
     execute format(
       'create index if not exists %I on public.%I (organization_id, branch_id)',
