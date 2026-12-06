@@ -177,6 +177,35 @@ class PurchaseOrder {
   final String? reference;
   final String? notes;
 
+  /// Purchase cost attributable to quantities already received.
+  /// This is a purchase-order valuation, not a replacement for a stock cost ledger.
+  int get receivedValueMinor => _sumLineValues(
+        lines.map((line) {
+          line.validate();
+          return line.receivedQuantity * line.unitCostMinor;
+        }),
+      );
+
+  /// Purchase cost still expected from quantities not yet received.
+  int get remainingValueMinor => _sumLineValues(
+        lines.map((line) {
+          line.validate();
+          return line.remainingQuantity * line.unitCostMinor;
+        }),
+      );
+
+  static int _sumLineValues(Iterable<int> values) {
+    const maxSafeMinor = 0x7FFFFFFFFFFFFFFF;
+    var total = 0;
+    for (final value in values) {
+      if (value < 0 || total > maxSafeMinor - value) {
+        throw ArgumentError('قيمة بنود طلب الشراء تتجاوز الحد العددي المسموح.');
+      }
+      total += value;
+    }
+    return total;
+  }
+
   int get totalMinor {
     const maxSafeMinor = 0x7FFFFFFFFFFFFFFF;
     var total = 0;
