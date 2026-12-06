@@ -62,7 +62,7 @@ update public.customers
 
 \ir ../supabase/schema/WORKSHOP_ORGANIZATION_BACKFILL_DRAFT.sql
 
-do language plpgsql $
+do language plpgsql $$
 declare
   v_personal_a uuid;
   v_personal_b uuid;
@@ -126,7 +126,7 @@ select public.set_organization_member_branches(
 );
 reset role;
 
-do language plpgsql $
+do language plpgsql $$
 begin
   if not exists (
     select 1 from public.branch_members
@@ -153,7 +153,7 @@ $$;
 set role authenticated;
 select set_config('request.jwt.claim.sub',
   '20000000-0000-4000-8000-000000000002', false);
-do language plpgsql $
+do language plpgsql $$
 begin
   if not private.can_access_org_branch(
     '30000000-0000-4000-8000-000000000003',
@@ -181,7 +181,7 @@ reset role;
 set role authenticated;
 select set_config('request.jwt.claim.sub',
   '20000000-0000-4000-8000-000000000002', false);
-do language plpgsql $
+do language plpgsql $$
 begin
   begin
     perform public.set_organization_member_branches(
