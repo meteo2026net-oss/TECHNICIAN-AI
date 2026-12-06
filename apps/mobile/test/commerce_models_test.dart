@@ -4,6 +4,40 @@ import 'package:technician_ai/features/commerce/commerce_models.dart';
 
 void main() {
   group('CommerceInputValidator - core', () {
+    test('rejects monetary values outside the supported signed 64-bit range', () {
+      expect(
+        () => CommerceInputValidator.positiveAmountMinor(0x7FFFFFFFFFFFFFFF + 1, 'amount'),
+        throwsArgumentError,
+      );
+      expect(
+        () => CommerceInputValidator.nonNegativeAmountMinor(0x7FFFFFFFFFFFFFFF + 1, 'tax'),
+        throwsArgumentError,
+      );
+    });
+
+    test('rejects invoice subtotal and tax addition overflow', () {
+      expect(
+        () => CommerceInputValidator.validateInvoiceTotals(
+          subtotalMinor: 0x7FFFFFFFFFFFFFFF,
+          taxMinor: 1,
+          totalMinor: 0,
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    test('rejects purchase line multiplication overflow', () {
+      expect(
+        () => CommerceInputValidator.validatePurchaseOrderLine(
+          partId: 'part-1',
+          description: 'Screen',
+          quantity: 2,
+          unitCostMinor: 0x4000000000000000,
+        ),
+        throwsArgumentError,
+      );
+    });
+
     test('trims required text and rejects blank text', () {
       expect(CommerceInputValidator.requiredText('  Supplier  ', 'name'),
           'Supplier');
