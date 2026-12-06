@@ -139,9 +139,9 @@ begin
 end;
 $$;
 
-revoke all on function public.create_organization_with_owner(text)
+revoke all on function private.create_organization_with_owner(text)
   from public, anon;
-grant execute on function public.create_organization_with_owner(text)
+grant execute on function private.create_organization_with_owner(text)
   to authenticated;
 
 
