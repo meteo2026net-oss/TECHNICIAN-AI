@@ -3,7 +3,7 @@ class AuthInputValidator {
 
   static String email(String value) {
     final normalized = value.trim();
-    final valid = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
+    final valid = RegExp(r'^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$')
         .hasMatch(normalized);
     if (!valid || normalized.length > 254) {
       throw ArgumentError.value(
@@ -21,6 +21,13 @@ class AuthInputValidator {
         value,
         'password',
         'كلمة المرور مطلوبة.',
+      );
+    }
+    if (value.length > 1024) {
+      throw ArgumentError.value(
+        value,
+        'password',
+        'كلمة المرور طويلة جداً.',
       );
     }
     return value;
