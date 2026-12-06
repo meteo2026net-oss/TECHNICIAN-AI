@@ -93,6 +93,7 @@ class WorkOrder {
     required this.customerId,
     required this.title,
     required this.status,
+    this.deviceId,
     this.description,
   });
 
@@ -101,6 +102,7 @@ class WorkOrder {
   final String customerId;
   final String title;
   final String status;
+  final String? deviceId;
   final String? description;
 
   factory WorkOrder.fromJson(Map<String, dynamic> json) => WorkOrder(
@@ -109,11 +111,13 @@ class WorkOrder {
         customerId: json['customer_id'] as String,
         title: json['title'] as String,
         status: json['status'] as String,
+        deviceId: json['device_id'] as String?,
         description: json['description'] as String?,
       );
 
   Map<String, dynamic> toInsertJson() => {
         'customer_id': customerId,
+        'device_id': deviceId,
         'title': title,
         'description': description,
       };
