@@ -24,6 +24,7 @@ class _CommerceManagementPageState extends State<CommerceManagementPage> {
   late Future<List<WorkshopInvoice>> _invoices;
   late Future<List<WorkshopExpense>> _expenses;
   late Future<List<InventoryPart>> _inventory;
+  late Future<WorkshopFinancialSummary> _financialSummary;
 
   @override
   void initState() {
@@ -38,6 +39,13 @@ class _CommerceManagementPageState extends State<CommerceManagementPage> {
     _invoices = _repository.listInvoices();
     _expenses = _repository.listExpenses();
     _inventory = _repository.listInventoryParts();
+    final now = DateTime.now();
+    final monthStart = DateTime(now.year, now.month);
+    final nextMonth = DateTime(now.year, now.month + 1);
+    _financialSummary = _repository.getFinancialSummary(
+      fromInclusive: monthStart,
+      toExclusive: nextMonth,
+    );
   }
 
   void _refresh() => setState(_reload);
@@ -53,6 +61,83 @@ class _CommerceManagementPageState extends State<CommerceManagementPage> {
       };
 
   String _money(int minor) => (minor / 100).toStringAsFixed(2);
+  Widget _financialSummaryCard() => FutureBuilder<WorkshopFinancialSummary>(
+        future: _financialSummary,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Card(
+              child: Padding(
+                padding: EdgeInsets.all(16),
+                child: LinearProgressIndicator(),
+              ),
+            );
+          }
+          if (snapshot.hasError) {
+            return Card(
+              child: ListTile(
+                leading: const Icon(Icons.analytics_outlined),
+                title: const Text('ملخص الحسابات غير متاح'),
+                subtitle: const Text(
+                  'يتطلب نشر إجراء التقرير الخادمي في Supabase.',
+                ),
+              ),
+            );
+          }
+          final summary = snapshot.data!;
+          return Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'الملخص المالي — الشهر الحالي',
+                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 12),
+                  _financialValue('إجمالي الفواتير الصادرة', summary.invoicedMinor),
+                  _financialValue('المبالغ المحصلة خلال الشهر', summary.receivedMinor),
+                  _financialValue('رصيد الفواتير المستحق', summary.outstandingMinor),
+                  _financialValue('المصروفات خلال الشهر', summary.expensesMinor),
+                  const Divider(),
+                  _financialValue('صافي التدفق النقدي', summary.netCashMinor,
+                      emphasize: true),
+                  const SizedBox(height: 6),
+                  Text(
+                    'الفترة: ${summary.from.toLocal().toString().split(' ').first} إلى ${summary.to.toLocal().subtract(const Duration(days: 1)).toString().split(' ').first}',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      );
+
+  Widget _financialValue(String label, int amount, {bool emphasize = false}) =>
+      Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                label,
+                style: emphasize
+                    ? const TextStyle(fontWeight: FontWeight.bold)
+                    : null,
+              ),
+            ),
+            Text(
+              _money(amount),
+              style: emphasize
+                  ? const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)
+                  : null,
+            ),
+          ],
+        ),
+      );
+
+
 
   Future<void> _recordStockMovement(
     InventoryPart part, {
@@ -866,6 +951,10 @@ class _CommerceManagementPageState extends State<CommerceManagementPage> {
       onRefresh: () async => _refresh(),
       child: ListView(
         children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+            child: _financialSummaryCard(),
+          ),
           _section<InventoryPart>(
             title: 'المخزون وحركات الأصناف',
             icon: Icons.inventory_2_outlined,
