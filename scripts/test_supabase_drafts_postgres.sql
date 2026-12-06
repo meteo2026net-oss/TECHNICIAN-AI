@@ -102,11 +102,12 @@ update public.customers
 -- they must inherit that exact organization and branch, not the owner's
 -- generated personal workspace.
 insert into public.work_orders (
-  id, owner_id, customer_id, title
+  id, owner_id, customer_id, device_id, title
 ) values (
   'c3000000-0000-4000-8000-000000000001',
   '10000000-0000-4000-8000-000000000001',
   'c1000000-0000-4000-8000-000000000002',
+  'c4000000-0000-4000-8000-000000000001',
   'Scoped customer repair'
 );
 insert into public.customer_devices (
