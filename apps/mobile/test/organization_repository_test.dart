@@ -35,7 +35,7 @@ void main() {
   });
 
   test('rejects unknown specialty before entitlement lookup', () async {
-    expect(
+    await expectLater(
       repository.hasSpecialtyEntitlement(
         organizationId: '00000000-0000-4000-8000-000000000001',
         specialtyId: 'unknown-specialty',
