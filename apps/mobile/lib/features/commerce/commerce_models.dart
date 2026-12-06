@@ -154,8 +154,6 @@ class WorkshopInvoice {
   final String? workOrderId;
   final DateTime? dueAt;
 
-  int get balanceDueMinor => totalMinor;
-
   factory WorkshopInvoice.fromJson(Map<String, dynamic> json) =>
       WorkshopInvoice(
         id: json['id'] as String,
