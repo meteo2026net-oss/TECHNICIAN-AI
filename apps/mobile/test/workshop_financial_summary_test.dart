@@ -100,11 +100,6 @@ void main() {
       issuedAt: DateTime.utc(2026, 11, 30, 23, 59),
     );
     final decemberInvoice = invoice('december', 5000);
-    final payments = [
-      payment('before', 'december', 1000)
-        ..toString(),
-      payment('during', 'december', 1500),
-    ];
     final datedPayments = [
       InvoicePayment(
         id: 'before',
@@ -151,7 +146,6 @@ void main() {
     expect(summary.outstandingMinor, 2500);
     expect(summary.expenseTotalMinor, 300);
     expect(summary.netCashFlowMinor, 1200);
-    expect(payments, hasLength(2));
   });
 
   test('rejects an empty or reversed reporting period', () {
