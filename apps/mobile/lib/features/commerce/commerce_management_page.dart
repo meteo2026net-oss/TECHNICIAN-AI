@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'commerce_models.dart';
 import 'commerce_repository.dart';
+import '../workshop/workshop_repository.dart';
 
 /// Supplier, invoice collection, and expense workspace.
 ///
@@ -288,6 +289,99 @@ class _CommerceManagementPageState extends State<CommerceManagementPage> {
       }
     } catch (error) {
       _showError(error);
+    }
+  }
+
+  Future<void> _addInvoice() async {
+    final subtotal = TextEditingController();
+    final tax = TextEditingController(text: '0.00');
+    try {
+      final customers = await WorkshopRepository(
+        Supabase.instance.client,
+      ).listCustomers();
+      if (!mounted) return;
+      if (customers.isEmpty) {
+        _showError(StateError('أضف عميلاً أولاً قبل إصدار فاتورة.'));
+        return;
+      }
+      String? customerId = customers.first.id;
+      final values = await showDialog<Map<String, String>>(
+        context: context,
+        builder: (dialogContext) => StatefulBuilder(
+          builder: (context, setDialogState) => AlertDialog(
+            title: const Text('إصدار فاتورة عميل'),
+            content: SizedBox(
+              width: 440,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  DropdownButtonFormField<String>(
+                    initialValue: customerId,
+                    isExpanded: true,
+                    decoration: const InputDecoration(labelText: 'العميل *'),
+                    items: customers.map((customer) => DropdownMenuItem(
+                      value: customer.id,
+                      child: Text(customer.name),
+                    )).toList(growable: false),
+                    onChanged: (value) => setDialogState(() => customerId = value),
+                  ),
+                  TextField(
+                    controller: subtotal,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    decoration: const InputDecoration(labelText: 'المجموع قبل الضريبة *'),
+                  ),
+                  TextField(
+                    controller: tax,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    decoration: const InputDecoration(labelText: 'الضريبة'),
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'ستصدر الفاتورة بحالة مستحقة للدفع. تُسجل الدفعات لاحقاً وتُحتسب أرصدتها على الخادم.',
+                    style: TextStyle(fontSize: 12),
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: const Text('إلغاء'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(dialogContext, {
+                  'customerId': customerId ?? '',
+                  'subtotal': subtotal.text,
+                  'tax': tax.text,
+                }),
+                child: const Text('إصدار الفاتورة'),
+              ),
+            ],
+          ),
+        ),
+      );
+      if (values == null) return;
+      final subtotalMinor = _parseMinor(values['subtotal']!);
+      final taxMinor = _parseMinor(values['tax']!);
+      if (subtotalMinor <= 0) {
+        throw const FormatException('يجب أن يكون مجموع الفاتورة أكبر من صفر.');
+      }
+      await _repository.createInvoice(
+        customerId: values['customerId']!,
+        subtotalMinor: subtotalMinor,
+        taxMinor: taxMinor,
+      );
+      if (mounted) {
+        _refresh();
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('تم إصدار الفاتورة بنجاح.')),
+        );
+      }
+    } catch (error) {
+      _showError(error);
+    } finally {
+      subtotal.dispose();
+      tax.dispose();
     }
   }
 
@@ -604,6 +698,11 @@ class _CommerceManagementPageState extends State<CommerceManagementPage> {
           _section<WorkshopInvoice>(
             title: 'فواتير العملاء', icon: Icons.receipt_long_outlined,
             future: _invoices, emptyText: 'لا توجد فواتير مسجلة.',
+            action: IconButton(
+              tooltip: 'إصدار فاتورة',
+              onPressed: _addInvoice,
+              icon: const Icon(Icons.add),
+            ),
             builder: (invoice) => ListTile(
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.receipt_outlined),
