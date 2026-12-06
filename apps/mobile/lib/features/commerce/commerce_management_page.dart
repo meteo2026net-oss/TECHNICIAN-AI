@@ -796,17 +796,74 @@ class _CommerceManagementPageState extends State<CommerceManagementPage> {
               onPressed: _addInvoice,
               icon: const Icon(Icons.add),
             ),
-            builder: (invoice) => ListTile(
-              contentPadding: EdgeInsets.zero,
+            builder: (invoice) => ExpansionTile(
+              tilePadding: EdgeInsets.zero,
               leading: const Icon(Icons.receipt_outlined),
               title: Text('فاتورة ${invoice.id.substring(0, invoice.id.length > 8 ? 8 : invoice.id.length)}'),
               subtitle: Text('الإجمالي: ${_money(invoice.totalMinor)} • الحالة: ${invoice.status}'),
               trailing: invoice.status == 'draft' || invoice.status == 'void'
                   ? null
-                  : IconButton(tooltip: 'تسجيل دفعة',
+                  : IconButton(
+                      tooltip: 'تسجيل دفعة',
                       onPressed: () => _recordPayment(invoice),
-                      icon: const Icon(Icons.payments_outlined)),
-              dense: true,
+                      icon: const Icon(Icons.payments_outlined),
+                    ),
+              children: [
+                FutureBuilder<List<InvoicePayment>>(
+                  future: _repository.listInvoicePayments(invoice.id),
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState == ConnectionState.waiting) {
+                      return const Padding(
+                        padding: EdgeInsets.all(12),
+                        child: LinearProgressIndicator(),
+                      );
+                    }
+                    if (snapshot.hasError) {
+                      return ListTile(
+                        dense: true,
+                        leading: const Icon(Icons.error_outline),
+                        title: const Text('تعذر تحميل سجل الدفعات'),
+                        subtitle: Text('${snapshot.error}'),
+                      );
+                    }
+                    final payments = snapshot.data ?? const <InvoicePayment>[];
+                    final paidMinor = payments.fold<int>(
+                      0,
+                      (total, payment) => total + payment.amountMinor,
+                    );
+                    final remainingMinor =
+                        (invoice.totalMinor - paidMinor).clamp(0, invoice.totalMinor);
+                    return Column(
+                      children: [
+                        ListTile(
+                          dense: true,
+                          title: const Text('المدفوع'),
+                          trailing: Text(_money(paidMinor)),
+                        ),
+                        ListTile(
+                          dense: true,
+                          title: const Text('المتبقي'),
+                          trailing: Text(_money(remainingMinor)),
+                        ),
+                        if (payments.isEmpty)
+                          const ListTile(
+                            dense: true,
+                            title: Text('لا توجد دفعات مسجلة بعد.'),
+                          ),
+                        ...payments.map((payment) => ListTile(
+                          dense: true,
+                          leading: const Icon(Icons.payments_outlined, size: 18),
+                          title: Text('${_money(payment.amountMinor)} • ${payment.method}'),
+                          subtitle: Text(
+                            '${payment.paidAt.toLocal()}'
+                            '${payment.reference?.trim().isNotEmpty == true ? ' • ${payment.reference}' : ''}',
+                          ),
+                        )),
+                      ],
+                    );
+                  },
+                ),
+              ],
             ),
           ),
           _section<WorkshopExpense>(
