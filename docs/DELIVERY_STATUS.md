@@ -550,3 +550,9 @@
 - أضيفت ثلاثة اختبارات تثبت رفض الاسم الفارغ والبريد غير الصحيح ومعرّف التحديث المشوه قبل الحاجة إلى جلسة.
 - commits: [repository](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/e8e7cf791e7d12b7cc9bde3d5e8414dd8a560a1e) و[tests](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/d6b8b0c896ea7594333bce9024d6a9e0dab7ef7f).
 - التغييرات مرفوعة إلى main؛ لا تُعد الاختبارات ناجحة حتى تكتمل GitHub Actions.
+
+
+## إصلاح مطابقة الاختبارات غير المتزامنة — 2026-12-06
+- أظهر CI أن دوال المستودع غير متزامنة، ولذلك يجب أن تستخدم اختبارات أخطاء التحقق matcher ينتظر Future بدلاً من matcher متزامن. تم تعديل اختبارات ملاحظات المخزون وصرف القطع وبيانات العميل لاستخدام `throwsA(isA<ArgumentError>())`.
+- commit: [3bb86d6](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/3bb86d69d1724d339c4dda7c1b9fef15543b1890).
+- هذا إصلاح للاختبارات بعد قراءة سجل الفشل الحقيقي، وينتظر نتيجة CI الجديدة.
