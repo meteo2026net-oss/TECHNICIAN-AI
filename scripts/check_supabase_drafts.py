@@ -105,6 +105,24 @@ def main() -> None:
         if "create schema if not exists private" not in sql.lower():
             fail(f"{name}: private schema declaration missing")
 
+    workshop = drafts["workshop"]
+    inventory_receipt = re.search(
+        r"create\\s+or\\s+replace\\s+function\\s+private\\.record_inventory_movement[\\s\\S]*?\\$\\$;",
+        workshop,
+        re.I,
+    )
+    if not inventory_receipt:
+        fail("workshop: inventory movement RPC body missing")
+    for pattern, message in (
+        (r"security\\s+definer", "inventory movement must be a private SECURITY DEFINER routine"),
+        (r"set\\s+search_path\\s*=\\s*''", "inventory movement must pin an empty search_path"),
+        (r"for\\s+update", "inventory movement must lock the stock row"),
+        (r"p_movement_type\\s*=\\s*'in'[\\s\\S]*?2147483647\\s*-\\s*p_quantity", "stock-in must reject integer overflow"),
+        (r"p_movement_type\\s*=\\s*'out'[\\s\\S]*?v_current_quantity\\s*<\\s*p_quantity", "stock-out must prevent negative inventory"),
+    ):
+        if not re.search(pattern, inventory_receipt.group(0), re.I | re.S):
+            fail(message)
+
     organizations = drafts["organizations"]
     invitation_table = re.search(
         r"create\s+table\s+if\s+not\s+exists\s+public\.organization_invitations\s*\([\s\S]*?\);",
