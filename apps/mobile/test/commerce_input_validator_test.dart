@@ -3,6 +3,26 @@ import 'package:technician_ai/features/commerce/commerce_input_validator.dart';
 import 'package:technician_ai/features/commerce/commerce_models.dart';
 
 void main() {
+  group('CommerceInputValidator.parseAmountMinor', () {
+    test('parses whole and fractional amounts exactly', () {
+      expect(CommerceInputValidator.parseAmountMinor('12'), 1200);
+      expect(CommerceInputValidator.parseAmountMinor('12.3'), 1230);
+      expect(CommerceInputValidator.parseAmountMinor('12.34'), 1234);
+      expect(CommerceInputValidator.parseAmountMinor('0.00'), 0);
+    });
+
+    test('rejects malformed and excessive amounts', () {
+      for (final value in ['', '-1', '1.234', '1,25', 'abc']) {
+        expect(() => CommerceInputValidator.parseAmountMinor(value),
+            throwsFormatException);
+      }
+      const maxSafeMinor = 0x7FFFFFFFFFFFFFFF;
+      final tooLargeWhole = (maxSafeMinor ~/ 100 + 1).toString();
+      expect(() => CommerceInputValidator.parseAmountMinor(tooLargeWhole),
+          throwsFormatException);
+    });
+  });
+
   group('CommerceInputValidator.uuid', () {
     test('normalizes valid UUIDs and rejects malformed identifiers', () {
       expect(
