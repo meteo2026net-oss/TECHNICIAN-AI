@@ -42,7 +42,6 @@ class OrganizationRepository {
         .inFilter('organization_id', organizationIds);
 
     final assignedByOrganization = <String, Set<String>>{};
-    final allBranchIds = <String>{};
     for (final row in assignmentRows) {
       final organizationId = OrganizationInputValidator.uuid(
         row['organization_id'] as String? ?? '',
@@ -54,7 +53,6 @@ class OrganizationRepository {
       );
       assignedByOrganization.putIfAbsent(organizationId, () => <String>{})
         .add(branchId);
-      allBranchIds.add(branchId);
     }
     final branchRows = await _client
         .from('branches')
