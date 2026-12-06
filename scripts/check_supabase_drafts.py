@@ -253,6 +253,15 @@ def main() -> None:
     ):
         fail("commerce transactions: public invoker wrapper missing for part issue")
 
+    if len(re.findall(r"\bfor\s+update\b", issue_part.group(0), re.I)) < 2:
+        fail("part issue must lock both the work order and inventory item")
+    if not re.search(
+        r"foreign\s+key\s*\(\s*work_order_id\s*,\s*owner_id\s*\)[\s\S]*?references\s+public\.work_orders\s*\(\s*id\s*,\s*owner_id\s*\)",
+        transactions,
+        re.I | re.S,
+    ):
+        fail("commerce transactions: work-order movement link must enforce matching ownership")
+
     cancellation = re.search(
         r"create\s+or\s+replace\s+function\s+private\.cancel_purchase_order[\s\S]*?\$\$;",
         transactions,
