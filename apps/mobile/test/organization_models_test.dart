@@ -174,4 +174,79 @@ void main() {
     });
   });
 
+
+  group('malformed organization responses', () {
+    test('rejects blank and oversized organization identifiers', () {
+      expect(
+        () => OrganizationBranch.fromJson({
+          'id': ' ',
+          'organization_id': 'org-1',
+          'name': 'الفرع الرئيسي',
+        }),
+        throwsFormatException,
+      );
+      expect(
+        () => OrganizationBranch.fromJson({
+          'id': 'branch-1',
+          'organization_id': 'x' * 129,
+          'name': 'الفرع الرئيسي',
+        }),
+        throwsFormatException,
+      );
+    });
+
+    test('rejects a non-boolean default-branch flag', () {
+      expect(
+        () => OrganizationBranch.fromJson({
+          'id': 'branch-1',
+          'organization_id': 'org-1',
+          'name': 'الفرع الرئيسي',
+          'is_default': 'yes',
+        }),
+        throwsFormatException,
+      );
+    });
+
+    test('rejects malformed invitation dates and non-text email', () {
+      expect(
+        () => OrganizationInvitation.fromJson({
+          'id': 'invite-1',
+          'organization_id': 'org-1',
+          'invited_email': 42,
+          'role': 'technician',
+          'status': 'pending',
+          'expires_at': '2026-12-13T12:00:00Z',
+        }),
+        throwsFormatException,
+      );
+      expect(
+        () => OrganizationInvitation.fromJson({
+          'id': 'invite-1',
+          'organization_id': 'org-1',
+          'invited_email': 'tech@example.com',
+          'role': 'technician',
+          'status': 'pending',
+          'expires_at': 'not-a-date',
+        }),
+        throwsFormatException,
+      );
+    });
+
+    test('rejects malformed optional subscription dates', () {
+      expect(
+        () => SpecialtySubscription.fromJson({
+          'id': 'subscription-1',
+          'organization_id': 'org-1',
+          'subscriber_user_id': 'user-1',
+          'specialty_id': 'hvac',
+          'status': 'active',
+          'starts_at': 'not-a-date',
+          'ends_at': null,
+          'grace_ends_at': null,
+        }),
+        throwsFormatException,
+      );
+    });
+  });
+
 }
