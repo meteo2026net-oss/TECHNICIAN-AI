@@ -101,6 +101,27 @@ void main() {
     );
   });
 
+  test('validates invoice payment method and reference before authentication', () {
+    const invoiceId = 'cccccccc-dddd-4eee-8fff-aaaaaaaaaaaa';
+    expect(
+      repository.recordInvoicePayment(
+        invoiceId: invoiceId,
+        amountMinor: 1250,
+        method: List.filled(41, 'm').join(),
+      ),
+      throwsA(isA<ArgumentError>()),
+    );
+    expect(
+      repository.recordInvoicePayment(
+        invoiceId: invoiceId,
+        amountMinor: 1250,
+        method: 'cash',
+        reference: List.filled(121, 'r').join(),
+      ),
+      throwsA(isA<ArgumentError>()),
+    );
+  });
+
   test('blocks invoice payment when no authenticated session exists', () {
     expect(
       repository.recordInvoicePayment(
