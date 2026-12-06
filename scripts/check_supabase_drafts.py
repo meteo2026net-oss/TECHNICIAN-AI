@@ -826,35 +826,35 @@ def main() -> None:
         fail("commerce transactions: financial summary public invoker wrapper missing")
 
     branch_assignment = re.search(
-        r"create\\s+or\\s+replace\\s+function\\s+private\\.set_organization_member_branches[\\s\\S]*?\\$\\$;",
+        r"create\s+or\s+replace\s+function\s+private\.set_organization_member_branches[\s\S]*?\$\$;",
         organizations, re.I,
     )
     if not branch_assignment:
         fail("organizations: audited branch assignment RPC missing")
     for pattern, message in (
-        (r"security\\s+definer", "branch assignment must be a private SECURITY DEFINER routine"),
-        (r"set\\s+search_path\\s*=\\s*''", "branch assignment must pin an empty search_path"),
-        (r"auth\\.uid\\(\\)", "branch assignment must derive actor from auth.uid()"),
-        (r"v_actor_role\\s+not\\s+in\\s*\\('owner',\\s*'admin'\\)", "branch assignment must restrict actors to owner/admin"),
-        (r"p_member_user_id\\s*=\\s*v_actor", "branch assignment must prevent self-scope changes"),
-        (r"v_member_role\\s*=\\s*'owner'", "branch assignment must protect the owner"),
-        (r"v_actor_role\\s*=\\s*'admin'\\s+and\\s+v_member_role\\s*=\\s*'admin'", "admins must not change peer admin branch scope"),
-        (r"b\\.organization_id\\s*=\\s*p_organization_id", "branch assignment must reject branches from other organizations"),
-        (r"for\\s+update", "branch assignment must lock membership and current assignments"),
-        (r"delete\\s+from\\s+public\\.branch_members", "branch assignment must remove revoked branch grants"),
-        (r"insert\\s+into\\s+public\\.branch_member_events", "branch assignment must append audit events"),
+        (r"security\s+definer", "branch assignment must be a private SECURITY DEFINER routine"),
+        (r"set\s+search_path\s*=\s*''", "branch assignment must pin an empty search_path"),
+        (r"auth\.uid\(\)", "branch assignment must derive actor from auth.uid()"),
+        (r"v_actor_role\s+not\s+in\s*\('owner',\s*'admin'\)", "branch assignment must restrict actors to owner/admin"),
+        (r"p_member_user_id\s*=\s*v_actor", "branch assignment must prevent self-scope changes"),
+        (r"v_member_role\s*=\s*'owner'", "branch assignment must protect the owner"),
+        (r"v_actor_role\s*=\s*'admin'\s+and\s+v_member_role\s*=\s*'admin'", "admins must not change peer admin branch scope"),
+        (r"b\.organization_id\s*=\s*p_organization_id", "branch assignment must reject branches from other organizations"),
+        (r"for\s+update", "branch assignment must lock membership and current assignments"),
+        (r"delete\s+from\s+public\.branch_members", "branch assignment must remove revoked branch grants"),
+        (r"insert\s+into\s+public\.branch_member_events", "branch assignment must append audit events"),
         (r"'granted'", "branch assignment must audit grants"),
         (r"'revoked'", "branch assignment must audit revocations"),
     ):
         if not re.search(pattern, branch_assignment.group(0), re.I | re.S):
             fail(message)
     if not re.search(
-        r"revoke\\s+all\\s+on\\s+function\\s+private\\.set_organization_member_branches\\s*\\(\\s*uuid\\s*,\\s*uuid\\s*,\\s*uuid\\[\\]\\s*\\)\\s+from\\s+public\\s*,\\s*anon",
+        r"revoke\s+all\s+on\s+function\s+private\.set_organization_member_branches\s*\(\s*uuid\s*,\s*uuid\s*,\s*uuid\[\]\s*\)\s+from\s+public\s*,\s*anon",
         organizations, re.I,
     ):
         fail("organizations: PUBLIC/anon branch assignment execution must be revoked")
     if not re.search(
-        r"create\\s+or\\s+replace\\s+function\\s+public\\.set_organization_member_branches[\\s\\S]*?security\\s+invoker",
+        r"create\s+or\s+replace\s+function\s+public\.set_organization_member_branches[\s\S]*?security\s+invoker",
         organizations, re.I | re.S,
     ):
         fail("organizations: public invoker wrapper missing for branch assignment")
