@@ -28,6 +28,35 @@ void main() {
       expect(WorkOrderStatus.labelAr('awaiting_part'), 'بانتظار قطعة');
     });
 
+
+    test('rejects unknown states and no-op transitions', () {
+      expect(WorkOrderStatus.canTransition('unknown', 'diagnosing'), isFalse);
+      expect(WorkOrderStatus.canTransition('received', 'unknown'), isFalse);
+      expect(WorkOrderStatus.canTransition('received', 'received'), isFalse);
+      expect(WorkOrderStatus.labelAr('future_status'), 'future_status');
+    });
+
+    test('keeps delivered and cancelled states terminal', () {
+      for (final terminal in ['delivered', 'cancelled']) {
+        for (final candidate in [
+          'received',
+          'diagnosing',
+          'awaiting_approval',
+          'awaiting_part',
+          'in_progress',
+          'ready',
+          'delivered',
+          'cancelled',
+        ]) {
+          expect(
+            WorkOrderStatus.canTransition(terminal, candidate),
+            isFalse,
+            reason: '$terminal must not transition to $candidate',
+          );
+        }
+      }
+    });
+
     test('prevents skipping diagnosis and reopening terminal states', () {
       expect(WorkOrderStatus.canTransition('received', 'ready'), isFalse);
       expect(WorkOrderStatus.canTransition('delivered', 'in_progress'), isFalse);
