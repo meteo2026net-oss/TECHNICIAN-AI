@@ -67,7 +67,8 @@ begin
   ) then
     raise exception 'Supplier not found' using errcode = 'P0002';
   end if;
-  if jsonb_typeof(p_lines) <> 'array' or jsonb_array_length(p_lines) = 0 then
+  if p_lines is null or jsonb_typeof(p_lines) <> 'array'
+     or jsonb_array_length(p_lines) = 0 then
     raise exception 'At least one purchase line is required' using errcode = '22023';
   end if;
   if length(trim(coalesce(p_reference, ''))) > 120
