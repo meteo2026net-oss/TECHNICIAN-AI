@@ -86,12 +86,12 @@ def main() -> None:
     for name in ("workshop", "organizations"):
         sql = drafts[name]
         public_functions = re.finditer(
-            r"create\\s+or\\s+replace\\s+function\\s+public\\.[\\s\\S]*?as\\s+\\$\\$",
+            r"create\s+or\s+replace\s+function\s+public\.[\s\S]*?as\s+\$\$",
             sql,
             re.I,
         )
         for function in public_functions:
-            if re.search(r"security\\s+definer", function.group(0), re.I):
+            if re.search(r"security\s+definer", function.group(0), re.I):
                 fail(f"{name}: SECURITY DEFINER must not be exposed in public")
         if "create schema if not exists private" not in sql.lower():
             fail(f"{name}: private schema declaration missing")
