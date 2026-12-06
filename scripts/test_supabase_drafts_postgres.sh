@@ -11,15 +11,34 @@ export PGHOST PGPORT PGUSER PGPASSWORD PGDATABASE
 psql -v ON_ERROR_STOP=1 -f scripts/postgres_test_bootstrap.sql
 psql -v ON_ERROR_STOP=1 -f scripts/test_supabase_drafts_postgres.sql
 
-# Verify the database-side role check rejects a technician attempting to
-# assign branches. Match the expected error to avoid accepting unrelated fails.
-denial_output="$(psql -v ON_ERROR_STOP=1 -c "set role authenticated; select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', false); select public.set_organization_member_branches('30000000-0000-4000-8000-000000000003', '20000000-0000-4000-8000-000000000002', array[]::uuid[]);" 2>&1)" && {
-  echo "FAIL: technician unexpectedly changed branch assignments"
-  exit 1
+# Verify the backend rejects unauthorized and malformed branch assignment calls.
+expect_denied() {
+  local expected="$1"
+  local statement="$2"
+  local output
+  if output="$(psql -v ON_ERROR_STOP=1 -c "$statement" 2>&1)"; then
+    echo "FAIL: operation unexpectedly succeeded; expected: $expected"
+    exit 1
+  fi
+  if ! grep -Fq "$expected" <<<"$output"; then
+    printf '%s\n' "$output"
+    echo "FAIL: expected denial was not returned: $expected"
+    exit 1
+  fi
+  echo "PASS: backend rejected operation: $expected"
 }
-if ! grep -Fq "Only an owner or admin may assign branches" <<<"$denial_output"; then
-  printf '%s\n' "$denial_output"
-  echo "FAIL: unauthorized branch assignment failed for an unexpected reason"
-  exit 1
-fi
-echo "PASS: technician branch assignment denied by backend"
+
+expect_denied "Only an owner or admin may assign branches" \
+  "set role authenticated; select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', false); select public.set_organization_member_branches('30000000-0000-4000-8000-000000000003', '20000000-0000-4000-8000-000000000002', array[]::uuid[]);"
+
+expect_denied "You cannot change your own branch scope" \
+  "set role authenticated; select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false); select public.set_organization_member_branches('30000000-0000-4000-8000-000000000003', '10000000-0000-4000-8000-000000000001', array[]::uuid[]);"
+
+expect_denied "Owner branch scope is protected" \
+  "set role authenticated; select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false); select public.set_organization_member_branches('30000000-0000-4000-8000-000000000003', '60000000-0000-4000-8000-000000000006', array[]::uuid[]);"
+
+expect_denied "A requested branch does not belong to this organization" \
+  "set role authenticated; select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false); select public.set_organization_member_branches('30000000-0000-4000-8000-000000000003', '20000000-0000-4000-8000-000000000002', array[(select default_branch_id from private.legacy_owner_workspaces where owner_id = '10000000-0000-4000-8000-000000000001')]::uuid[]);"
+
+expect_denied "Duplicate branch assignment supplied" \
+  "set role authenticated; select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false); select public.set_organization_member_branches('30000000-0000-4000-8000-000000000003', '20000000-0000-4000-8000-000000000002', array['40000000-0000-4000-8000-000000000004','40000000-0000-4000-8000-000000000004']::uuid[]);"
