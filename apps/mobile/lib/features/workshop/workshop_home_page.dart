@@ -74,6 +74,10 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
                 runSpacing: 0,
                 children: [
                   metric('أوامر مفتوحة', metrics.openWorkOrders, Icons.build_circle_outlined),
+                  metric('مستلمة', metrics.receivedWorkOrders, Icons.move_to_inbox_outlined),
+                  metric('قيد الفحص', metrics.diagnosingWorkOrders, Icons.search),
+                  metric('بانتظار الموافقة', metrics.awaitingApprovalWorkOrders, Icons.fact_check_outlined),
+                  metric('قيد الإصلاح', metrics.inProgressWorkOrders, Icons.handyman_outlined),
                   metric('بانتظار قطع', metrics.waitingForParts, Icons.hourglass_bottom),
                   metric('جاهز للتسليم', metrics.readyForDelivery, Icons.task_alt),
                   metric('مخزون منخفض', metrics.lowStockParts, Icons.warning_amber_rounded),
