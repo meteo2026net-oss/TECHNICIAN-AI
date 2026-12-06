@@ -164,6 +164,36 @@ void main() {
     );
   });
 
+  test('rejects invalid inventory part input before authentication', () {
+    expect(
+      repository.createInventoryPart(
+        name: '   ',
+        quantity: 0,
+        reorderLevel: 0,
+      ),
+      throwsA(isA<ArgumentError>()),
+    );
+    expect(
+      repository.createInventoryPart(
+        name: 'Valid part',
+        quantity: -1,
+        reorderLevel: 0,
+      ),
+      throwsA(isA<ArgumentError>()),
+    );
+  });
+
+  test('requires authentication before creating an inventory part', () {
+    expect(
+      repository.createInventoryPart(
+        name: 'Replacement component',
+        quantity: 5,
+        reorderLevel: 2,
+      ),
+      throwsA(isA<AuthException>()),
+    );
+  });
+
   test('validates inventory movement input before requiring a session', () {
     expect(
       repository.recordInventoryMovement(
