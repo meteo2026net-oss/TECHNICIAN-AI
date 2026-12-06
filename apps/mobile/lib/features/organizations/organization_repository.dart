@@ -148,6 +148,60 @@ class OrganizationRepository {
         .toList(growable: false);
   }
 
+
+  /// Returns the assigned branches for a member. RLS exposes other members'
+  /// assignments only to authorized organization managers.
+  Future<Set<String>> listMemberBranchIds({
+    required String organizationId,
+    required String memberUserId,
+  }) async {
+    _userId;
+    final scopeId = OrganizationInputValidator.id(
+      organizationId,
+      field: 'organizationId',
+    );
+    final memberId = OrganizationInputValidator.id(
+      memberUserId,
+      field: 'memberUserId',
+    );
+    final rows = await _client
+        .from('branch_members')
+        .select('branch_id')
+        .eq('organization_id', scopeId)
+        .eq('user_id', memberId);
+    return rows
+        .map((row) => OrganizationInputValidator.id(
+              row['branch_id'] as String,
+              field: 'branchId',
+            ))
+        .toSet();
+  }
+
+  /// Replaces a member's branch scope atomically and records each change.
+  Future<void> setMemberBranches({
+    required String organizationId,
+    required String memberUserId,
+    required Set<String> branchIds,
+  }) async {
+    final scopeId = OrganizationInputValidator.id(
+      organizationId,
+      field: 'organizationId',
+    );
+    final memberId = OrganizationInputValidator.id(
+      memberUserId,
+      field: 'memberUserId',
+    );
+    final normalizedBranchIds = branchIds
+        .map((id) => OrganizationInputValidator.id(id, field: 'branchId'))
+        .toList(growable: false);
+    _userId;
+    await _client.rpc('set_organization_member_branches', params: {
+      'p_organization_id': scopeId,
+      'p_member_user_id': memberId,
+      'p_branch_ids': normalizedBranchIds,
+    });
+  }
+
   Future<void> manageMember({
     required String organizationId,
     required String memberUserId,
