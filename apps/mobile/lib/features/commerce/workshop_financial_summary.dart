@@ -43,9 +43,10 @@ class WorkshopFinancialSummary {
     }
 
     // Index payments once so settlement and collection reporting are linear.
+    final paymentList = payments.toList(growable: false);
     final paymentsByInvoice = <String, List<InvoicePayment>>{};
     final paymentIds = <String>{};
-    for (final payment in payments) {
+    for (final payment in paymentList) {
       if (!paymentIds.add(payment.id)) {
         throw ArgumentError('معرفات الدفعات يجب أن تكون فريدة.');
       }
@@ -73,7 +74,7 @@ class WorkshopFinancialSummary {
     // invoice issue date. Include payments for known invoices even when those
     // invoices were issued before the selected reporting period.
     var collected = 0;
-    for (final payment in payments) {
+    for (final payment in paymentList) {
       if (!invoiceIds.contains(payment.invoiceId) || !inPeriod(payment.paidAt)) {
         continue;
       }
