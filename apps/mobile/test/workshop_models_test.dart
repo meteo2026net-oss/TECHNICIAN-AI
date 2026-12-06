@@ -20,6 +20,48 @@ void main() {
     });
   });
 
+  group('CustomerDevice', () {
+    test('parses bounded device fields', () {
+      final device = CustomerDevice.fromJson({
+        'id': 'device-1',
+        'owner_id': 'owner-1',
+        'customer_id': 'customer-1',
+        'device_type': 'Laptop',
+        'brand': 'Brand',
+        'model': 'Model',
+        'serial_number': null,
+        'notes': null,
+      });
+      expect(device.deviceType, 'Laptop');
+      expect(device.customerId, 'customer-1');
+    });
+
+    test('rejects missing and oversized required fields', () {
+      final base = <String, dynamic>{
+        'id': 'device-1',
+        'owner_id': 'owner-1',
+        'customer_id': 'customer-1',
+        'device_type': 'Laptop',
+        'brand': 'Brand',
+        'model': 'Model',
+        'serial_number': null,
+        'notes': null,
+      };
+      expect(
+        () => CustomerDevice.fromJson({...base, 'brand': ' '}),
+        throwsFormatException,
+      );
+      expect(
+        () => CustomerDevice.fromJson({...base, 'model': 'x' * 121}),
+        throwsFormatException,
+      );
+      expect(
+        () => CustomerDevice.fromJson({...base, 'serial_number': 'x' * 161}),
+        throwsFormatException,
+      );
+    });
+  });
+
   group('WorkOrderStatus.matchesFilter', () {
     const active = WorkOrder(
       id: 'wo-1',
@@ -157,6 +199,30 @@ void main() {
       expect(order.customerId, 'customer-1');
       expect(order.deviceId, 'device-1');
       expect(order.status, 'received');
+    });
+
+    test('rejects unknown status and oversized server fields', () {
+      final base = <String, dynamic>{
+        'id': 'order-1',
+        'owner_id': 'owner-1',
+        'customer_id': 'customer-1',
+        'device_id': null,
+        'title': 'Repair',
+        'status': 'received',
+        'description': null,
+      };
+      expect(
+        () => WorkOrder.fromJson({...base, 'status': 'mystery'}),
+        throwsFormatException,
+      );
+      expect(
+        () => WorkOrder.fromJson({...base, 'title': 'x' * 181}),
+        throwsFormatException,
+      );
+      expect(
+        () => WorkOrder.fromJson({...base, 'description': 'x' * 2001}),
+        throwsFormatException,
+      );
     });
 
     test('supports legacy work orders without a linked device', () {
