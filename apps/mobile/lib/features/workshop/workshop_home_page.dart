@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../organizations/organization_management_page.dart';
+import '../commerce/commerce_management_page.dart';
 import '../specialties/specialty_catalog_page.dart';
 import 'workshop_models.dart';
 import 'workshop_repository.dart';
@@ -681,6 +682,15 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
               builder: (_) => const OrganizationManagementPage(),
             )),
             icon: const Icon(Icons.business_outlined),
+          ),
+          IconButton(
+            tooltip: 'المشتريات والمحاسبة',
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const CommerceManagementPage(),
+              ),
+            ),
+            icon: const Icon(Icons.account_balance_wallet_outlined),
           ),
           IconButton(
             tooltip: 'التخصصات الفنية (${_selectedSpecialtyIds.length} محدد)',
