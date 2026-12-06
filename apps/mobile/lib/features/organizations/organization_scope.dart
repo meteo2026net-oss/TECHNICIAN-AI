@@ -84,3 +84,18 @@ class OrganizationOperationalScope {
     return normalized;
   }
 }
+
+/// Mirrors the UI's branch visibility rule. It is not a security boundary:
+/// PostgreSQL RLS remains responsible for enforcing the same authorization.
+class OrganizationScopePolicy {
+  const OrganizationScopePolicy._();
+
+  static bool canSelectBranch({
+    required String role,
+    required String branchId,
+    required Set<String> assignedBranchIds,
+  }) {
+    if (role == 'owner' || role == 'admin') return true;
+    return assignedBranchIds.contains(branchId);
+  }
+}
