@@ -1024,7 +1024,7 @@ def main() -> None:
         drafts["commerce"], re.I | re.S,
     ) or re.search(
         r"create\s+policy\s+\w+\s+on\s+public\.workshop_expenses\s+for\s+(?:insert|all)\b",
-        schema, re.I,
+        drafts["commerce"], re.I,
     ):
         fail("commerce schema: direct client expense inserts must be disabled")
     if not re.search(
