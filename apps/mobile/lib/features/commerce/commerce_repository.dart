@@ -147,9 +147,9 @@ class CommerceRepository {
 
   Future<void> cancelPurchaseOrder(String purchaseOrderId) async {
     _requireAuthenticated();
-    CommerceInputValidator.requiredText(purchaseOrderId, 'purchaseOrderId');
+    final validatedOrderId = CommerceInputValidator.uuid(purchaseOrderId, 'purchaseOrderId');
     await _client.rpc('cancel_purchase_order', params: {
-      'p_purchase_order_id': purchaseOrderId,
+      'p_purchase_order_id': validatedOrderId,
     });
   }
 
@@ -157,6 +157,7 @@ class CommerceRepository {
     String purchaseOrderId,
   ) async {
     _requireAuthenticated();
+    final validatedOrderId = CommerceInputValidator.uuid(purchaseOrderId, 'purchaseOrderId');
     final rows = await _client
         .from('purchase_order_receipts')
         .select(
@@ -180,6 +181,7 @@ class CommerceRepository {
       method: method,
     );
     _requireAuthenticated();
+    final validatedInvoiceId = CommerceInputValidator.uuid(invoiceId, 'invoiceId');
     return await _client.rpc('record_invoice_payment', params: {
       'p_invoice_id': validatedInvoiceId,
       'p_amount_minor': amountMinor,
@@ -193,6 +195,7 @@ class CommerceRepository {
     String invoiceId,
   ) async {
     _requireAuthenticated();
+    final validatedInvoiceId = CommerceInputValidator.uuid(invoiceId, 'invoiceId');
     final rows = await _client
         .from('invoice_payments')
         .select()
