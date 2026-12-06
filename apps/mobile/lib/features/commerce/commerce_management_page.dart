@@ -296,15 +296,22 @@ class _CommerceManagementPageState extends State<CommerceManagementPage> {
     final subtotal = TextEditingController();
     final tax = TextEditingController(text: '0.00');
     try {
-      final customers = await WorkshopRepository(
+      final workshopRepository = WorkshopRepository(
         Supabase.instance.client,
-      ).listCustomers();
+      );
+      final results = await Future.wait([
+        workshopRepository.listCustomers(),
+        workshopRepository.listWorkOrders(),
+      ]);
+      final customers = results[0] as List<WorkshopCustomer>;
+      final workOrders = results[1] as List<WorkOrder>;
       if (!mounted) return;
       if (customers.isEmpty) {
         _showError(StateError('أضف عميلاً أولاً قبل إصدار فاتورة.'));
         return;
       }
       String? customerId = customers.first.id;
+      String? workOrderId;
       final values = await showDialog<Map<String, String>>(
         context: context,
         builder: (dialogContext) => StatefulBuilder(
@@ -323,7 +330,38 @@ class _CommerceManagementPageState extends State<CommerceManagementPage> {
                       value: customer.id,
                       child: Text(customer.name),
                     )).toList(growable: false),
-                    onChanged: (value) => setDialogState(() => customerId = value),
+                    onChanged: (value) => setDialogState(() {
+                      customerId = value;
+                      if (!workOrders.any((order) =>
+                          order.id == workOrderId &&
+                          order.customerId == value)) {
+                        workOrderId = null;
+                      }
+                    }),
+                  ),
+                  DropdownButtonFormField<String?>(
+                    initialValue: workOrderId,
+                    isExpanded: true,
+                    decoration: const InputDecoration(
+                      labelText: 'أمر الصيانة (اختياري)',
+                    ),
+                    items: [
+                      const DropdownMenuItem<String?>(
+                        value: null,
+                        child: Text('بدون ربط بأمر صيانة'),
+                      ),
+                      ...workOrders.where((order) =>
+                        order.customerId == customerId
+                      ).map((order) => DropdownMenuItem<String?>(
+                        value: order.id,
+                        child: Text(
+                          '${order.title} — ${WorkOrderStatus.labelAr(order.status)}',
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      )),
+                    ],
+                    onChanged: (value) =>
+                      setDialogState(() => workOrderId = value),
                   ),
                   TextField(
                     controller: subtotal,
@@ -351,6 +389,7 @@ class _CommerceManagementPageState extends State<CommerceManagementPage> {
               FilledButton(
                 onPressed: () => Navigator.pop(dialogContext, {
                   'customerId': customerId ?? '',
+                  'workOrderId': workOrderId ?? '',
                   'subtotal': subtotal.text,
                   'tax': tax.text,
                 }),
@@ -368,6 +407,9 @@ class _CommerceManagementPageState extends State<CommerceManagementPage> {
       }
       await _repository.createInvoice(
         customerId: values['customerId']!,
+        workOrderId: values['workOrderId']!.isEmpty
+            ? null
+            : values['workOrderId'],
         subtotalMinor: subtotalMinor,
         taxMinor: taxMinor,
       );
