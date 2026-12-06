@@ -836,10 +836,10 @@ set search_path = ''
 as $$
 declare
   v_owner_id uuid := auth.uid();
-  v_invoiced bigint;
-  v_received bigint;
-  v_outstanding bigint;
-  v_expenses bigint;
+  v_invoiced numeric;
+  v_received numeric;
+  v_outstanding numeric;
+  v_expenses numeric;
 begin
   if v_owner_id is null then
     raise exception 'Authentication required' using errcode = '42501';
@@ -850,12 +850,12 @@ begin
   end if;
 
   select
-    coalesce(sum(i.total_minor), 0)::bigint,
-    coalesce(sum(greatest(i.total_minor - coalesce(p.paid_minor, 0), 0)), 0)::bigint
+    coalesce(sum(i.total_minor), 0),
+    coalesce(sum(greatest(i.total_minor - coalesce(p.paid_minor, 0), 0)), 0)
   into v_invoiced, v_outstanding
   from public.workshop_invoices i
   left join lateral (
-    select sum(ip.amount_minor)::bigint as paid_minor
+    select sum(ip.amount_minor) as paid_minor
       from public.invoice_payments ip
      where ip.invoice_id = i.id
        and ip.owner_id = v_owner_id
@@ -865,19 +865,27 @@ begin
     and i.issued_at < p_to
     and i.status <> 'void';
 
-  select coalesce(sum(ip.amount_minor), 0)::bigint
+  select coalesce(sum(ip.amount_minor), 0)
     into v_received
     from public.invoice_payments ip
    where ip.owner_id = v_owner_id
      and ip.paid_at >= p_from
      and ip.paid_at < p_to;
 
-  select coalesce(sum(e.amount_minor), 0)::bigint
+  select coalesce(sum(e.amount_minor), 0)
     into v_expenses
     from public.workshop_expenses e
    where e.owner_id = v_owner_id
      and e.spent_at >= p_from
      and e.spent_at < p_to;
+
+  -- Keep aggregate arithmetic in numeric and bound the response deliberately.
+  -- Casting SUM(...) to bigint inside the query can overflow before validation.
+  if greatest(v_invoiced, v_received, v_outstanding, v_expenses)
+       > 9223372036854775807::numeric then
+    raise exception 'Financial summary exceeds supported numeric range'
+      using errcode = '22003';
+  end if;
 
   return jsonb_build_object(
     'invoiced_minor', v_invoiced,
