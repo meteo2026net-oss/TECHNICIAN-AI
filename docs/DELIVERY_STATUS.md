@@ -90,3 +90,11 @@
 - طُبّع أيضاً حقل الملاحظات في الأجهزة وحركات المخزون.
 - commits: [89c5476](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/89c54768d24bba42a627de00e708efe4a509397f) و[c19d73f](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/c19d73f453ed8cc14fd7179e6b0023b21a224586).
 - هذا تحقق إدخال على مستوى العميل فقط؛ لا يغني عن قيود قاعدة البيانات أو RLS. لم أعتبر التعديل ناجحاً في CI بعد، إذ لم يُرجع GitHub تشغيل Actions مرتبطاً بالـ commits عند الفحص.
+
+
+## تحسين اختبارات التحقق من المدخلات — 2026-12-06
+- فُصلت قواعد تطبيع وفحص النصوص من مستودع الورشة إلى `WorkshopInputValidator` مستقل قابل للاختبار.
+- أضيفت اختبارات حدودية للقيم المطلوبة والاختيارية: إزالة المسافات، رفض الفراغ، الحد الأقصى للطول، وقبول القيمة عند الحد تماماً.
+- الملفات: `apps/mobile/lib/features/workshop/workshop_input_validator.dart` و`apps/mobile/test/workshop_input_validator_test.dart`، مع تحديث `WorkshopRepository` لاستخدام الأداة المشتركة.
+- commits: [ef35180](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/ef35180e98546613252617d431851e8e59d941b4)، [2b42564](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/2b4256411aa499278dbaf30c852c6db3fa375b2a)، [e94ebec](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/e94ebec9207934b346989985b2bf1e9a32201205).
+- لم تُعلن الاختبارات ناجحة قبل ظهور نتيجة GitHub Actions الخاصة بهذه التغييرات.
