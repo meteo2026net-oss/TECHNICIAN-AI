@@ -62,6 +62,53 @@ void main() {
     });
   });
 
+  group('WorkshopCustomer response validation', () {
+    test('rejects invalid contact values and oversized notes', () {
+      final base = <String, dynamic>{
+        'id': 'customer-1',
+        'owner_id': 'owner-1',
+        'name': 'Customer',
+        'phone': null,
+        'email': null,
+        'notes': null,
+      };
+      expect(
+        () => WorkshopCustomer.fromJson({...base, 'email': 'not-an-email'}),
+        throwsFormatException,
+      );
+      expect(
+        () => WorkshopCustomer.fromJson({...base, 'phone': 'x' * 41}),
+        throwsFormatException,
+      );
+      expect(
+        () => WorkshopCustomer.fromJson({...base, 'notes': 'x' * 2001}),
+        throwsFormatException,
+      );
+    });
+  });
+
+  group('InventoryMovement response validation', () {
+    test('rejects invalid date and oversized work-order reference', () {
+      final base = <String, dynamic>{
+        'id': 'movement-1',
+        'part_id': 'part-1',
+        'movement_type': 'in',
+        'quantity': 2,
+        'created_at': '2026-12-06T10:00:00Z',
+        'note': null,
+        'work_order_id': null,
+      };
+      expect(
+        () => InventoryMovement.fromJson({...base, 'created_at': 'not-a-date'}),
+        throwsFormatException,
+      );
+      expect(
+        () => InventoryMovement.fromJson({...base, 'work_order_id': 'x' * 65}),
+        throwsFormatException,
+      );
+    });
+  });
+
   group('WorkOrderStatus.matchesFilter', () {
     const active = WorkOrder(
       id: 'wo-1',
