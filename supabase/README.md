@@ -12,7 +12,7 @@ The current draft review has made these security boundaries explicit:
 - Private routines validate `auth.uid()`, use an empty `search_path`, and have execution revoked from `public` and `anon`.
 - Organization creation also creates its default main branch in the same transaction.
 
-A static source check confirmed balanced dollar-quoted function bodies, no `SECURITY DEFINER` declarations in the public wrappers, and RLS enabled in the draft for all listed tables. This is **not** a PostgreSQL execution test; SQL syntax, permissions, and RLS behavior remain unverified against a live database.
+A static source check confirmed balanced dollar-quoted function bodies, no `SECURITY DEFINER` declarations in the public wrappers, and RLS enabled in the draft for all listed tables. A repository guard script at `scripts/check_supabase_drafts.py` now checks the draft RLS/policy coverage and selected least-privilege grants on GitHub Actions when SQL or guard files change; these remain static checks, not database execution. This is **not** a PostgreSQL execution test; SQL syntax, permissions, and RLS behavior remain unverified against a live database.
 When a dedicated project is ready:
 
 1. Install and inspect the current Supabase CLI.
