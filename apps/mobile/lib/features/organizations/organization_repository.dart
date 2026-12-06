@@ -1,5 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'organization_models.dart';
+import 'organization_input_validator.dart';
 
 class OrganizationRepository {
   OrganizationRepository(this._client);
@@ -21,10 +22,7 @@ class OrganizationRepository {
   }
 
   Future<String> createOrganization(String name) async {
-    final normalized = name.trim();
-    if (normalized.isEmpty || normalized.length > 160) {
-      throw ArgumentError.value(name, 'name', 'اسم المؤسسة غير صالح');
-    }
+    final normalized = OrganizationInputValidator.name(name);
     final result = await _client.rpc('create_organization_with_owner', params: {'p_name': normalized});
     if (result is! String || result.isEmpty) throw StateError('لم يُرجع الخادم معرّف المؤسسة.');
     return result;
@@ -40,15 +38,12 @@ class OrganizationRepository {
   }
 
   Future<OrganizationBranch> createBranch({required String organizationId, required String name, String? code}) async {
-    final normalizedName = name.trim();
-    final normalizedCode = code?.trim();
-    if (normalizedName.isEmpty || normalizedName.length > 120) {
-      throw ArgumentError.value(name, 'name', 'اسم الفرع غير صالح');
-    }
+    final normalizedName = OrganizationInputValidator.name(name, maxLength: 120);
+    final normalizedCode = OrganizationInputValidator.branchCode(code);
     final row = await _client.from('branches').insert({
       'organization_id': organizationId,
       'name': normalizedName,
-      'code': normalizedCode == null || normalizedCode.isEmpty ? null : normalizedCode,
+      'code': normalizedCode,
     }).select('id, organization_id, name, code, is_default').single();
     return OrganizationBranch.fromJson(row);
   }
