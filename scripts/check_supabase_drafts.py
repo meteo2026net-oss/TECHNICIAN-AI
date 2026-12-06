@@ -786,7 +786,7 @@ def main() -> None:
     ):
         fail("organizations: clients must not receive direct specialty subscription write grants")
     if re.search(
-        r"create\s+policy\s+[\w\\"]+\s+on\s+public\.specialty_subscriptions\s+for\s+(?:insert|update|delete|all)\b",
+        r"create\s+policy\s+\w+\s+on\s+public\.specialty_subscriptions\s+for\s+(?:insert|update|delete|all)\b",
         organizations, re.I,
     ):
         fail("organizations: direct specialty subscription write policies are forbidden")
