@@ -110,4 +110,38 @@ void main() {
     });
   });
 
+  group('WorkshopInputValidator stock quantities', () {
+    test('accepts positive stock movement quantities', () {
+      expect(WorkshopInputValidator.positiveQuantity(1, 'quantity'), 1);
+      expect(WorkshopInputValidator.positiveQuantity(250, 'quantity'), 250);
+    });
+
+    test('rejects zero and negative movement quantities', () {
+      expect(
+        () => WorkshopInputValidator.positiveQuantity(0, 'quantity'),
+        throwsArgumentError,
+      );
+      expect(
+        () => WorkshopInputValidator.positiveQuantity(-1, 'quantity'),
+        throwsArgumentError,
+      );
+    });
+
+    test('accepts zero for initial stock and reorder threshold', () {
+      expect(WorkshopInputValidator.nonNegativeQuantity(0, 'quantity'), 0);
+      expect(WorkshopInputValidator.nonNegativeQuantity(5, 'reorderLevel'), 5);
+    });
+
+    test('rejects negative initial stock and reorder thresholds', () {
+      expect(
+        () => WorkshopInputValidator.nonNegativeQuantity(-1, 'quantity'),
+        throwsArgumentError,
+      );
+      expect(
+        () => WorkshopInputValidator.nonNegativeQuantity(-1, 'reorderLevel'),
+        throwsArgumentError,
+      );
+    });
+  });
+
 }
