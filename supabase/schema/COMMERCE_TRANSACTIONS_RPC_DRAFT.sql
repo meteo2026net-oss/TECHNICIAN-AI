@@ -48,7 +48,7 @@ returns uuid
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   v_owner_id uuid := auth.uid();
   v_order_id uuid;
@@ -128,7 +128,7 @@ begin
 
   return v_order_id;
 end;
-$;
+$$;
 revoke all on function private.create_purchase_order(uuid, text, text, jsonb)
   from public, anon;
 grant execute on function private.create_purchase_order(uuid, text, text, jsonb)
@@ -144,11 +144,11 @@ returns uuid
 language sql
 security invoker
 set search_path = ''
-as $
+as $$
   select private.create_purchase_order(
     p_supplier_id, p_reference, p_notes, p_lines
   );
-$;
+$$;
 revoke all on function public.create_purchase_order(uuid, text, text, jsonb)
   from public, anon;
 grant execute on function public.create_purchase_order(uuid, text, text, jsonb)
@@ -161,7 +161,7 @@ returns uuid
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   v_owner_id uuid := auth.uid();
   v_status text;
@@ -195,7 +195,7 @@ begin
 
   return p_purchase_order_id;
 end;
-$;
+$$;
 revoke all on function private.submit_purchase_order(uuid) from public, anon;
 grant execute on function private.submit_purchase_order(uuid) to authenticated;
 
@@ -204,9 +204,9 @@ returns uuid
 language sql
 security invoker
 set search_path = ''
-as $
+as $$
   select private.submit_purchase_order(p_purchase_order_id);
-$;
+$$;
 revoke all on function public.submit_purchase_order(uuid) from public, anon;
 grant execute on function public.submit_purchase_order(uuid) to authenticated;
 
@@ -220,7 +220,7 @@ returns uuid
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   v_owner_id uuid := auth.uid();
   v_status text;
@@ -257,7 +257,7 @@ begin
 
   return p_purchase_order_id;
 end;
-$;
+$$;
 revoke all on function private.cancel_purchase_order(uuid) from public, anon;
 grant execute on function private.cancel_purchase_order(uuid) to authenticated;
 
@@ -266,9 +266,9 @@ returns uuid
 language sql
 security invoker
 set search_path = ''
-as $
+as $$
   select private.cancel_purchase_order(p_purchase_order_id);
-$;
+$$;
 revoke all on function public.cancel_purchase_order(uuid) from public, anon;
 grant execute on function public.cancel_purchase_order(uuid) to authenticated;
 
@@ -281,7 +281,7 @@ returns uuid
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   v_owner_id uuid := auth.uid();
   v_status text;
@@ -318,7 +318,7 @@ begin
 
   return p_invoice_id;
 end;
-$;
+$$;
 revoke all on function private.void_workshop_invoice(uuid) from public, anon;
 grant execute on function private.void_workshop_invoice(uuid) to authenticated;
 
@@ -327,9 +327,9 @@ returns uuid
 language sql
 security invoker
 set search_path = ''
-as $
+as $$
   select private.void_workshop_invoice(p_invoice_id);
-$;
+$$;
 revoke all on function public.void_workshop_invoice(uuid) from public, anon;
 grant execute on function public.void_workshop_invoice(uuid) to authenticated;
 
@@ -484,7 +484,7 @@ returns uuid
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   v_owner_id uuid := auth.uid();
   v_invoice_id uuid;
@@ -524,7 +524,7 @@ begin
 
   return v_invoice_id;
 end;
-$;
+$$;
 revoke all on function private.create_workshop_invoice(uuid, uuid, bigint, bigint, timestamptz)
   from public, anon;
 grant execute on function private.create_workshop_invoice(uuid, uuid, bigint, bigint, timestamptz)
@@ -541,11 +541,11 @@ returns uuid
 language sql
 security invoker
 set search_path = ''
-as $
+as $$
   select private.create_workshop_invoice(
     p_customer_id, p_work_order_id, p_subtotal_minor, p_tax_minor, p_due_at
   );
-$;
+$$;
 revoke all on function public.create_workshop_invoice(uuid, uuid, bigint, bigint, timestamptz)
   from public, anon;
 grant execute on function public.create_workshop_invoice(uuid, uuid, bigint, bigint, timestamptz)
@@ -559,7 +559,7 @@ returns integer
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   v_owner_id uuid := auth.uid();
   v_updated integer;
@@ -578,7 +578,7 @@ begin
   get diagnostics v_updated = row_count;
   return v_updated;
 end;
-$;
+$$;
 revoke all on function private.refresh_overdue_workshop_invoices() from public, anon;
 grant execute on function private.refresh_overdue_workshop_invoices() to authenticated;
 
@@ -587,9 +587,9 @@ returns integer
 language sql
 security invoker
 set search_path = ''
-as $
+as $$
   select private.refresh_overdue_workshop_invoices();
-$;
+$$;
 revoke all on function public.refresh_overdue_workshop_invoices() from public, anon;
 grant execute on function public.refresh_overdue_workshop_invoices() to authenticated;
 
