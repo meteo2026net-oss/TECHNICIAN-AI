@@ -23,6 +23,7 @@ class _CommerceManagementPageState extends State<CommerceManagementPage> {
   late Future<List<WorkshopSupplier>> _suppliers;
   late Future<List<WorkshopInvoice>> _invoices;
   late Future<List<WorkshopExpense>> _expenses;
+  late Future<List<InventoryPart>> _inventory;
 
   @override
   void initState() {
@@ -36,11 +37,91 @@ class _CommerceManagementPageState extends State<CommerceManagementPage> {
     _suppliers = _repository.listSuppliers();
     _invoices = _repository.listInvoices();
     _expenses = _repository.listExpenses();
+    _inventory = _repository.listInventoryParts();
   }
 
   void _refresh() => setState(_reload);
 
   String _money(int minor) => (minor / 100).toStringAsFixed(2);
+
+  Future<void> _recordStockMovement(
+    InventoryPart part, {
+    required String movementType,
+  }) async {
+    final quantity = TextEditingController();
+    final note = TextEditingController();
+    final isStockIn = movementType == 'in';
+    try {
+      final values = await showDialog<Map<String, String>>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(isStockIn ? 'إضافة كمية للمخزون' : 'صرف كمية من المخزون'),
+          content: SizedBox(
+            width: 420,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text('الصنف: ${part.name} • الرصيد الحالي: ${part.quantity}'),
+                TextField(
+                  controller: quantity,
+                  autofocus: true,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(labelText: 'الكمية *'),
+                ),
+                TextField(
+                  controller: note,
+                  maxLines: 2,
+                  decoration: const InputDecoration(labelText: 'ملاحظة أو سبب الحركة'),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('إلغاء'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, {
+                'quantity': quantity.text,
+                'note': note.text,
+              }),
+              child: const Text('تأكيد الحركة'),
+            ),
+          ],
+        ),
+      );
+      if (values == null) return;
+      final amount = int.tryParse(values['quantity']?.trim() ?? '');
+      if (amount == null || amount <= 0) {
+        throw const FormatException('أدخل كمية صحيحة أكبر من صفر.');
+      }
+      if (!isStockIn && amount > part.quantity) {
+        throw const FormatException('الكمية المصروفة أكبر من الرصيد المتوفر.');
+      }
+      await _repository.recordInventoryMovement(
+        partId: part.id,
+        movementType: movementType,
+        quantity: amount,
+        note: values['note'],
+      );
+      if (mounted) {
+        _refresh();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(isStockIn
+                ? 'تمت إضافة الكمية إلى المخزون.'
+                : 'تم تسجيل صرف الكمية من المخزون.'),
+          ),
+        );
+      }
+    } catch (error) {
+      _showError(error);
+    } finally {
+      quantity.dispose();
+      note.dispose();
+    }
+  }
 
   Future<void> _addSupplier() async {
     final name = TextEditingController();
@@ -762,6 +843,46 @@ class _CommerceManagementPageState extends State<CommerceManagementPage> {
       onRefresh: () async => _refresh(),
       child: ListView(
         children: [
+          _section<InventoryPart>(
+            title: 'المخزون وحركات الأصناف',
+            icon: Icons.inventory_2_outlined,
+            future: _inventory,
+            emptyText: 'لا توجد أصناف مخزنية بعد.',
+            builder: (part) => ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(
+                part.quantity <= part.reorderLevel
+                    ? Icons.warning_amber_outlined
+                    : Icons.inventory_outlined,
+                color: part.quantity <= part.reorderLevel
+                    ? Theme.of(context).colorScheme.error
+                    : null,
+              ),
+              title: Text(part.name),
+              subtitle: Text(
+                'الرصيد: ${part.quantity} • حد إعادة الطلب: ${part.reorderLevel}'
+                '${part.sku?.trim().isNotEmpty == true ? ' • ${part.sku}' : ''}',
+              ),
+              trailing: Wrap(
+                spacing: 0,
+                children: [
+                  IconButton(
+                    tooltip: 'إضافة مخزون',
+                    onPressed: () => _recordStockMovement(part, movementType: 'in'),
+                    icon: const Icon(Icons.add_circle_outline),
+                  ),
+                  IconButton(
+                    tooltip: 'صرف مخزون',
+                    onPressed: part.quantity > 0
+                        ? () => _recordStockMovement(part, movementType: 'out')
+                        : null,
+                    icon: const Icon(Icons.remove_circle_outline),
+                  ),
+                ],
+              ),
+              dense: true,
+            ),
+          ),
           _section<WorkshopSupplier>(
             title: 'الموردون', icon: Icons.local_shipping_outlined,
             future: _suppliers, emptyText: 'لا يوجد موردون مسجلون.',
