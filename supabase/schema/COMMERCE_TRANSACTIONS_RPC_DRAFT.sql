@@ -326,6 +326,85 @@ revoke all on function public.receive_purchase_order_line(uuid, integer)
 grant execute on function public.receive_purchase_order_line(uuid, integer)
   to authenticated;
 
+-- Creates an issued invoice after validating customer/work-order ownership.
+-- The amount values are integer minor units; clients cannot set owner_id/status.
+create or replace function private.create_workshop_invoice(
+  p_customer_id uuid,
+  p_work_order_id uuid,
+  p_subtotal_minor bigint,
+  p_tax_minor bigint,
+  p_due_at timestamptz default null
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  v_owner_id uuid := auth.uid();
+  v_invoice_id uuid;
+begin
+  if v_owner_id is null then
+    raise exception 'Authentication required' using errcode = '42501';
+  end if;
+  if p_customer_id is null
+     or p_subtotal_minor is null or p_subtotal_minor < 0
+     or p_tax_minor is null or p_tax_minor < 0
+     or p_subtotal_minor > 9000000000000000 - p_tax_minor then
+    raise exception 'Invalid invoice values' using errcode = '22023';
+  end if;
+  if not exists (
+    select 1 from public.customers c
+     where c.id = p_customer_id and c.owner_id = v_owner_id
+  ) then
+    raise exception 'Customer not found' using errcode = 'P0002';
+  end if;
+  if p_work_order_id is not null and not exists (
+    select 1 from public.work_orders w
+     where w.id = p_work_order_id
+       and w.owner_id = v_owner_id
+       and w.customer_id = p_customer_id
+  ) then
+    raise exception 'Work order does not belong to customer' using errcode = '23514';
+  end if;
+
+  insert into public.workshop_invoices (
+    owner_id, customer_id, work_order_id, status,
+    subtotal_minor, tax_minor, total_minor, due_at
+  ) values (
+    v_owner_id, p_customer_id, p_work_order_id, 'issued',
+    p_subtotal_minor, p_tax_minor, p_subtotal_minor + p_tax_minor, p_due_at
+  ) returning id into v_invoice_id;
+
+  return v_invoice_id;
+end;
+$;
+revoke all on function private.create_workshop_invoice(uuid, uuid, bigint, bigint, timestamptz)
+  from public, anon;
+grant execute on function private.create_workshop_invoice(uuid, uuid, bigint, bigint, timestamptz)
+  to authenticated;
+
+create or replace function public.create_workshop_invoice(
+  p_customer_id uuid,
+  p_work_order_id uuid,
+  p_subtotal_minor bigint,
+  p_tax_minor bigint,
+  p_due_at timestamptz default null
+)
+returns uuid
+language sql
+security invoker
+set search_path = ''
+as $
+  select private.create_workshop_invoice(
+    p_customer_id, p_work_order_id, p_subtotal_minor, p_tax_minor, p_due_at
+  );
+$;
+revoke all on function public.create_workshop_invoice(uuid, uuid, bigint, bigint, timestamptz)
+  from public, anon;
+grant execute on function public.create_workshop_invoice(uuid, uuid, bigint, bigint, timestamptz)
+  to authenticated;
+
 -- Locks the invoice, rejects draft/void invoices and overpayments, inserts
 -- the payment, then derives paid/partially_paid status atomically.
 create or replace function private.record_invoice_payment(
