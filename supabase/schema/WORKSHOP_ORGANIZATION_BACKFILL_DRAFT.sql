@@ -69,7 +69,7 @@ begin
   -- Every legacy organization receives a default branch if it does not
   -- already have one. Existing branches and assignments are left untouched.
   insert into public.branches (organization_id, name, code, is_default)
-  select o.id, 'الفرع الرئيسي', 'MAIN', true
+  select o.id, 'الفرع الرئيسي', null, true
     from public.organizations o
    where exists (
      select 1 from public.organization_members m
@@ -114,7 +114,7 @@ begin
       v_table
     );
     execute format(
-      'update public.%I t set organization_id = m.organization_id, branch_id = m.branch_id from (%s) m where t.owner_id = m.owner_id and (t.organization_id is null or t.branch_id is null)',
+      'update public.%I t set organization_id = coalesce(t.organization_id, m.organization_id), branch_id = coalesce(t.branch_id, m.branch_id) from (%s) m where t.owner_id = m.owner_id and (t.organization_id is null or t.branch_id is null)',
       v_table, v_owner_map
     );
     execute format(
