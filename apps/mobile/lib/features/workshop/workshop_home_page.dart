@@ -54,16 +54,18 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('إضافة عميل'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(controller: name, autofocus: true,
-              decoration: const InputDecoration(labelText: 'اسم العميل')),
-            TextField(controller: phone, keyboardType: TextInputType.phone,
-              decoration: const InputDecoration(labelText: 'رقم الهاتف')),
-            TextField(controller: email, keyboardType: TextInputType.emailAddress,
-              decoration: const InputDecoration(labelText: 'البريد الإلكتروني')),
-          ],
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(controller: name, autofocus: true,
+                decoration: const InputDecoration(labelText: 'اسم العميل')),
+              TextField(controller: phone, keyboardType: TextInputType.phone,
+                decoration: const InputDecoration(labelText: 'رقم الهاتف')),
+              TextField(controller: email, keyboardType: TextInputType.emailAddress,
+                decoration: const InputDecoration(labelText: 'البريد الإلكتروني')),
+            ],
+          ),
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialogContext, false),
