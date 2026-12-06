@@ -23,6 +23,13 @@ void main() {
     );
   });
 
+  test('blocks membership audit reads without a session', () {
+    expect(
+      repository.listMemberEvents('org-1'),
+      throwsA(isA<AuthException>()),
+    );
+  });
+
   test('blocks membership role changes without a session', () {
     expect(
       repository.manageMember(
