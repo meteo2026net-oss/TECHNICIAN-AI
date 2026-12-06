@@ -25,4 +25,42 @@ void main() {
     expect(find.textContaining('الهواتف المحمولة والأجهزة اللوحية'), findsWidgets);
     expect(find.textContaining('الكمبيوتر واللابتوب'), findsWidgets);
   });
+  testWidgets('returns the confirmed multi-specialty selection to its caller',
+      (tester) async {
+    Future<List<String>?>? selection;
+
+    await tester.pumpWidget(MaterialApp(
+      home: Builder(
+        builder: (context) => Scaffold(
+          body: Center(
+            child: ElevatedButton(
+              onPressed: () {
+                selection = Navigator.of(context).push<List<String>>(
+                  MaterialPageRoute<List<String>>(
+                    builder: (_) => const SpecialtyCatalogPage(
+                      initialSelectedIds: ['hvac'],
+                    ),
+                  ),
+                );
+              },
+              child: const Text('فتح التخصصات'),
+            ),
+          ),
+        ),
+      ),
+    ));
+
+    await tester.tap(find.text('فتح التخصصات'));
+    await tester.pumpAndSettle();
+    expect(find.text('1 محدد'), findsOneWidget);
+
+    await tester.tap(find.text('الهواتف المحمولة والأجهزة اللوحية'));
+    await tester.pump();
+    expect(find.text('2 محدد'), findsOneWidget);
+
+    await tester.tap(find.text('اعتماد الاختيار'));
+    await tester.pumpAndSettle();
+
+    expect(await selection, ['smartphones', 'hvac']);
+  });
 }
