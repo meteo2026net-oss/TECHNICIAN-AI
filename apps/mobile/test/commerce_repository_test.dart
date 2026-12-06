@@ -51,6 +51,17 @@ void main() {
     );
   });
 
+  test('blocks inventory movements when no authenticated session exists', () {
+    expect(
+      repository.recordInventoryMovement(
+        partId: 'part-1',
+        movementType: 'in',
+        quantity: 1,
+      ),
+      throwsA(isA<AuthException>()),
+    );
+  });
+
   test('blocks inventory part reads when no authenticated session exists', () {
     expect(repository.listInventoryParts(), throwsA(isA<AuthException>()));
   });
