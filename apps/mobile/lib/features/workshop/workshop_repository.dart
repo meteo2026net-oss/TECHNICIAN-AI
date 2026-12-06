@@ -78,11 +78,13 @@ class WorkshopRepository {
     String? serialNumber,
     String? notes,
   }) async {
+    final ownerId = _ownerId;
+    final validatedCustomerId = WorkshopInputValidator.uuid(customerId, 'customerId');
     final row = await _client
         .from('customer_devices')
         .insert({
-          'owner_id': _ownerId,
-          'customer_id': customerId,
+          'owner_id': ownerId,
+          'customer_id': validatedCustomerId,
           'device_type': WorkshopInputValidator.requiredText(deviceType, 'deviceType', maxLength: 100),
           'brand': WorkshopInputValidator.requiredText(brand, 'brand', maxLength: 100),
           'model': WorkshopInputValidator.requiredText(model, 'model', maxLength: 120),
@@ -103,20 +105,25 @@ class WorkshopRepository {
     String? serialNumber,
     String? notes,
   }) async {
+    final ownerId = _ownerId;
+    final validatedDeviceId = WorkshopInputValidator.uuid(deviceId, 'deviceId');
+    final validatedCustomerId = WorkshopInputValidator.uuid(customerId, 'customerId');
     final row = await _client.from('customer_devices').update({
-      'customer_id': customerId,
+      'customer_id': validatedCustomerId,
       'device_type': WorkshopInputValidator.requiredText(deviceType, 'deviceType', maxLength: 100),
       'brand': WorkshopInputValidator.requiredText(brand, 'brand', maxLength: 100),
       'model': WorkshopInputValidator.requiredText(model, 'model', maxLength: 120),
       'serial_number': WorkshopInputValidator.optionalText(serialNumber, maxLength: 160),
       'notes': WorkshopInputValidator.optionalText(notes),
-    }).eq('id', deviceId).eq('owner_id', _ownerId).select().single();
+    }).eq('id', validatedDeviceId).eq('owner_id', ownerId).select().single();
     return CustomerDevice.fromJson(row);
   }
 
   Future<void> deleteDevice(String deviceId) async {
+    final ownerId = _ownerId;
+    final validatedDeviceId = WorkshopInputValidator.uuid(deviceId, 'deviceId');
     await _client.from('customer_devices').delete()
-        .eq('id', deviceId).eq('owner_id', _ownerId);
+        .eq('id', validatedDeviceId).eq('owner_id', ownerId);
   }
 
   Future<List<WorkOrder>> listWorkOrders() async {
@@ -133,11 +140,13 @@ class WorkshopRepository {
     required String title,
     String? description,
   }) async {
+    final ownerId = _ownerId;
+    final validatedCustomerId = WorkshopInputValidator.uuid(customerId, 'customerId');
     final row = await _client
         .from('work_orders')
         .insert({
-          'owner_id': _ownerId,
-          'customer_id': customerId,
+          'owner_id': ownerId,
+          'customer_id': validatedCustomerId,
           'title': WorkshopInputValidator.requiredText(title, 'title'),
           'description': WorkshopInputValidator.optionalText(description),
         })
@@ -150,11 +159,13 @@ class WorkshopRepository {
     required String workOrderId,
     required String status,
   }) async {
+    final ownerId = _ownerId;
+    final validatedWorkOrderId = WorkshopInputValidator.uuid(workOrderId, 'workOrderId');
     final currentRows = await _client
         .from('work_orders')
         .select('status')
-        .eq('id', workOrderId)
-        .eq('owner_id', _ownerId)
+        .eq('id', validatedWorkOrderId)
+        .eq('owner_id', ownerId)
         .single();
     final currentStatus = currentRows['status'] as String;
     if (!WorkOrderStatus.canTransition(currentStatus, status)) {
@@ -162,7 +173,7 @@ class WorkshopRepository {
         status, 'status', 'انتقال حالة أمر الصيانة غير مسموح');
     }
     await _client.rpc('transition_work_order_status', params: {
-      'p_work_order_id': workOrderId,
+      'p_work_order_id': validatedWorkOrderId,
       'p_new_status': status,
     });
   }
@@ -170,11 +181,13 @@ class WorkshopRepository {
   Future<List<WorkOrderStatusEvent>> listWorkOrderStatusHistory(
     String workOrderId,
   ) async {
+    final ownerId = _ownerId;
+    final validatedWorkOrderId = WorkshopInputValidator.uuid(workOrderId, 'workOrderId');
     final rows = await _client
         .from('work_order_status_history')
         .select('id, old_status, new_status, changed_at, changed_by')
-        .eq('work_order_id', workOrderId)
-        .eq('owner_id', _ownerId)
+        .eq('work_order_id', validatedWorkOrderId)
+        .eq('owner_id', ownerId)
         .order('changed_at', ascending: false);
     return rows.map(WorkOrderStatusEvent.fromJson).toList();
   }
@@ -201,12 +214,13 @@ class WorkshopRepository {
   Future<List<InventoryMovement>> listWorkOrderInventoryMovements(
     String workOrderId,
   ) async {
-    _ownerId;
+    final ownerId = _ownerId;
+    final validatedWorkOrderId = WorkshopInputValidator.uuid(workOrderId, 'workOrderId');
     final rows = await _client
         .from('inventory_movements')
         .select()
-        .eq('owner_id', _ownerId)
-        .eq('work_order_id', workOrderId)
+        .eq('owner_id', ownerId)
+        .eq('work_order_id', validatedWorkOrderId)
         .order('created_at', ascending: false)
         .limit(100);
     return rows.map(InventoryMovement.fromJson).toList(growable: false);
@@ -218,12 +232,14 @@ class WorkshopRepository {
     required int quantity,
     String? note,
   }) async {
+    final ownerId = _ownerId;
+    final validatedPartId = WorkshopInputValidator.uuid(partId, 'partId');
     if (movementType != 'in' && movementType != 'out') {
       throw ArgumentError.value(movementType, 'movementType');
     }
     WorkshopInputValidator.positiveQuantity(quantity, 'quantity');
     await _client.rpc('record_inventory_movement', params: {
-      'p_part_id': partId,
+      'p_part_id': validatedPartId,
       'p_movement_type': movementType,
       'p_quantity': quantity,
       'p_note': WorkshopInputValidator.optionalText(note),
@@ -237,10 +253,12 @@ class WorkshopRepository {
     String? note,
   }) async {
     WorkshopInputValidator.positiveQuantity(quantity, 'quantity');
-    _ownerId;
+    final ownerId = _ownerId;
+    final validatedWorkOrderId = WorkshopInputValidator.uuid(workOrderId, 'workOrderId');
+    final validatedPartId = WorkshopInputValidator.uuid(partId, 'partId');
     await _client.rpc('issue_part_to_work_order', params: {
-      'p_work_order_id': workOrderId,
-      'p_part_id': partId,
+      'p_work_order_id': validatedWorkOrderId,
+      'p_part_id': validatedPartId,
       'p_quantity': quantity,
       'p_note': WorkshopInputValidator.optionalText(note, maxLength: 500),
     });
