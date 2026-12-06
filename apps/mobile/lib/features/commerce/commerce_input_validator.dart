@@ -1,3 +1,5 @@
+import 'commerce_models.dart';
+
 /// Client-side validation for purchasing and accounting inputs.
 /// Server-side validation remains mandatory for persisted transactions.
 abstract final class CommerceInputValidator {
@@ -71,6 +73,45 @@ abstract final class CommerceInputValidator {
     }
   }
 
+
+
+  /// Validates a complete purchase order before it is sent to the backend.
+  ///
+  /// The current receipt workflow addresses a line by its part ID, so each
+  /// part must appear only once in an order. Aggregate totals are bounded
+  /// before submission as well as each individual line.
+  static void validatePurchaseOrderLines(Iterable<PurchaseOrderLine> lines) {
+    const maxSafeMinor = 0x7FFFFFFFFFFFFFFF;
+    final seenPartIds = <String>{};
+    var totalMinor = 0;
+    var lineCount = 0;
+    for (final line in lines) {
+      lineCount++;
+      validatePurchaseOrderLine(
+        partId: line.partId,
+        description: line.description,
+        quantity: line.quantity,
+        unitCostMinor: line.unitCostMinor,
+        receivedQuantity: line.receivedQuantity,
+      );
+      final partId = requiredText(line.partId, 'partId');
+      if (!seenPartIds.add(partId)) {
+        throw ArgumentError.value(
+          partId,
+          'partId',
+          'لا يمكن تكرار الصنف نفسه في أكثر من بند ضمن طلب الشراء الحالي.',
+        );
+      }
+      final lineTotal = line.quantity * line.unitCostMinor;
+      if (totalMinor > maxSafeMinor - lineTotal) {
+        throw ArgumentError('إجمالي طلب الشراء يتجاوز الحد العددي المسموح.');
+      }
+      totalMinor += lineTotal;
+    }
+    if (lineCount == 0) {
+      throw ArgumentError('يجب إضافة بند واحد على الأقل إلى طلب الشراء.');
+    }
+  }
 
   static void validatePeriod({
     required DateTime fromInclusive,
