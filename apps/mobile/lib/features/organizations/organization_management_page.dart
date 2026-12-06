@@ -223,7 +223,7 @@ class _OrganizationManagementPageState extends State<OrganizationManagementPage>
       builder: (dialogContext) => AlertDialog(
         title: Text(suspend ? 'تعليق عضوية الموظف' : 'إعادة تفعيل العضوية'),
         content: Text(suspend
-            ? 'سيُمنع هذا الحساب من استخدام عضويته في المؤسسة. لن تُحذف بياناته.'
+            ? 'سيتم تعليق عضويته وصلاحياته ضمن نطاق المؤسسة الذي يطبق فحوص العضوية. لا يعني ذلك إيقاف تسجيل دخوله إلى التطبيق كله قبل اكتمال ترحيل جميع الوحدات إلى صلاحيات المؤسسات، ولن تُحذف بياناته.'
             : 'هل تريد إعادة تفعيل عضوية هذا الحساب؟'),
         actions: [
           TextButton(
