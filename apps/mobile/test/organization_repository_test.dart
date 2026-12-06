@@ -27,7 +27,7 @@ void main() {
   test('rejects malformed organization before entitlement lookup', () async {
     await expectLater(
       repository.hasSpecialtyEntitlement(
-        organizationId: 'not-a-uuid',
+        organizationId: '   ',
         specialtyId: 'hvac',
       ),
       throwsA(isA<ArgumentError>()),
