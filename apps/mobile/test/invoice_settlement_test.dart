@@ -83,6 +83,44 @@ void main() {
     );
   });
 
+  test('rejects invoice subtotal and tax values inconsistent with total', () {
+    final invalidInvoice = WorkshopInvoice(
+      id: 'inv-invalid-totals',
+      customerId: 'customer-1',
+      status: 'issued',
+      subtotalMinor: 1000,
+      taxMinor: 250,
+      totalMinor: 1200,
+      issuedAt: DateTime.utc(2026, 12, 6),
+    );
+    expect(
+      () => InvoiceSettlement.preview(
+        invoice: invalidInvoice,
+        payments: const [],
+      ),
+      throwsArgumentError,
+    );
+  });
+
+  test('rejects invoice subtotal plus tax overflow', () {
+    final invalidInvoice = WorkshopInvoice(
+      id: 'inv-overflow',
+      customerId: 'customer-1',
+      status: 'issued',
+      subtotalMinor: 0x7FFFFFFFFFFFFFFF,
+      taxMinor: 1,
+      totalMinor: 0,
+      issuedAt: DateTime.utc(2026, 12, 6),
+    );
+    expect(
+      () => InvoiceSettlement.preview(
+        invoice: invalidInvoice,
+        payments: const [],
+      ),
+      throwsArgumentError,
+    );
+  });
+
   test('rejects negative invoice totals', () {
     final invalidInvoice = WorkshopInvoice(
       id: 'inv-large',
