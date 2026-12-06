@@ -578,6 +578,44 @@ class _CommerceManagementPageState extends State<CommerceManagementPage> {
     }
   }
 
+  Future<void> _cancelPurchaseOrder(PurchaseOrder order) async {
+    if (order.status != PurchaseOrderStatus.draft &&
+        order.status != PurchaseOrderStatus.submitted) {
+      return;
+    }
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('إلغاء طلب الشراء'),
+        content: const Text(
+          'لن يمكن استلام هذا الطلب بعد إلغائه. لا يسمح النظام بإلغاء طلب سبق تسجيل استلام له. هل تريد المتابعة؟',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('رجوع'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('تأكيد الإلغاء'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      await _repository.cancelPurchaseOrder(order.id);
+      if (mounted) {
+        _refresh();
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('تم إلغاء طلب الشراء.')),
+        );
+      }
+    } catch (error) {
+      _showError(error);
+    }
+  }
+
   Future<void> _receiveLine(PurchaseOrderLine line) async {
     final lineId = line.id;
     if (lineId == null || line.remainingQuantity <= 0) return;
@@ -715,11 +753,23 @@ class _CommerceManagementPageState extends State<CommerceManagementPage> {
               title: Text(order.reference?.trim().isNotEmpty == true
                   ? order.reference! : 'طلب ${order.id.substring(0, order.id.length > 8 ? 8 : order.id.length)}'),
               subtitle: Text('${_purchaseStatus(order.status)} • المتبقي: ${order.totalRemainingUnits} • الإجمالي: ${_money(order.totalMinor)}'),
-              trailing: order.status == PurchaseOrderStatus.draft
-                  ? IconButton(
-                      tooltip: 'إرسال للمورد',
-                      onPressed: () => _submitPurchaseOrder(order),
-                      icon: const Icon(Icons.send_outlined),
+              trailing: order.status == PurchaseOrderStatus.draft ||
+                      order.status == PurchaseOrderStatus.submitted
+                  ? Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (order.status == PurchaseOrderStatus.draft)
+                          IconButton(
+                            tooltip: 'إرسال للمورد',
+                            onPressed: () => _submitPurchaseOrder(order),
+                            icon: const Icon(Icons.send_outlined),
+                          ),
+                        IconButton(
+                          tooltip: 'إلغاء طلب الشراء',
+                          onPressed: () => _cancelPurchaseOrder(order),
+                          icon: const Icon(Icons.cancel_outlined),
+                        ),
+                      ],
                     )
                   : null,
               children: order.lines.map((line) => ListTile(
