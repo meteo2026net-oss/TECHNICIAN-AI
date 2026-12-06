@@ -385,6 +385,9 @@ begin
   if p_quantity is null or p_quantity <= 0 then
     raise exception 'Quantity must be greater than zero' using errcode = '22023';
   end if;
+  if length(trim(coalesce(p_note, ''))) > 500 then
+    raise exception 'Movement note is too long' using errcode = '22023';
+  end if;
 
   select p.quantity
     into v_current_quantity
