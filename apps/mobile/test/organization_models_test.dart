@@ -53,4 +53,38 @@ void main() {
       expect(branch.isDefault, isFalse);
     });
   });
+  group('OrganizationInvitation', () {
+    test('parses invitation role, status, expiry and optional branch', () {
+      final invitation = OrganizationInvitation.fromJson({
+        'id': 'invite-1',
+        'organization_id': 'org-1',
+        'invited_email': 'tech@example.com',
+        'role': 'technician',
+        'status': 'pending',
+        'expires_at': '2026-12-13T12:00:00Z',
+        'branch_id': 'branch-1',
+      });
+      expect(invitation.id, 'invite-1');
+      expect(invitation.organizationId, 'org-1');
+      expect(invitation.email, 'tech@example.com');
+      expect(invitation.role, 'technician');
+      expect(invitation.status, 'pending');
+      expect(invitation.expiresAt, DateTime.parse('2026-12-13T12:00:00Z'));
+      expect(invitation.branchId, 'branch-1');
+    });
+
+    test('allows an invitation without a branch assignment', () {
+      final invitation = OrganizationInvitation.fromJson({
+        'id': 'invite-2',
+        'organization_id': 'org-1',
+        'invited_email': 'viewer@example.com',
+        'role': 'viewer',
+        'status': 'accepted',
+        'expires_at': '2026-12-13T12:00:00Z',
+      });
+      expect(invitation.branchId, isNull);
+      expect(invitation.status, 'accepted');
+    });
+  });
+
 }
