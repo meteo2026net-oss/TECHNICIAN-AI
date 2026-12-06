@@ -122,7 +122,246 @@ begin
     );
   end loop;
 end;
-$$;
+$;
+
+-- Preserve relational scope across the existing owner-scoped foreign-key graph.
+-- Rows still in their owner's generated personal workspace inherit the exact
+-- scope of their parent record. A row with a deliberately different scope is
+-- not silently rewritten; the consistency gate below rejects that conflict.
+update public.work_orders child
+   set organization_id = parent.organization_id,
+       branch_id = parent.branch_id
+  from public.customers parent,
+       private.legacy_owner_workspaces legacy
+ where child.customer_id = parent.id
+   and child.owner_id = parent.owner_id
+   and legacy.owner_id = child.owner_id
+   and child.organization_id = legacy.organization_id
+   and child.branch_id = legacy.default_branch_id
+   and (child.organization_id, child.branch_id)
+       is distinct from (parent.organization_id, parent.branch_id);
+
+update public.customer_devices child
+   set organization_id = parent.organization_id,
+       branch_id = parent.branch_id
+  from public.customers parent,
+       private.legacy_owner_workspaces legacy
+ where child.customer_id = parent.id
+   and child.owner_id = parent.owner_id
+   and legacy.owner_id = child.owner_id
+   and child.organization_id = legacy.organization_id
+   and child.branch_id = legacy.default_branch_id
+   and (child.organization_id, child.branch_id)
+       is distinct from (parent.organization_id, parent.branch_id);
+
+update public.work_order_status_history child
+   set organization_id = parent.organization_id,
+       branch_id = parent.branch_id
+  from public.work_orders parent,
+       private.legacy_owner_workspaces legacy
+ where child.work_order_id = parent.id
+   and child.owner_id = parent.owner_id
+   and legacy.owner_id = child.owner_id
+   and child.organization_id = legacy.organization_id
+   and child.branch_id = legacy.default_branch_id
+   and (child.organization_id, child.branch_id)
+       is distinct from (parent.organization_id, parent.branch_id);
+
+update public.inventory_movements child
+   set organization_id = parent.organization_id,
+       branch_id = parent.branch_id
+  from public.parts_inventory parent,
+       private.legacy_owner_workspaces legacy
+ where child.part_id = parent.id
+   and child.owner_id = parent.owner_id
+   and legacy.owner_id = child.owner_id
+   and child.organization_id = legacy.organization_id
+   and child.branch_id = legacy.default_branch_id
+   and (child.organization_id, child.branch_id)
+       is distinct from (parent.organization_id, parent.branch_id);
+
+update public.purchase_orders child
+   set organization_id = parent.organization_id,
+       branch_id = parent.branch_id
+  from public.workshop_suppliers parent,
+       private.legacy_owner_workspaces legacy
+ where child.supplier_id = parent.id
+   and child.owner_id = parent.owner_id
+   and legacy.owner_id = child.owner_id
+   and child.organization_id = legacy.organization_id
+   and child.branch_id = legacy.default_branch_id
+   and (child.organization_id, child.branch_id)
+       is distinct from (parent.organization_id, parent.branch_id);
+
+update public.purchase_order_lines child
+   set organization_id = parent.organization_id,
+       branch_id = parent.branch_id
+  from public.purchase_orders parent,
+       private.legacy_owner_workspaces legacy
+ where child.purchase_order_id = parent.id
+   and child.owner_id = parent.owner_id
+   and legacy.owner_id = child.owner_id
+   and child.organization_id = legacy.organization_id
+   and child.branch_id = legacy.default_branch_id
+   and (child.organization_id, child.branch_id)
+       is distinct from (parent.organization_id, parent.branch_id);
+
+update public.purchase_order_receipts child
+   set organization_id = parent.organization_id,
+       branch_id = parent.branch_id
+  from public.purchase_order_lines parent,
+       private.legacy_owner_workspaces legacy
+ where child.purchase_order_line_id = parent.id
+   and child.owner_id = parent.owner_id
+   and legacy.owner_id = child.owner_id
+   and child.organization_id = legacy.organization_id
+   and child.branch_id = legacy.default_branch_id
+   and (child.organization_id, child.branch_id)
+       is distinct from (parent.organization_id, parent.branch_id);
+
+update public.workshop_invoices child
+   set organization_id = parent.organization_id,
+       branch_id = parent.branch_id
+  from public.customers parent,
+       private.legacy_owner_workspaces legacy
+ where child.customer_id = parent.id
+   and child.owner_id = parent.owner_id
+   and legacy.owner_id = child.owner_id
+   and child.organization_id = legacy.organization_id
+   and child.branch_id = legacy.default_branch_id
+   and (child.organization_id, child.branch_id)
+       is distinct from (parent.organization_id, parent.branch_id);
+
+update public.invoice_payments child
+   set organization_id = parent.organization_id,
+       branch_id = parent.branch_id
+  from public.workshop_invoices parent,
+       private.legacy_owner_workspaces legacy
+ where child.invoice_id = parent.id
+   and child.owner_id = parent.owner_id
+   and legacy.owner_id = child.owner_id
+   and child.organization_id = legacy.organization_id
+   and child.branch_id = legacy.default_branch_id
+   and (child.organization_id, child.branch_id)
+       is distinct from (parent.organization_id, parent.branch_id);
+
+update public.workshop_expenses child
+   set organization_id = parent.organization_id,
+       branch_id = parent.branch_id
+  from public.workshop_suppliers parent,
+       private.legacy_owner_workspaces legacy
+ where child.supplier_id = parent.id
+   and child.owner_id = parent.owner_id
+   and legacy.owner_id = child.owner_id
+   and child.organization_id = legacy.organization_id
+   and child.branch_id = legacy.default_branch_id
+   and (child.organization_id, child.branch_id)
+       is distinct from (parent.organization_id, parent.branch_id);
+
+-- Fail closed when a child is scoped differently from any referenced parent.
+do $
+begin
+  if exists (
+    select 1 from public.work_orders c
+    join public.customers p on p.id = c.customer_id and p.owner_id = c.owner_id
+    where (c.organization_id, c.branch_id)
+      is distinct from (p.organization_id, p.branch_id)
+  ) then raise exception 'work_orders scope differs from customer scope'; end if;
+
+  if exists (
+    select 1 from public.customer_devices c
+    join public.customers p on p.id = c.customer_id and p.owner_id = c.owner_id
+    where (c.organization_id, c.branch_id)
+      is distinct from (p.organization_id, p.branch_id)
+  ) then raise exception 'customer_devices scope differs from customer scope'; end if;
+
+  if exists (
+    select 1 from public.work_order_status_history c
+    join public.work_orders p on p.id = c.work_order_id and p.owner_id = c.owner_id
+    where (c.organization_id, c.branch_id)
+      is distinct from (p.organization_id, p.branch_id)
+  ) then raise exception 'work_order_status_history scope differs from work order scope'; end if;
+
+  if exists (
+    select 1 from public.inventory_movements c
+    join public.parts_inventory p on p.id = c.part_id and p.owner_id = c.owner_id
+    where (c.organization_id, c.branch_id)
+      is distinct from (p.organization_id, p.branch_id)
+  ) then raise exception 'inventory_movements scope differs from part scope'; end if;
+
+  if exists (
+    select 1 from public.purchase_orders c
+    join public.workshop_suppliers p on p.id = c.supplier_id and p.owner_id = c.owner_id
+    where (c.organization_id, c.branch_id)
+      is distinct from (p.organization_id, p.branch_id)
+  ) then raise exception 'purchase_orders scope differs from supplier scope'; end if;
+
+  if exists (
+    select 1 from public.purchase_order_lines c
+    join public.purchase_orders p on p.id = c.purchase_order_id and p.owner_id = c.owner_id
+    where (c.organization_id, c.branch_id)
+      is distinct from (p.organization_id, p.branch_id)
+  ) then raise exception 'purchase_order_lines scope differs from purchase order scope'; end if;
+
+  if exists (
+    select 1 from public.purchase_order_lines c
+    join public.parts_inventory p on p.id = c.part_id and p.owner_id = c.owner_id
+    where (c.organization_id, c.branch_id)
+      is distinct from (p.organization_id, p.branch_id)
+  ) then raise exception 'purchase_order_lines scope differs from part scope'; end if;
+
+  if exists (
+    select 1 from public.purchase_order_receipts c
+    join public.purchase_orders p on p.id = c.purchase_order_id and p.owner_id = c.owner_id
+    where (c.organization_id, c.branch_id)
+      is distinct from (p.organization_id, p.branch_id)
+  ) then raise exception 'purchase_order_receipts scope differs from purchase order scope'; end if;
+
+  if exists (
+    select 1 from public.purchase_order_receipts c
+    join public.purchase_order_lines p on p.id = c.purchase_order_line_id and p.owner_id = c.owner_id
+    where (c.organization_id, c.branch_id)
+      is distinct from (p.organization_id, p.branch_id)
+  ) then raise exception 'purchase_order_receipts scope differs from line scope'; end if;
+
+  if exists (
+    select 1 from public.purchase_order_receipts c
+    join public.parts_inventory p on p.id = c.part_id and p.owner_id = c.owner_id
+    where (c.organization_id, c.branch_id)
+      is distinct from (p.organization_id, p.branch_id)
+  ) then raise exception 'purchase_order_receipts scope differs from part scope'; end if;
+
+  if exists (
+    select 1 from public.workshop_invoices c
+    join public.customers p on p.id = c.customer_id and p.owner_id = c.owner_id
+    where (c.organization_id, c.branch_id)
+      is distinct from (p.organization_id, p.branch_id)
+  ) then raise exception 'workshop_invoices scope differs from customer scope'; end if;
+
+  if exists (
+    select 1 from public.workshop_invoices c
+    join public.work_orders p on p.id = c.work_order_id and p.owner_id = c.owner_id
+    where c.work_order_id is not null
+      and (c.organization_id, c.branch_id)
+        is distinct from (p.organization_id, p.branch_id)
+  ) then raise exception 'workshop_invoices scope differs from work order scope'; end if;
+
+  if exists (
+    select 1 from public.invoice_payments c
+    join public.workshop_invoices p on p.id = c.invoice_id and p.owner_id = c.owner_id
+    where (c.organization_id, c.branch_id)
+      is distinct from (p.organization_id, p.branch_id)
+  ) then raise exception 'invoice_payments scope differs from invoice scope'; end if;
+
+  if exists (
+    select 1 from public.workshop_expenses c
+    join public.workshop_suppliers p on p.id = c.supplier_id and p.owner_id = c.owner_id
+    where c.supplier_id is not null
+      and (c.organization_id, c.branch_id)
+        is distinct from (p.organization_id, p.branch_id)
+  ) then raise exception 'workshop_expenses scope differs from supplier scope'; end if;
+end;
+$;
 
 -- Fail closed if any legacy row could not be mapped. Do not proceed to
 -- NOT NULL, composite foreign keys, or policy replacement until resolved.
