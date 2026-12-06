@@ -350,3 +350,8 @@
 - تم تحويل مدخلات الدفعات إلى قائمة واحدة لتجنب إعادة استهلاك Iterable عند حساب الملخص.
 - commits: [تصحيح الحساب](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/59cae7189286f622364751ff3bdd39f9607b7e8d)، [الاختبارات](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/167889ab1cfe06da406be69ccd3ee763d7a37140)، [تحسين استهلاك البيانات](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/b6d9153ff33b6dc70ff9bef90ada51ae14c798cd).
 - التقرير ما زال معاينة من جهة العميل؛ يلزم اعتماد الخادم ودفتر قيود موثوق قبل استخدامه محاسبياً.
+
+## تصفية أوامر الصيانة حسب الحالة — 2026-12-06
+- أضيف مرشح حالة إلى تبويب الصيانة يعرض جميع الحالات أو حالة محددة، ويعمل بالتزامن مع البحث النصي.
+- أضيفت دالة مشتركة `WorkOrderStatus.matchesFilter` واختبارات لحالة «الكل» والتصفية المحددة.
+- commits: [منطق التصفية](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/b70f5658abbd3b8218c954699ad0233fe7fabadd)، [الاختبارات](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/142532d2bc8ef283675761fc8cc806e01914cb05)، [واجهة التصفية](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/8b214d87777a14252093bdf957182998626a967b).
