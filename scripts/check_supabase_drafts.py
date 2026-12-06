@@ -105,7 +105,7 @@ def main() -> None:
         fail("commerce transactions: receipt ledger RLS is not enabled")
     if not re.search(r"create\s+policy\s+[\w\"]+\s+on\s+public\.purchase_order_receipts\b", transactions, re.I):
         fail("commerce transactions: receipt ledger owner policy is missing")
-    for routine in ("receive_purchase_order_line", "record_invoice_payment"):
+    for routine in ("create_purchase_order", "receive_purchase_order_line", "record_invoice_payment"):
         if not re.search(r"create\s+or\s+replace\s+function\s+private\." + routine, transactions, re.I):
             fail(f"commerce transactions: private implementation missing for {routine}")
         public_wrapper = re.search(r"create\s+or\s+replace\s+function\s+public\." + routine + r"[\s\S]*?as\s+\$\$", transactions, re.I)
@@ -135,6 +135,25 @@ def main() -> None:
             require = re.search(pattern, body, re.I | re.S)
             if not require:
                 fail(message)
+
+
+    purchase_creation = re.search(
+        r"create\\s+or\\s+replace\\s+function\\s+private\\.create_purchase_order[\\s\\S]*?\\$\\$;",
+        transactions,
+        re.I,
+    )
+    if not purchase_creation:
+        fail("commerce transactions: purchase-order creation RPC body missing")
+    for pattern, message in (
+        (r"security\\s+definer", "purchase creation must be a private SECURITY DEFINER routine"),
+        (r"set\\s+search_path\\s*=\\s*''", "purchase creation must pin an empty search_path"),
+        (r"auth\\.uid\\(\\)", "purchase creation must derive identity from auth.uid()"),
+        (r"v_owner_id\\s+is\\s+null", "purchase creation must reject unauthenticated calls"),
+        (r"owner_id\\s*=\\s*v_owner_id", "purchase creation must scope supplier and inventory to caller"),
+        (r"jsonb_array_elements", "purchase creation must create every supplied line"),
+    ):
+        if not re.search(pattern, purchase_creation.group(0), re.I | re.S):
+            fail(message)
 
     receiving = re.search(
         r"create\s+or\s+replace\s+function\s+private\.receive_purchase_order_line[\s\S]*?\$\$;",
