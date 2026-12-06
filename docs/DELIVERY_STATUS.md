@@ -944,3 +944,11 @@
 - commit التدقيق: `868b7038ff6f0f9024678253b6e3d0de5f3151b0`.
 - **الأثر:** أصبح نطاق العمل المتبقي محدداً على مستوى المستودعات والجداول والعمليات، لكن لم يتم بعد تعديل سلوك هذه المسارات ولا تفعيل RLS التشغيلية. لذلك لا ترفع هذه الوثيقة وحدها نسبة اكتمال التطبيق.
 - آخر تحقق CI: job PostgreSQL في [#598](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47712416513) نجح، وكذلك Flutter Analyze والاختبارات؛ بناء Android ما زال جارياً وقت التحقق. تشغيل [#591](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47711569759) مكتمل بنجاح كامل مع Debug APK وRelease test APK وAAB، وجميع artifacts ما زالت متاحة حتى 2026-12-20. هذه ملفات اختبار وليست موقعة للنشر الإنتاجي.
+
+ 
+## اكتمال تشغيل CI #598 وملفات Android — 2026-12-07
+- اكتمل [#598](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47712416513) بنجاح في جميع الوظائف: SQL guard، Flutter Analyze، اختبارات Flutter، PostgreSQL 16، Android Debug APK، Release test APK، وAAB.
+- اجتاز PostgreSQL اختبار صلاحيات سجل تدقيق تعيينات الفروع: المدير يرى سجل المؤسسة التي يديرها، والفني لا يرى سجل التدقيق الإداري.
+- Artifacts المرفوعة في #598: Debug APK بحجم 72,499,583 bytes، Release test APK بحجم 24,817,999 bytes، وRelease test AAB بحجم 43,411,855 bytes.
+- هذه ملفات اختبار موقعة بتوقيع الاختبار، وليست ملفات إنتاج موقعة بمفتاح نشر المستخدم.
+- أضيف في [#599](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47713264460) اختبار عزل جديد لمدير مؤسسة ثانية؛ التشغيل جارٍ، فلا تُعد نتيجته ناجحة حتى يكتمل.
