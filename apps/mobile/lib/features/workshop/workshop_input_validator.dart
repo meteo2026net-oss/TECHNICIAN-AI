@@ -33,36 +33,7 @@ class WorkshopInputValidator {
   static String uuid(String value, String field) {
     final normalized = value.trim();
     final valid = RegExp(
-      r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}
-    if (value <= 0) {
-      throw ArgumentError.value(value, field, 'يجب أن تكون الكمية أكبر من صفر.');
-    }
-    return value;
-  }
-
-  static int nonNegativeQuantity(int value, String field) {
-    if (value < 0) {
-      throw ArgumentError.value(value, field, 'لا يمكن أن تكون الكمية سالبة.');
-    }
-    return value;
-  }
-
-  static String? optionalEmail(String? value) {
-    final normalized = optionalText(value, maxLength: 254);
-    if (normalized == null) return null;
-    final valid = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
-        .hasMatch(normalized);
-    if (!valid) {
-      throw ArgumentError.value(
-        value,
-        'email',
-        'يرجى إدخال عنوان بريد إلكتروني صالح.',
-      );
-    }
-    return normalized;
-  }
-}
-,
+      r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
     ).hasMatch(normalized);
     if (!valid) {
       throw ArgumentError.value(value, field, 'معرّف غير صالح.');
@@ -87,7 +58,7 @@ class WorkshopInputValidator {
   static String? optionalEmail(String? value) {
     final normalized = optionalText(value, maxLength: 254);
     if (normalized == null) return null;
-    final valid = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
+    final valid = RegExp(r'^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$')
         .hasMatch(normalized);
     if (!valid) {
       throw ArgumentError.value(
