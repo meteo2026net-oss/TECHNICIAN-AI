@@ -173,6 +173,18 @@ void main() {
     );
   });
 
+  test('validates optional work order ID before authentication', () {
+    expect(
+      repository.createInvoice(
+        customerId: '11111111-2222-4333-8444-555555555555',
+        workOrderId: 'work-order-invalid',
+        subtotalMinor: 1000,
+        taxMinor: 100,
+      ),
+      throwsArgumentError,
+    );
+  });
+
   test('validates invoice totals before attempting an authenticated request', () {
     expect(
       repository.createInvoice(
