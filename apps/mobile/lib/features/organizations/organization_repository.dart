@@ -56,12 +56,9 @@ class OrganizationRepository {
         .add(branchId);
       allBranchIds.add(branchId);
     }
-    if (allBranchIds.isEmpty) return const [];
-
     final branchRows = await _client
         .from('branches')
         .select('id, organization_id, name, is_default')
-        .inFilter('id', allBranchIds.toList())
         .inFilter('organization_id', organizationIds);
 
     final membershipByOrganization = {
@@ -73,12 +70,17 @@ class OrganizationRepository {
       final branchId = row['id'] as String?;
       final organizationId = row['organization_id'] as String?;
       if (branchId == null || organizationId == null) continue;
-      if (!(assignedByOrganization[organizationId]?.contains(branchId) ??
-          false)) {
-        continue;
-      }
       final membership = membershipByOrganization[organizationId];
       if (membership == null) continue;
+      // Owners and admins have organization-wide branch access. Managers and
+      // technicians must have an explicit assignment to the selected branch.
+      final hasOrganizationWideAccess =
+          membership.role == 'owner' || membership.role == 'admin';
+      if (!hasOrganizationWideAccess &&
+          !(assignedByOrganization[organizationId]?.contains(branchId) ??
+              false)) {
+        continue;
+      }
 
       scopes.add(OrganizationOperationalScope.fromJson({
         'organization_id': membership.organizationId,
