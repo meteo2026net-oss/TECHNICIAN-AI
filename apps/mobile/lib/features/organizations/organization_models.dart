@@ -128,3 +128,57 @@ class OrganizationMemberEvent {
         createdAt: DateTime.parse(json['created_at'] as String),
       );
 }
+
+
+/// Read-only view of a technician's server-managed specialty entitlement.
+/// This model is informational only; privileged operations must verify access
+/// again on the backend and must not trust client-side status labels.
+class SpecialtySubscription {
+  const SpecialtySubscription({
+    required this.id,
+    required this.organizationId,
+    required this.subscriberUserId,
+    required this.specialtyId,
+    required this.status,
+    this.startsAt,
+    this.endsAt,
+    this.graceEndsAt,
+  });
+
+  final String id;
+  final String organizationId;
+  final String subscriberUserId;
+  final String specialtyId;
+  final String status;
+  final DateTime? startsAt;
+  final DateTime? endsAt;
+  final DateTime? graceEndsAt;
+
+  String get statusLabelAr => switch (status) {
+        'trialing' => 'فترة تجريبية',
+        'active' => 'نشط',
+        'past_due' => 'متأخر السداد',
+        'grace_period' => 'مهلة سماح',
+        'expired' => 'منتهي',
+        'cancelled' => 'ملغي',
+        _ => 'حالة غير معروفة',
+      };
+
+  factory SpecialtySubscription.fromJson(Map<String, dynamic> json) =>
+      SpecialtySubscription(
+        id: json['id'] as String,
+        organizationId: json['organization_id'] as String,
+        subscriberUserId: json['subscriber_user_id'] as String,
+        specialtyId: json['specialty_id'] as String,
+        status: json['status'] as String,
+        startsAt: json['starts_at'] == null
+            ? null
+            : DateTime.parse(json['starts_at'] as String),
+        endsAt: json['ends_at'] == null
+            ? null
+            : DateTime.parse(json['ends_at'] as String),
+        graceEndsAt: json['grace_ends_at'] == null
+            ? null
+            : DateTime.parse(json['grace_ends_at'] as String),
+      );
+}
