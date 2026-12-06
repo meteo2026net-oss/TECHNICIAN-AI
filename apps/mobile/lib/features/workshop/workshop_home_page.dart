@@ -731,7 +731,7 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
               ? Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                   child: DropdownButtonFormField<String>(
-                    value: _orderStatusFilter,
+                    initialValue: _orderStatusFilter,
                     decoration: const InputDecoration(
                       labelText: 'تصفية أوامر الصيانة حسب الحالة',
                       border: OutlineInputBorder(),
