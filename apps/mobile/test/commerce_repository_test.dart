@@ -351,7 +351,7 @@ void main() {
       throwsA(isA<AuthException>()),
     );
   });
-}
+
 
   test('validates supplier optional field limits before authentication', () {
     expect(
@@ -411,3 +411,4 @@ void main() {
       throwsA(isA<ArgumentError>()),
     );
   });
+}
