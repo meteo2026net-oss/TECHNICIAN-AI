@@ -772,20 +772,74 @@ class _CommerceManagementPageState extends State<CommerceManagementPage> {
                       ],
                     )
                   : null,
-              children: order.lines.map((line) => ListTile(
-                dense: true,
-                title: Text(line.description),
-                subtitle: Text('المطلوب: ${line.quantity} • المستلم: ${line.receivedQuantity} • المتبقي: ${line.remainingQuantity}'),
-                trailing: (order.status == PurchaseOrderStatus.submitted ||
-                    order.status == PurchaseOrderStatus.partiallyReceived) &&
-                    line.remainingQuantity > 0
-                    ? IconButton(
-                        tooltip: 'تسجيل الاستلام',
-                        onPressed: line.id == null ? null : () => _receiveLine(line),
-                        icon: const Icon(Icons.add_task_outlined),
-                      )
-                    : null,
-              )).toList(growable: false),
+              children: [
+                ...order.lines.map((line) => ListTile(
+                  dense: true,
+                  title: Text(line.description),
+                  subtitle: Text('المطلوب: ${line.quantity} • المستلم: ${line.receivedQuantity} • المتبقي: ${line.remainingQuantity}'),
+                  trailing: (order.status == PurchaseOrderStatus.submitted ||
+                      order.status == PurchaseOrderStatus.partiallyReceived) &&
+                      line.remainingQuantity > 0
+                      ? IconButton(
+                          tooltip: 'تسجيل الاستلام',
+                          onPressed: line.id == null ? null : () => _receiveLine(line),
+                          icon: const Icon(Icons.add_task_outlined),
+                        )
+                      : null,
+                )),
+                FutureBuilder<List<Map<String, dynamic>>>(
+                  future: _repository.listPurchaseOrderReceipts(order.id),
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState == ConnectionState.waiting) {
+                      return const Padding(
+                        padding: EdgeInsets.all(12),
+                        child: LinearProgressIndicator(),
+                      );
+                    }
+                    if (snapshot.hasError) {
+                      return ListTile(
+                        dense: true,
+                        leading: const Icon(Icons.error_outline),
+                        title: const Text('تعذر تحميل سجل الاستلام'),
+                        subtitle: Text('${snapshot.error}'),
+                      );
+                    }
+                    final receipts = snapshot.data ?? const <Map<String, dynamic>>[];
+                    if (receipts.isEmpty) {
+                      return const ListTile(
+                        dense: true,
+                        leading: Icon(Icons.history),
+                        title: Text('لا يوجد سجل استلام بعد.'),
+                      );
+                    }
+                    return Column(
+                      children: [
+                        const Divider(),
+                        const ListTile(
+                          dense: true,
+                          leading: Icon(Icons.history),
+                          title: Text('سجل الاستلام'),
+                        ),
+                        ...receipts.map((receipt) {
+                          final receivedAt = DateTime.tryParse(
+                            receipt['received_at'] as String? ?? '',
+                          );
+                          return ListTile(
+                            dense: true,
+                            leading: const Icon(Icons.inventory_2_outlined, size: 18),
+                            title: Text('الكمية المستلمة: ${receipt['quantity']}'),
+                            subtitle: Text(
+                              receivedAt == null
+                                  ? 'تاريخ الاستلام غير متاح'
+                                  : receivedAt.toLocal().toString(),
+                            ),
+                          );
+                        }),
+                      ],
+                    );
+                  },
+                ),
+              ],
             ),
           ),
           _section<WorkshopInvoice>(
