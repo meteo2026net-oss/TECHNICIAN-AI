@@ -69,6 +69,23 @@ class CommerceRepository {
     }) as String;
   }
 
+  Future<List<Map<String, dynamic>>> listInventoryMovements(
+    String partId,
+  ) async {
+    _requireAuthenticated();
+    CommerceInputValidator.requiredText(partId, 'partId');
+    final rows = await _client
+        .from('inventory_movements')
+        .select('id, movement_type, quantity, note, created_at')
+        .eq('owner_id', _ownerId)
+        .eq('part_id', partId)
+        .order('created_at', ascending: false)
+        .limit(100);
+    return rows
+        .map((row) => Map<String, dynamic>.from(row))
+        .toList(growable: false);
+  }
+
   Future<List<InventoryPart>> listInventoryParts() async {
     _requireAuthenticated();
     final rows = await _client
