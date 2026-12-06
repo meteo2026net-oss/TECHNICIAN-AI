@@ -355,3 +355,11 @@
 - أضيف مرشح حالة إلى تبويب الصيانة يعرض جميع الحالات أو حالة محددة، ويعمل بالتزامن مع البحث النصي.
 - أضيفت دالة مشتركة `WorkOrderStatus.matchesFilter` واختبارات لحالة «الكل» والتصفية المحددة.
 - commits: [منطق التصفية](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/b70f5658abbd3b8218c954699ad0233fe7fabadd)، [الاختبارات](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/142532d2bc8ef283675761fc8cc806e01914cb05)، [واجهة التصفية](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/8b214d87777a14252093bdf957182998626a967b).
+
+## معاملات المشتريات والمدفوعات الذرية — 2026-12-06
+- أضيفت مسودة SQL لـ `receive_purchase_order_line`: تقفل أمر الشراء وبنده والمخزون، وتمنع استلام كمية تتجاوز المتبقي، وتحدث الكمية وسجل حركة المخزون وسجل الاستلام وحالة أمر الشراء ضمن معاملة واحدة.
+- أضيفت مسودة `record_invoice_payment`: تقفل الفاتورة، وترفض الدفع على المسودات/الفواتير الملغاة أو تجاوز الرصيد، ثم تسجل الدفعة وتحدث حالة الفاتورة ضمن معاملة واحدة.
+- أضيف سجل استلام `purchase_order_receipts` مع RLS وقراءة مقيدة بالمالك، ومنع الكتابة المباشرة من تطبيق الهاتف.
+- أضيف فحص حواجز ثابتة للمسودة الجديدة ضمن `scripts/check_supabase_drafts.py`.
+- commits: [RPC transactions draft](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/d28e4f6fc39696407d6deee39af5835106cdd24d)، [security guard tests](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/17af7c1b5b90ccf0f454817608b19534b76778e3)، [ربط المسودة بفحص CI](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/4aca23ab3697ef754fbb32576d3f14fceaa02566).
+- هذه مسودة تصميم غير مطبقة. يجب مراجعة توافق المفاتيح المركبة مع schema النهائية، واختبار التزامن والـ rollback وRLS على مشروع مستقل قبل الإنتاج.
