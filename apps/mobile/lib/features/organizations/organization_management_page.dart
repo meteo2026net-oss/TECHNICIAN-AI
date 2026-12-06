@@ -620,6 +620,7 @@ class _OrganizationManagementPageState extends State<OrganizationManagementPage>
                       return Column(
                         children: members.map((member) {
                           final protected = member.role == 'owner' ||
+                              member.userId == Supabase.instance.client.auth.currentUser?.id ||
                               (selected.role == 'admin' && member.role == 'admin');
                           return Card(
                             child: ListTile(
