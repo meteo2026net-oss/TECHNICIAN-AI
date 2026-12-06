@@ -25,7 +25,17 @@ class WorkshopFinancialSummary {
     required Iterable<WorkshopInvoice> invoices,
     required Iterable<InvoicePayment> payments,
     required Iterable<WorkshopExpense> expenses,
+    DateTime? fromInclusive,
+    DateTime? toExclusive,
   }) {
+    if (fromInclusive != null &&
+        toExclusive != null &&
+        !fromInclusive.isBefore(toExclusive)) {
+      throw ArgumentError('بداية الفترة يجب أن تسبق نهايتها.');
+    }
+    bool inPeriod(DateTime date) =>
+        (fromInclusive == null || !date.isBefore(fromInclusive)) &&
+        (toExclusive == null || date.isBefore(toExclusive));
     final invoiceList = invoices.toList(growable: false);
     final invoiceIds = invoiceList.map((invoice) => invoice.id).toSet();
     if (invoiceIds.length != invoiceList.length) {
@@ -36,20 +46,26 @@ class WorkshopFinancialSummary {
     var collected = 0;
     var outstanding = 0;
     for (final invoice in invoiceList) {
+      if (!inPeriod(invoice.issuedAt)) continue;
       if (invoice.totalMinor < 0) {
         throw ArgumentError.value(invoice.totalMinor, 'invoice.totalMinor');
       }
+      final allPayments = payments.toList(growable: false);
       final settlement = InvoiceSettlement.preview(
         invoice: invoice,
-        payments: payments,
+        payments: allPayments,
       );
       invoiceTotal += invoice.totalMinor;
-      collected += settlement.paidMinor;
+      collected += allPayments
+          .where((payment) =>
+              payment.invoiceId == invoice.id && inPeriod(payment.paidAt))
+          .fold<int>(0, (sum, payment) => sum + payment.amountMinor);
       outstanding += settlement.outstandingMinor;
     }
 
     var expenseTotal = 0;
     for (final expense in expenses) {
+      if (!inPeriod(expense.spentAt)) continue;
       if (expense.amountMinor < 0) {
         throw ArgumentError.value(expense.amountMinor, 'expense.amountMinor');
       }
