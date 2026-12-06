@@ -176,6 +176,26 @@ def main() -> None:
         if not re.search(pattern, cancellation.group(0), re.I | re.S):
             fail(message)
 
+    overdue_refresh = re.search(
+        r"create\s+or\s+replace\s+function\s+private\.refresh_overdue_workshop_invoices[\s\S]*?\$\$;",
+        transactions,
+        re.I,
+    )
+    if not overdue_refresh:
+        fail("commerce transactions: overdue refresh RPC body missing")
+    for pattern, message in (
+        (r"security\s+definer", "overdue refresh must be a private SECURITY DEFINER routine"),
+        (r"set\s+search_path\s*=\s*''", "overdue refresh must pin an empty search_path"),
+        (r"auth\.uid\(\)", "overdue refresh must derive identity from auth.uid()"),
+        (r"v_owner_id\s+is\s+null", "overdue refresh must reject unauthenticated calls"),
+        (r"owner_id\s*=\s*v_owner_id", "overdue refresh must only update the caller's invoices"),
+        (r"due_at\s*<\s*now\(\)", "overdue refresh must compare due dates to current time"),
+        (r"status\s+in\s*\('issued'\s*,\s*'partially_paid'\)", "overdue refresh must only transition open invoices"),
+        (r"set\s+status\s*=\s*'overdue'", "overdue refresh must persist overdue status"),
+    ):
+        if not re.search(pattern, overdue_refresh.group(0), re.I | re.S):
+            fail(message)
+
     invoice_void = re.search(
         r"create\s+or\s+replace\s+function\s+private\.void_workshop_invoice[\s\S]*?\$\$;",
         transactions,
