@@ -130,7 +130,7 @@ def main() -> None:
     for routine in (
         "create_purchase_order", "submit_purchase_order",
         "receive_purchase_order_line", "create_workshop_invoice",
-        "record_invoice_payment", "cancel_purchase_order",
+        "record_invoice_payment", "cancel_purchase_order", "void_workshop_invoice",
     ):
         if not re.search(
             rf"grant\s+execute\s+on\s+function\s+public\.{routine}\s*\(",
@@ -146,7 +146,7 @@ def main() -> None:
         fail("commerce transactions: receipt ledger RLS is not enabled")
     if not re.search(r"create\s+policy\s+[\w\"]+\s+on\s+public\.purchase_order_receipts\b", transactions, re.I):
         fail("commerce transactions: receipt ledger owner policy is missing")
-    for routine in ("create_purchase_order", "submit_purchase_order", "cancel_purchase_order", "create_workshop_invoice", "receive_purchase_order_line", "record_invoice_payment"):
+    for routine in ("create_purchase_order", "submit_purchase_order", "cancel_purchase_order", "create_workshop_invoice", "receive_purchase_order_line", "record_invoice_payment", "void_workshop_invoice"):
         if not re.search(r"create\s+or\s+replace\s+function\s+private\." + routine, transactions, re.I):
             fail(f"commerce transactions: private implementation missing for {routine}")
         public_wrapper = re.search(r"create\s+or\s+replace\s+function\s+public\." + routine + r"[\s\S]*?as\s+\$\$", transactions, re.I)
@@ -174,6 +174,26 @@ def main() -> None:
         (r"set\s+status\s*=\s*'cancelled'", "cancellation must persist the cancelled state"),
     ):
         if not re.search(pattern, cancellation.group(0), re.I | re.S):
+            fail(message)
+
+    invoice_void = re.search(
+        r"create\s+or\s+replace\s+function\s+private\.void_workshop_invoice[\s\S]*?\$\$;",
+        transactions,
+        re.I,
+    )
+    if not invoice_void:
+        fail("commerce transactions: invoice void RPC body missing")
+    for pattern, message in (
+        (r"security\s+definer", "invoice void must be a private SECURITY DEFINER routine"),
+        (r"set\s+search_path\s*=\s*''", "invoice void must pin an empty search_path"),
+        (r"auth\.uid\(\)", "invoice void must derive identity from auth.uid()"),
+        (r"v_owner_id\s+is\s+null", "invoice void must reject unauthenticated calls"),
+        (r"for\s+update", "invoice void must lock the invoice against concurrent payments"),
+        (r"v_status\s+not\s+in\s*\('issued'\s*,\s*'overdue'\)", "invoice void must reject paid, partial, draft and terminal invoices"),
+        (r"if\s+exists\s*\([\s\S]*?from\s+public\.invoice_payments", "invoice void must reject invoices with payment history"),
+        (r"set\s+status\s*=\s*'void'", "invoice void must persist the void state"),
+    ):
+        if not re.search(pattern, invoice_void.group(0), re.I | re.S):
             fail(message)
 
     # Verify the commerce RPCs enforce atomicity and caller ownership, not just their names.
