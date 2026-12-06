@@ -85,6 +85,32 @@ class CommerceRepository {
         .toList(growable: false);
   }
 
+
+  /// Returns the append-only stock ledger entries consumed by one repair order.
+  /// The owner filter is explicit in addition to backend RLS; work-order IDs are
+  /// validated before requiring a session so malformed input never reaches SQL.
+  Future<List<InventoryMovement>> listWorkOrderInventoryMovements(
+    String workOrderId,
+  ) async {
+    final validatedWorkOrderId =
+        CommerceInputValidator.uuid(workOrderId, 'workOrderId');
+    _requireAuthenticated();
+    final rows = await _client
+        .from('inventory_movements')
+        .select(
+          'id, part_id, work_order_id, movement_type, quantity, note, created_at',
+        )
+        .eq('owner_id', _ownerId)
+        .eq('work_order_id', validatedWorkOrderId)
+        .order('created_at', ascending: false)
+        .limit(200);
+    return rows
+        .map((row) => InventoryMovement.fromJson(
+              Map<String, dynamic>.from(row),
+            ))
+        .toList(growable: false);
+  }
+
   Future<List<InventoryPart>> listInventoryParts() async {
     _requireAuthenticated();
     final rows = await _client
