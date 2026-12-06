@@ -70,13 +70,12 @@ class OrganizationRepository {
       if (branchId == null || organizationId == null) continue;
       final membership = membershipByOrganization[organizationId];
       if (membership == null) continue;
-      // Owners and admins have organization-wide branch access. Managers and
-      // technicians must have an explicit assignment to the selected branch.
-      final hasOrganizationWideAccess =
-          membership.role == 'owner' || membership.role == 'admin';
-      if (!hasOrganizationWideAccess &&
-          !(assignedByOrganization[organizationId]?.contains(branchId) ??
-              false)) {
+      if (!OrganizationScopePolicy.canSelectBranch(
+        role: membership.role,
+        branchId: branchId,
+        assignedBranchIds:
+            assignedByOrganization[organizationId] ?? const <String>{},
+      )) {
         continue;
       }
 
