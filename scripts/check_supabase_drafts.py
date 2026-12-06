@@ -986,6 +986,54 @@ def main() -> None:
     ):
         fail("organizations: direct specialty subscription write policies are forbidden")
 
+
+    expense_rpc = re.search(
+        r"create\\s+or\\s+replace\\s+function\\s+private\\.create_workshop_expense[\\s\\S]*?\\$\\$;",
+        transactions, re.I,
+    )
+    if not expense_rpc:
+        fail("commerce transactions: private expense creation RPC missing")
+    for pattern, message in (
+        (r"security\\s+definer", "expense creation must use a private SECURITY DEFINER routine"),
+        (r"set\\s+search_path\\s*=\\s*''", "expense creation must pin an empty search_path"),
+        (r"auth\\.uid\\(\\)", "expense creation must derive owner from auth.uid()"),
+        (r"v_owner_id\\s+is\\s+null", "expense creation must reject unauthenticated callers"),
+        (r"p_amount_minor\\s+is\\s+null\\s+or\\s+p_amount_minor\\s*<=\\s*0", "expense creation must reject non-positive amounts"),
+        (r"workshop_suppliers[\\s\\S]*?owner_id\\s*=\\s*v_owner_id", "expense supplier must belong to the caller"),
+        (r"insert\\s+into\\s+public\\.workshop_expenses", "expense RPC must persist the validated expense"),
+    ):
+        if not re.search(pattern, expense_rpc.group(0), re.I | re.S):
+            fail(message)
+    if not re.search(
+        r"revoke\\s+all\\s+on\\s+function\\s+private\\.create_workshop_expense\\s*\\(\\s*text\\s*,\\s*text\\s*,\\s*bigint\\s*,\\s*uuid\\s*,\\s*text\\s*,\\s*timestamptz\\s*\\)\\s+from\\s+public\\s*,\\s*anon",
+        transactions, re.I,
+    ):
+        fail("commerce transactions: PUBLIC/anon execution not revoked for expense creation")
+    if not re.search(
+        r"grant\\s+execute\\s+on\\s+function\\s+private\\.create_workshop_expense[\\s\\S]*?to\\s+authenticated",
+        transactions, re.I,
+    ):
+        fail("commerce transactions: authenticated EXECUTE grant missing for expense creation")
+    if not re.search(
+        r"create\\s+or\\s+replace\\s+function\\s+public\\.create_workshop_expense[\\s\\S]*?security\\s+invoker",
+        transactions, re.I,
+    ):
+        fail("commerce transactions: public invoker wrapper missing for expense creation")
+    if re.search(
+        r"grant\\s+insert[^;]*on\\s+public\\.workshop_expenses",
+        schema, re.I | re.S,
+    ) or re.search(
+        r"create\\s+policy\\s+\\w+\\s+on\\s+public\\.workshop_expenses\\s+for\\s+(?:insert|all)\\b",
+        schema, re.I,
+    ):
+        fail("commerce schema: direct client expense inserts must be disabled")
+    if not re.search(
+        r"rpc\\('create_workshop_expense'",
+        (root / "apps/mobile/lib/features/commerce/commerce_repository.dart").read_text(encoding="utf-8"),
+        re.I,
+    ):
+        fail("commerce client: expense creation must use the trusted RPC")
+    
     print("PASS: SQL draft guardrails verified, including atomic commerce RPC invariants (static checks only; not a PostgreSQL, concurrency, or live RLS test).")
 
 if __name__ == "__main__":
