@@ -62,6 +62,42 @@ class OrganizationRepository {
     return OrganizationBranch.fromJson(row);
   }
 
+  Future<List<OrganizationMember>> listMembers(String organizationId) async {
+    _userId;
+    final rows = await _client
+        .from('organization_members')
+        .select('organization_id, user_id, role, membership_status, created_at')
+        .eq('organization_id', organizationId)
+        .order('created_at');
+    return rows.map(OrganizationMember.fromJson).toList(growable: false);
+  }
+
+  Future<void> manageMember({
+    required String organizationId,
+    required String memberUserId,
+    String? newRole,
+    String? newStatus,
+  }) async {
+    _userId;
+    const roles = {'admin', 'manager', 'technician', 'accountant', 'viewer'};
+    const statuses = {'active', 'suspended'};
+    if (newRole != null && !roles.contains(newRole)) {
+      throw ArgumentError.value(newRole, 'newRole');
+    }
+    if (newStatus != null && !statuses.contains(newStatus)) {
+      throw ArgumentError.value(newStatus, 'newStatus');
+    }
+    if (newRole == null && newStatus == null) {
+      throw ArgumentError('At least one membership change is required.');
+    }
+    await _client.rpc('manage_organization_member', params: {
+      'p_organization_id': organizationId,
+      'p_member_user_id': memberUserId,
+      'p_new_role': newRole,
+      'p_new_status': newStatus,
+    });
+  }
+
   Future<List<OrganizationInvitation>> listInvitations(
     String organizationId,
   ) async {
