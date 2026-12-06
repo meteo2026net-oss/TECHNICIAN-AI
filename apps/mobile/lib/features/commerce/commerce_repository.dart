@@ -14,6 +14,12 @@ class CommerceRepository {
 
   final SupabaseClient _client;
 
+  void _requireAuthenticated() {
+    if (_client.auth.currentUser?.id == null) {
+      throw const AuthException('يجب تسجيل الدخول أولاً.');
+    }
+  }
+
   String get _ownerId {
     final id = _client.auth.currentUser?.id;
     if (id == null) {
@@ -26,7 +32,7 @@ class CommerceRepository {
     required String purchaseOrderLineId,
     required int quantity,
   }) async {
-    _ownerId;
+    _requireAuthenticated();
     if (purchaseOrderLineId.trim().isEmpty) {
       throw ArgumentError.value(
         purchaseOrderLineId, 'purchaseOrderLineId');
@@ -65,7 +71,7 @@ class CommerceRepository {
       amountMinor: amountMinor,
       method: method,
     );
-    _ownerId;
+    _requireAuthenticated();
     return await _client.rpc('record_invoice_payment', params: {
       'p_invoice_id': invoiceId,
       'p_amount_minor': amountMinor,
