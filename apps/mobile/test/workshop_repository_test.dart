@@ -58,6 +58,16 @@ void main() {
     );
   });
 
+  test('requires authentication before requesting a valid status transition', () {
+    expect(
+      repository.updateWorkOrderStatus(
+        workOrderId: 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee',
+        status: 'diagnosing',
+      ),
+      throwsA(isA<AuthException>()),
+    );
+  });
+
   test('rejects malformed optional device identifiers before authentication', () {
     expect(
       repository.createWorkOrder(
