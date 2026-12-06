@@ -72,6 +72,18 @@ abstract final class CommerceInputValidator {
   }
 
 
+  static void validatePeriod({
+    required DateTime fromInclusive,
+    required DateTime toExclusive,
+    int maxDays = 400,
+  }) {
+    if (maxDays <= 0 ||
+        !fromInclusive.isBefore(toExclusive) ||
+        toExclusive.difference(fromInclusive) > Duration(days: maxDays)) {
+      throw ArgumentError('الفترة الزمنية غير صالحة أو تتجاوز الحد المسموح.');
+    }
+  }
+
   static void validatePayment({
     required String invoiceId,
     required int amountMinor,
