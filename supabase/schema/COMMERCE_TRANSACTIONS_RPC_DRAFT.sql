@@ -137,6 +137,62 @@ revoke all on function public.create_purchase_order(uuid, text, text, jsonb)
 grant execute on function public.create_purchase_order(uuid, text, text, jsonb)
   to authenticated;
 
+-- Submits a draft purchase order to the supplier. Only the owner may
+-- perform this transition, and an empty draft cannot be submitted.
+create or replace function private.submit_purchase_order(p_purchase_order_id uuid)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  v_owner_id uuid := auth.uid();
+  v_status text;
+begin
+  if v_owner_id is null then
+    raise exception 'Authentication required' using errcode = '42501';
+  end if;
+
+  select po.status into v_status
+    from public.purchase_orders po
+   where po.id = p_purchase_order_id and po.owner_id = v_owner_id
+   for update;
+
+  if not found then
+    raise exception 'Purchase order not found' using errcode = 'P0002';
+  end if;
+  if v_status <> 'draft' then
+    raise exception 'Only draft purchase orders can be submitted' using errcode = '22023';
+  end if;
+  if not exists (
+    select 1 from public.purchase_order_lines l
+     where l.purchase_order_id = p_purchase_order_id
+       and l.owner_id = v_owner_id
+  ) then
+    raise exception 'Cannot submit an empty purchase order' using errcode = '22023';
+  end if;
+
+  update public.purchase_orders
+     set status = 'submitted', updated_at = now()
+   where id = p_purchase_order_id and owner_id = v_owner_id;
+
+  return p_purchase_order_id;
+end;
+$;
+revoke all on function private.submit_purchase_order(uuid) from public, anon;
+grant execute on function private.submit_purchase_order(uuid) to authenticated;
+
+create or replace function public.submit_purchase_order(p_purchase_order_id uuid)
+returns uuid
+language sql
+security invoker
+set search_path = ''
+as $
+  select private.submit_purchase_order(p_purchase_order_id);
+$;
+revoke all on function public.submit_purchase_order(uuid) from public, anon;
+grant execute on function public.submit_purchase_order(uuid) to authenticated;
+
 -- Locks the order, line, and inventory item; writes receipt history, updates
 -- received quantity and stock, and derives order status in one transaction.
 create or replace function private.receive_purchase_order_line(
