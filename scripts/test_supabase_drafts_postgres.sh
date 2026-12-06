@@ -46,3 +46,6 @@ expect_denied "Duplicate branch assignment supplied" \
 
 expect_denied "Only an owner or admin may assign branches" \
   "set role authenticated; select set_config('request.jwt.claim.sub', '70000000-0000-4000-8000-000000000007', false); select public.set_organization_member_branches('30000000-0000-4000-8000-000000000003', '20000000-0000-4000-8000-000000000002', array[]::uuid[]);"
+
+expect_denied "Admins cannot change another admin branch scope" \
+  "set role authenticated; select set_config('request.jwt.claim.sub', '80000000-0000-4000-8000-000000000008', false); select public.set_organization_member_branches('30000000-0000-4000-8000-000000000003', '90000000-0000-4000-8000-000000000009', array[]::uuid[]);"
