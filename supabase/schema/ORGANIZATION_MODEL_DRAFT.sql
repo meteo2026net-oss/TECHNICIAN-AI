@@ -264,7 +264,7 @@ language plpgsql
 stable
 security definer
 set search_path = ''
-as $
+as $$
 declare
   v_user_id uuid := auth.uid();
 begin
@@ -304,7 +304,7 @@ begin
       )
   );
 end;
-$;
+$$;
 
 revoke all on function private.has_active_specialty_entitlement(uuid, text)
   from public, anon;
@@ -321,12 +321,12 @@ language sql
 stable
 security invoker
 set search_path = ''
-as $
+as $$
   select private.has_active_specialty_entitlement(
     p_organization_id,
     p_specialty_id
   );
-$;
+$$;
 revoke all on function public.has_active_specialty_entitlement(uuid, text)
   from public, anon;
 grant execute on function public.has_active_specialty_entitlement(uuid, text)
