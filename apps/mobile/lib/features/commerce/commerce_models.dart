@@ -188,12 +188,32 @@ class PurchaseOrder {
     }
     return total;
   }
+  static int _sumQuantities(Iterable<int> quantities) {
+    const maxSafeQuantity = 0x7FFFFFFFFFFFFFFF;
+    var total = 0;
+    for (final quantity in quantities) {
+      if (quantity < 0 || total > maxSafeQuantity - quantity) {
+        throw ArgumentError('إجمالي كميات طلب الشراء خارج النطاق المسموح.');
+      }
+      total += quantity;
+    }
+    return total;
+  }
+
   int get totalOrderedUnits =>
-      lines.fold(0, (total, line) => total + line.quantity);
+      _sumQuantities(lines.map((line) {
+        line.validate();
+        return line.quantity;
+      }));
+
   int get totalReceivedUnits =>
-      lines.fold(0, (total, line) => total + line.receivedQuantity);
+      _sumQuantities(lines.map((line) {
+        line.validate();
+        return line.receivedQuantity;
+      }));
+
   int get totalRemainingUnits =>
-      lines.fold(0, (total, line) => total + line.remainingQuantity);
+      _sumQuantities(lines.map((line) => line.remainingQuantity));
   bool get isFullyReceived =>
       lines.isNotEmpty && lines.every((line) => line.isFullyReceived);
   bool get isPartiallyReceived =>
