@@ -88,6 +88,7 @@ values
   ('c1000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000001', 'legacy private row'),
   ('c1000000-0000-4000-8000-000000000002', '10000000-0000-4000-8000-000000000001', 'existing organization only'),
   ('c1000000-0000-4000-8000-000000000003', '10000000-0000-4000-8000-000000000001', 'existing branch only'),
+  ('c1000000-0000-4000-8000-000000000004', '10000000-0000-4000-8000-000000000001', 'different branch customer'),
   ('c2000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000002', 'second owner legacy row');
 
 update public.customers
@@ -96,6 +97,11 @@ update public.customers
 update public.customers
    set branch_id = '40000000-0000-4000-8000-000000000004'
  where name = 'existing branch only';
+
+update public.customers
+   set organization_id = '30000000-0000-4000-8000-000000000003',
+       branch_id = '50000000-0000-4000-8000-000000000005'
+ where name = 'different branch customer';
 
 -- Seed the operational relationship graph before the scope backfill. Several
 -- children reference a customer already assigned to a shared organization;
