@@ -94,4 +94,93 @@ class CommerceRepository {
         .order('paid_at', ascending: false);
     return rows.map(InvoicePayment.fromJson).toList(growable: false);
   }
+  Future<List<WorkshopSupplier>> listSuppliers() async {
+    final rows = await _client
+        .from('workshop_suppliers')
+        .select()
+        .eq('owner_id', _ownerId)
+        .order('name', ascending: true);
+    return rows.map(WorkshopSupplier.fromJson).toList(growable: false);
+  }
+
+  Future<WorkshopSupplier> createSupplier({
+    required String name,
+    String? phone,
+    String? email,
+    String? taxNumber,
+    String? notes,
+  }) async {
+    CommerceInputValidator.validateSupplier(
+      name: name, phone: phone, email: email);
+    final row = await _client.from('workshop_suppliers').insert({
+      'owner_id': _ownerId,
+      'name': CommerceInputValidator.requiredText(name, 'name', maxLength: 180),
+      'phone': _optionalText(phone, 40),
+      'email': _optionalText(email, 254),
+      'tax_number': _optionalText(taxNumber, 80),
+      'notes': _optionalText(notes, 1000),
+    }).select().single();
+    return WorkshopSupplier.fromJson(row);
+  }
+
+  Future<List<WorkshopInvoice>> listInvoices() async {
+    final rows = await _client
+        .from('workshop_invoices')
+        .select()
+        .eq('owner_id', _ownerId)
+        .order('issued_at', ascending: false);
+    return rows.map(WorkshopInvoice.fromJson).toList(growable: false);
+  }
+
+  Future<List<WorkshopExpense>> listExpenses({
+    DateTime? fromInclusive,
+    DateTime? toExclusive,
+  }) async {
+    if (fromInclusive != null &&
+        toExclusive != null &&
+        !fromInclusive.isBefore(toExclusive)) {
+      throw ArgumentError('بداية الفترة يجب أن تسبق نهايتها.');
+    }
+    var query = _client.from('workshop_expenses').select().eq('owner_id', _ownerId);
+    if (fromInclusive != null) {
+      query = query.gte('spent_at', fromInclusive.toUtc().toIso8601String());
+    }
+    if (toExclusive != null) {
+      query = query.lt('spent_at', toExclusive.toUtc().toIso8601String());
+    }
+    final rows = await query.order('spent_at', ascending: false);
+    return rows.map(WorkshopExpense.fromJson).toList(growable: false);
+  }
+
+  Future<WorkshopExpense> createExpense({
+    required String category,
+    required String description,
+    required int amountMinor,
+    String? supplierId,
+    String? reference,
+    DateTime? spentAt,
+  }) async {
+    CommerceInputValidator.validateExpense(
+      category: category, description: description, amountMinor: amountMinor);
+    final row = await _client.from('workshop_expenses').insert({
+      'owner_id': _ownerId,
+      'category': CommerceInputValidator.requiredText(category, 'category', maxLength: 80),
+      'description': CommerceInputValidator.requiredText(description, 'description', maxLength: 500),
+      'amount_minor': amountMinor,
+      'supplier_id': _optionalText(supplierId, 80),
+      'reference': _optionalText(reference, 120),
+      'spent_at': (spentAt ?? DateTime.now()).toUtc().toIso8601String(),
+    }).select().single();
+    return WorkshopExpense.fromJson(row);
+  }
+
+  static String? _optionalText(String? value, int maxLength) {
+    final normalized = value?.trim();
+    if (normalized == null || normalized.isEmpty) return null;
+    if (normalized.runes.length > maxLength) {
+      throw ArgumentError.value(value, 'value', 'النص أطول من الحد المسموح.');
+    }
+    return normalized;
+  }
+
 }
