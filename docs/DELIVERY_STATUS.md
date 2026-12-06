@@ -146,3 +146,11 @@
 - أضيفت اختبارات وحدات للبريد الصحيح والخاطئ وحد الطول وكلمة المرور الفارغة.
 - commits: [validator](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/d15ee295b3abebb114afce79108c0dbdbc075c4e)، [auth UI](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/43afd9b3a088c414e74d5c4585bb41e22e85b0d1)، [tests](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/24bf99609e1cde004cd0723635129b32121624e9).
 - تشغيل CI رقم [47588082182](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47588082182) مرتبط بآخر تغييرات المصادقة، وكان في قائمة الانتظار عند تحديث الحالة.
+
+
+## تحسين طبقة خدمة المصادقة — 2026-12-06
+- نقل تطبيق قواعد التحقق من البريد وكلمة المرور إلى `AuthService` نفسه، وليس الاكتفاء باستدعائها من واجهة تسجيل الدخول.
+- أصبحت عمليات تسجيل الدخول وإنشاء الحساب واستعادة كلمة المرور تتحقق من البريد عبر `AuthInputValidator` قبل استدعاء Supabase؛ كما يُرفض حقل كلمة المرور الفارغ مع الحفاظ على النص المدخل كما هو.
+- هذا يمنع تجاوز التحقق عند استدعاء خدمة المصادقة من واجهات أو تدفقات أخرى مستقبلاً.
+- commit: [289c27d](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/289c27dca66f37cd74ccc6d623465fd415134664).
+- يلزم انتظار GitHub Actions المرتبط بهذا التغيير؛ لم تُعلن نتيجة CI بعد.
