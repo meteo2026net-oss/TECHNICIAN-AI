@@ -56,6 +56,17 @@ void main() {
     );
   });
 
+  test('validates issue identifiers before requiring a session', () {
+    expect(
+      repository.issuePartToWorkOrder(
+        workOrderId: 'not-a-uuid',
+        partId: 'also-not-a-uuid',
+        quantity: 1,
+      ),
+      throwsArgumentError,
+    );
+  });
+
   test('validates issue quantity before attempting a backend request', () {
     expect(
       repository.issuePartToWorkOrder(
