@@ -110,6 +110,7 @@ class PurchaseOrderLine {
 
   factory PurchaseOrderLine.fromJson(Map<String, dynamic> json) =>
       PurchaseOrderLine(
+        id: json['id'] as String?,
         partId: json['part_id'] as String,
         description: json['description'] as String,
         quantity: json['quantity'] as int,
