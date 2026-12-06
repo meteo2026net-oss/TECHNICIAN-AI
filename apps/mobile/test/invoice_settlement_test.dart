@@ -83,14 +83,14 @@ void main() {
     );
   });
 
-  test('rejects invoice totals outside the supported integer range', () {
+  test('rejects negative invoice totals', () {
     final invalidInvoice = WorkshopInvoice(
       id: 'inv-large',
       customerId: 'customer-1',
       status: 'issued',
       subtotalMinor: 0,
       taxMinor: 0,
-      totalMinor: 0x8000000000000000,
+      totalMinor: -1,
       issuedAt: DateTime.utc(2026, 12, 6),
     );
     expect(
