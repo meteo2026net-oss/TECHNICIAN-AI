@@ -395,6 +395,42 @@ def main() -> None:
         fail("commerce transactions: clients must not insert receipt ledger rows directly")
 
 
+    receipt_rpc = re.search(
+        r"create\s+or\s+replace\s+function\s+private\.receive_purchase_order_line[\s\S]*?\$\$;",
+        transactions,
+        re.I,
+    )
+    if not receipt_rpc:
+        fail("commerce transactions: purchase receipt RPC body missing")
+    for pattern, message in (
+        (r"security\s+definer", "purchase receipt must be a private SECURITY DEFINER routine"),
+        (r"set\s+search_path\s*=\s*''", "purchase receipt must pin an empty search_path"),
+        (r"auth\.uid\(\)", "purchase receipt must derive identity from auth.uid()"),
+        (r"p_quantity\s+is\s+null\s+or\s+p_quantity\s*<=\s*0", "purchase receipt must reject null/non-positive quantity"),
+        (r"v_order_status\s+not\s+in\s*\('submitted',\s*'partially_received'\)", "purchase receipt must reject closed orders"),
+        (r"p_quantity\s*>\s*v_ordered\s*-\s*v_received", "purchase receipt must bound receipt by remaining quantity without integer addition"),
+        (r"v_stock\s*>\s*2147483647\s*-\s*p_quantity", "purchase receipt must prevent stock integer overflow"),
+        (r"update\s+public\.purchase_order_lines[\s\S]*?received_quantity\s*=\s*received_quantity\s*\+\s*p_quantity", "purchase receipt must update received quantity atomically"),
+        (r"update\s+public\.parts_inventory[\s\S]*?quantity\s*=\s*quantity\s*\+\s*p_quantity", "purchase receipt must update inventory atomically"),
+        (r"insert\s+into\s+public\.inventory_movements", "purchase receipt must append an inventory ledger movement"),
+        (r"insert\s+into\s+public\.purchase_order_receipts", "purchase receipt must append a receipt audit record"),
+        (r"set\s+status\s*=\s*case[\s\S]*?then\s+'received'[\s\S]*?else\s+'partially_received'", "purchase receipt must derive order status from all received lines"),
+    ):
+        if not re.search(pattern, receipt_rpc.group(0), re.I | re.S):
+            fail(message)
+    if len(re.findall(r"\bfor\s+update\b", receipt_rpc.group(0), re.I)) < 3:
+        fail("purchase receipt must lock order, line, and inventory rows")
+    if not re.search(
+        r"revoke\s+all\s+on\s+function\s+private\.receive_purchase_order_line\s*\(uuid,\s*integer\)[\s\S]*?from\s+public,\s*anon",
+        transactions,
+        re.I,
+    ) or not re.search(
+        r"grant\s+execute\s+on\s+function\s+private\.receive_purchase_order_line\s*\(uuid,\s*integer\)[\s\S]*?to\s+authenticated",
+        transactions,
+        re.I,
+    ):
+        fail("purchase receipt private RPC must revoke PUBLIC/anon and grant authenticated execution")
+
     issue_part = re.search(
         r"create\s+or\s+replace\s+function\s+private\.issue_part_to_work_order[\s\S]*?\$\$;",
         transactions,
