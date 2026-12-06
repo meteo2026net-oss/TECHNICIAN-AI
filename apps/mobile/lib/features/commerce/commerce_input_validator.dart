@@ -66,6 +66,27 @@ abstract final class CommerceInputValidator {
     validReceivedQuantity(receivedQuantity, quantity);
   }
 
+
+  static void validatePayment({
+    required String invoiceId,
+    required int amountMinor,
+    required String method,
+  }) {
+    requiredText(invoiceId, 'invoiceId');
+    positiveAmountMinor(amountMinor, 'amountMinor');
+    requiredText(method, 'method', maxLength: 40);
+  }
+
+  static void validateExpense({
+    required String category,
+    required String description,
+    required int amountMinor,
+  }) {
+    requiredText(category, 'category', maxLength: 80);
+    requiredText(description, 'description', maxLength: 500);
+    positiveAmountMinor(amountMinor, 'amountMinor');
+  }
+
   static void validateSupplier({
     required String name,
     String? email,
