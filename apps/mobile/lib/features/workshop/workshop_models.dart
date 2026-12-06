@@ -100,7 +100,18 @@ class WorkshopCustomer {
     final phone = _WorkshopJson.optionalText(json, 'phone', maxLength: 40);
     final email = _WorkshopJson.optionalText(json, 'email', maxLength: 254);
     if (email != null &&
-        !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+
+        !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
+      throw const FormatException('بريد العميل الوارد غير صالح.');
+    }
+    return WorkshopCustomer(
+      id: _WorkshopJson.requiredText(json, 'id', maxLength: 64),
+      ownerId: _WorkshopJson.requiredText(json, 'owner_id', maxLength: 64),
+      name: _WorkshopJson.requiredText(json, 'name', maxLength: 160),
+      phone: phone,
+      email: email,
+      notes: _WorkshopJson.optionalText(json, 'notes', maxLength: 2000),
+    );
+  }
 
   Map<String, dynamic> toInsertJson() => {
         'name': name,
@@ -401,26 +412,6 @@ class WorkshopDashboardMetrics {
       outOfStockParts: parts.where((part) => part.isOutOfStock).length,
     );
   }
-}
-).hasMatch(email)) {
-      throw const FormatException('بريد العميل الوارد غير صالح.');
-    }
-    return WorkshopCustomer(
-      id: _WorkshopJson.requiredText(json, 'id', maxLength: 64),
-      ownerId: _WorkshopJson.requiredText(json, 'owner_id', maxLength: 64),
-      name: _WorkshopJson.requiredText(json, 'name', maxLength: 160),
-      phone: phone,
-      email: email,
-      notes: _WorkshopJson.optionalText(json, 'notes', maxLength: 2000),
-    );
-  }
-
-  Map<String, dynamic> toInsertJson() => {
-        'name': name,
-        'phone': phone,
-        'email': email,
-        'notes': notes,
-      };
 }
 
 class WorkOrder {
