@@ -356,6 +356,40 @@ class _CommerceManagementPageState extends State<CommerceManagementPage> {
     }
   }
 
+  Future<void> _submitPurchaseOrder(PurchaseOrder order) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('إرسال طلب الشراء'),
+        content: const Text(
+          'سيتم تحويل الطلب من مسودة إلى مرسل للمورد، وبعدها يمكن تسجيل الاستلام. هل تريد المتابعة؟',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('إلغاء'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('إرسال الطلب'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      await _repository.submitPurchaseOrder(order.id);
+      if (mounted) {
+        _refresh();
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('تم إرسال طلب الشراء.')),
+        );
+      }
+    } catch (error) {
+      _showError(error);
+    }
+  }
+
   Future<void> _receiveLine(PurchaseOrderLine line) async {
     final lineId = line.id;
     if (lineId == null || line.remainingQuantity <= 0) return;
@@ -493,6 +527,13 @@ class _CommerceManagementPageState extends State<CommerceManagementPage> {
               title: Text(order.reference?.trim().isNotEmpty == true
                   ? order.reference! : 'طلب ${order.id.substring(0, order.id.length > 8 ? 8 : order.id.length)}'),
               subtitle: Text('${_purchaseStatus(order.status)} • المتبقي: ${order.totalRemainingUnits} • الإجمالي: ${_money(order.totalMinor)}'),
+              trailing: order.status == PurchaseOrderStatus.draft
+                  ? IconButton(
+                      tooltip: 'إرسال للمورد',
+                      onPressed: () => _submitPurchaseOrder(order),
+                      icon: const Icon(Icons.send_outlined),
+                    )
+                  : null,
               children: order.lines.map((line) => ListTile(
                 dense: true,
                 title: Text(line.description),
