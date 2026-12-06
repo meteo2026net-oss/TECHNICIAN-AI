@@ -222,4 +222,42 @@ group('CustomerDevice', () {
     });
   });
 
+
+  group('WorkshopDashboardMetrics', () {
+    test('counts active work, delivery readiness and stock alerts', () {
+      final metrics = WorkshopDashboardMetrics.from(
+        workOrders: const [
+          WorkOrder(id: '1', ownerId: 'o', customerId: 'c', title: 'A', status: WorkOrderStatus.received),
+          WorkOrder(id: '2', ownerId: 'o', customerId: 'c', title: 'B', status: WorkOrderStatus.awaitingPart),
+          WorkOrder(id: '3', ownerId: 'o', customerId: 'c', title: 'C', status: WorkOrderStatus.ready),
+          WorkOrder(id: '4', ownerId: 'o', customerId: 'c', title: 'D', status: WorkOrderStatus.delivered),
+          WorkOrder(id: '5', ownerId: 'o', customerId: 'c', title: 'E', status: WorkOrderStatus.cancelled),
+        ],
+        inventory: const [
+          InventoryPart(id: 'p1', ownerId: 'o', name: 'A', quantity: 0, reorderLevel: 2),
+          InventoryPart(id: 'p2', ownerId: 'o', name: 'B', quantity: 2, reorderLevel: 2),
+          InventoryPart(id: 'p3', ownerId: 'o', name: 'C', quantity: 5, reorderLevel: 2),
+        ],
+      );
+
+      expect(metrics.openWorkOrders, 3);
+      expect(metrics.waitingForParts, 1);
+      expect(metrics.readyForDelivery, 1);
+      expect(metrics.lowStockParts, 2);
+      expect(metrics.outOfStockParts, 1);
+    });
+
+    test('returns zero counters for empty collections', () {
+      final metrics = WorkshopDashboardMetrics.from(
+        workOrders: const [],
+        inventory: const [],
+      );
+      expect(metrics.openWorkOrders, 0);
+      expect(metrics.waitingForParts, 0);
+      expect(metrics.readyForDelivery, 0);
+      expect(metrics.lowStockParts, 0);
+      expect(metrics.outOfStockParts, 0);
+    });
+  });
+
 }
