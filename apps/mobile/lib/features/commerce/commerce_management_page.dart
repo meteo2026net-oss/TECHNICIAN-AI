@@ -114,21 +114,24 @@ class _CommerceManagementPageState extends State<CommerceManagementPage> {
         ));
         return;
       }
-
       String? supplierId = suppliers.first.id;
-      String? partId = inventory.first.id;
-      final quantity = TextEditingController(text: '1');
-      final unitCost = TextEditingController(text: '0.00');
       final reference = TextEditingController();
       final notes = TextEditingController();
+      final lineEntries = <Map<String, dynamic>>[];
+      void addLine() => lineEntries.add({
+        'partId': inventory.first.id,
+        'quantity': TextEditingController(text: '1'),
+        'unitCost': TextEditingController(text: '0.00'),
+      });
+      addLine();
       try {
-        final values = await showDialog<Map<String, String>>(
+        final values = await showDialog<Map<String, dynamic>>(
           context: context,
           builder: (dialogContext) => StatefulBuilder(
             builder: (context, setDialogState) => AlertDialog(
               title: const Text('إنشاء طلب شراء'),
               content: SizedBox(
-                width: 480,
+                width: 520,
                 child: SingleChildScrollView(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
@@ -143,25 +146,63 @@ class _CommerceManagementPageState extends State<CommerceManagementPage> {
                         onChanged: (value) => setDialogState(() => supplierId = value),
                       ),
                       const SizedBox(height: 12),
-                      DropdownButtonFormField<String>(
-                        initialValue: partId,
-                        isExpanded: true,
-                        decoration: const InputDecoration(labelText: 'الصنف *'),
-                        items: inventory.map((part) => DropdownMenuItem(
-                          value: part.id,
-                          child: Text('${part.name} • المتوفر: ${part.quantity}'),
-                        )).toList(growable: false),
-                        onChanged: (value) => setDialogState(() => partId = value),
-                      ),
-                      TextField(
-                        controller: quantity,
-                        keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(labelText: 'الكمية المطلوبة *'),
-                      ),
-                      TextField(
-                        controller: unitCost,
-                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                        decoration: const InputDecoration(labelText: 'تكلفة الوحدة *'),
+                      ...lineEntries.asMap().entries.map((entry) {
+                        final index = entry.key;
+                        final line = entry.value;
+                        return Card(
+                          key: ValueKey(line),
+                          margin: const EdgeInsets.only(top: 8),
+                          child: Padding(
+                            padding: const EdgeInsets.all(12),
+                            child: Column(
+                              children: [
+                                Row(
+                                  children: [
+                                    Expanded(child: Text('بند ' + (index + 1).toString())),
+                                    if (lineEntries.length > 1)
+                                      IconButton(
+                                        tooltip: 'حذف البند',
+                                        onPressed: () => setDialogState(
+                                          () => lineEntries.removeAt(index),
+                                        ),
+                                        icon: const Icon(Icons.delete_outline),
+                                      ),
+                                  ],
+                                ),
+                                DropdownButtonFormField<String>(
+                                  initialValue: line['partId'] as String?,
+                                  isExpanded: true,
+                                  decoration: const InputDecoration(labelText: 'الصنف *'),
+                                  items: inventory.map((part) => DropdownMenuItem(
+                                    value: part.id,
+                                    child: Text(part.name + ' • المتوفر: ' + part.quantity.toString()),
+                                  )).toList(growable: false),
+                                  onChanged: (value) => setDialogState(
+                                    () => line['partId'] = value,
+                                  ),
+                                ),
+                                TextField(
+                                  controller: line['quantity'] as TextEditingController,
+                                  keyboardType: TextInputType.number,
+                                  decoration: const InputDecoration(labelText: 'الكمية المطلوبة *'),
+                                ),
+                                TextField(
+                                  controller: line['unitCost'] as TextEditingController,
+                                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                                  decoration: const InputDecoration(labelText: 'تكلفة الوحدة *'),
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      }),
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: TextButton.icon(
+                          onPressed: () => setDialogState(addLine),
+                          icon: const Icon(Icons.add),
+                          label: const Text('إضافة بند آخر'),
+                        ),
                       ),
                       TextField(
                         controller: reference,
@@ -189,11 +230,13 @@ class _CommerceManagementPageState extends State<CommerceManagementPage> {
                 FilledButton(
                   onPressed: () => Navigator.pop(dialogContext, {
                     'supplierId': supplierId ?? '',
-                    'partId': partId ?? '',
-                    'quantity': quantity.text,
-                    'unitCost': unitCost.text,
                     'reference': reference.text,
                     'notes': notes.text,
+                    'lines': lineEntries.map((line) => {
+                      'partId': line['partId'] as String? ?? '',
+                      'quantity': (line['quantity'] as TextEditingController).text,
+                      'unitCost': (line['unitCost'] as TextEditingController).text,
+                    }).toList(growable: false),
                   }),
                   child: const Text('إنشاء المسودة'),
                 ),
@@ -202,37 +245,44 @@ class _CommerceManagementPageState extends State<CommerceManagementPage> {
           ),
         );
         if (values == null) return;
-        final selectedPart = inventory.firstWhere(
-          (part) => part.id == values['partId'],
-        );
-        final requestedQuantity = int.tryParse(values['quantity']!.trim());
-        if (requestedQuantity == null || requestedQuantity <= 0) {
-          throw const FormatException('أدخل كمية صحيحة أكبر من صفر.');
+        final requestedLines = <PurchaseOrderLine>[];
+        final selectedPartIds = <String>{};
+        for (final rawLine in values['lines'] as List<Map<String, String>>) {
+          final selectedPartId = rawLine['partId']!;
+          if (!selectedPartIds.add(selectedPartId)) {
+            throw const FormatException('اختر صنفاً مختلفاً لكل بند؛ لا تكرر الصنف في الطلب نفسه.');
+          }
+          final selectedPart = inventory.firstWhere((part) => part.id == selectedPartId);
+          final requestedQuantity = int.tryParse(rawLine['quantity']!.trim());
+          if (requestedQuantity == null || requestedQuantity <= 0) {
+            throw const FormatException('أدخل كمية صحيحة أكبر من صفر لكل بند.');
+          }
+          requestedLines.add(PurchaseOrderLine(
+            partId: selectedPart.id,
+            description: selectedPart.name,
+            quantity: requestedQuantity,
+            unitCostMinor: _parseMinor(rawLine['unitCost']!),
+          ));
         }
         await _repository.createPurchaseOrder(
-          supplierId: values['supplierId']!,
-          reference: values['reference'],
-          notes: values['notes'],
-          lines: [
-            PurchaseOrderLine(
-              partId: selectedPart.id,
-              description: selectedPart.name,
-              quantity: requestedQuantity,
-              unitCostMinor: _parseMinor(values['unitCost']!),
-            ),
-          ],
+          supplierId: values['supplierId'] as String,
+          reference: values['reference'] as String,
+          notes: values['notes'] as String,
+          lines: requestedLines,
         );
         if (mounted) {
           _refresh();
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('تم إنشاء طلب الشراء كمسودة.')),
+            SnackBar(content: Text('تم إنشاء طلب الشراء (' + requestedLines.length.toString() + ' بند).')),
           );
         }
       } finally {
-        quantity.dispose();
-        unitCost.dispose();
         reference.dispose();
         notes.dispose();
+        for (final line in lineEntries) {
+          (line['quantity'] as TextEditingController).dispose();
+          (line['unitCost'] as TextEditingController).dispose();
+        }
       }
     } catch (error) {
       _showError(error);
