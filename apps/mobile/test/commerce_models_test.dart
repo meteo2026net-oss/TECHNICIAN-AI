@@ -498,4 +498,35 @@ void main() {
     });
   });
 
+
+  group('WorkshopFinancialSummary', () {
+    test('parses server totals and derives net cash', () {
+      final summary = WorkshopFinancialSummary.fromJson({
+        'invoiced_minor': 125000,
+        'received_minor': 90000,
+        'outstanding_minor': 35000,
+        'expenses_minor': 22000,
+        'period_from': '2026-12-01T00:00:00Z',
+        'period_to': '2027-01-01T00:00:00Z',
+      });
+      expect(summary.invoicedMinor, 125000);
+      expect(summary.receivedMinor, 90000);
+      expect(summary.outstandingMinor, 35000);
+      expect(summary.expensesMinor, 22000);
+      expect(summary.netCashMinor, 68000);
+    });
+
+    test('supports integer JSON values from PostgREST', () {
+      final summary = WorkshopFinancialSummary.fromJson({
+        'invoiced_minor': 100,
+        'received_minor': 80,
+        'outstanding_minor': 20,
+        'expenses_minor': 10,
+        'period_from': '2026-12-01T00:00:00Z',
+        'period_to': '2027-01-01T00:00:00Z',
+      });
+      expect(summary.netCashMinor, 70);
+    });
+  });
+
 }
