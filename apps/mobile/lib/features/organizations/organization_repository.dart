@@ -154,7 +154,6 @@ class OrganizationRepository {
     String? newRole,
     String? newStatus,
   }) async {
-    _userId;
     final scopeId = OrganizationInputValidator.id(organizationId, field: 'organizationId');
     final memberId = OrganizationInputValidator.id(memberUserId, field: 'memberUserId');
     const statuses = {'active', 'suspended'};
@@ -165,6 +164,7 @@ class OrganizationRepository {
     if (newRole == null && newStatus == null) {
       throw ArgumentError('At least one membership change is required.');
     }
+    _userId;
     await _client.rpc('manage_organization_member', params: {
       'p_organization_id': scopeId,
       'p_member_user_id': memberId,
@@ -197,11 +197,11 @@ class OrganizationRepository {
     required String role,
     String? branchId,
   }) async {
-    _userId;
     final scopeId = OrganizationInputValidator.id(organizationId, field: 'organizationId');
     final normalizedBranchId = OrganizationInputValidator.optionalId(branchId, field: 'branchId');
     final normalizedEmail = OrganizationInputValidator.email(email);
     final normalizedRole = OrganizationInputValidator.role(role);
+    _userId;
     final result = await _client.rpc(
       'create_organization_invitation',
       params: {
