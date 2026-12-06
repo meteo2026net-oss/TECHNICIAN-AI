@@ -139,6 +139,30 @@ void main() {
   });
 
   group('CommerceInputValidator - payments and expenses', () {
+    test('accepts a valid financial reporting period', () {
+      CommerceInputValidator.validatePeriod(
+        fromInclusive: DateTime.utc(2026, 1, 1),
+        toExclusive: DateTime.utc(2027, 1, 1),
+      );
+    });
+
+    test('rejects reversed and overlong financial reporting periods', () {
+      expect(
+        () => CommerceInputValidator.validatePeriod(
+          fromInclusive: DateTime.utc(2026, 2, 1),
+          toExclusive: DateTime.utc(2026, 1, 1),
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        () => CommerceInputValidator.validatePeriod(
+          fromInclusive: DateTime.utc(2025, 1, 1),
+          toExclusive: DateTime.utc(2026, 3, 1),
+        ),
+        throwsArgumentError,
+      );
+    });
+
     test('requires valid positive invoice payments', () {
       CommerceInputValidator.validatePayment(
         invoiceId: 'invoice-1',
