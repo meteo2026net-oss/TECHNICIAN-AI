@@ -198,6 +198,20 @@ class WorkshopRepository {
     return rows.map(InventoryMovement.fromJson).toList();
   }
 
+  Future<List<InventoryMovement>> listWorkOrderInventoryMovements(
+    String workOrderId,
+  ) async {
+    _ownerId;
+    final rows = await _client
+        .from('inventory_movements')
+        .select()
+        .eq('owner_id', _ownerId)
+        .eq('work_order_id', workOrderId)
+        .order('created_at', ascending: false)
+        .limit(100);
+    return rows.map(InventoryMovement.fromJson).toList(growable: false);
+  }
+
   Future<void> recordInventoryMovement({
     required String partId,
     required String movementType,
