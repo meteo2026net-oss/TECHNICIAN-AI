@@ -29,4 +29,19 @@ class WorkshopInputValidator {
     }
     return normalized;
   }
+  static String? optionalEmail(String? value) {
+    final normalized = optionalText(value, maxLength: 254);
+    if (normalized == null) return null;
+    final valid = RegExp(r'^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$')
+        .hasMatch(normalized);
+    if (!valid) {
+      throw ArgumentError.value(
+        value,
+        'email',
+        'يرجى إدخال عنوان بريد إلكتروني صالح.',
+      );
+    }
+    return normalized;
+  }
+
 }
