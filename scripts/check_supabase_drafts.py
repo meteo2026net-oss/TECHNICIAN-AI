@@ -21,6 +21,7 @@ EXPECTED_TABLES = {
     "organizations": (
         "organizations", "organization_members", "branches",
         "branch_members", "specialty_subscriptions", "organization_invitations",
+        "organization_member_events",
     ),
     "commerce": (
         "workshop_suppliers", "purchase_orders", "purchase_order_lines",
@@ -162,6 +163,40 @@ def main() -> None:
         re.I | re.S,
     ):
         fail("organizations: non-recursive manager RLS helper missing")
+
+    member_management = re.search(
+        r"create\s+or\s+replace\s+function\s+private\.manage_organization_member[\s\S]*?\$\$;",
+        organizations,
+        re.I,
+    )
+    if not member_management:
+        fail("organizations: guarded member management RPC missing")
+    for pattern, message in (
+        (r"security\s+definer", "member management must be SECURITY DEFINER"),
+        (r"set\s+search_path\s*=\s*''", "member management must pin empty search_path"),
+        (r"auth\.uid\(\)", "member management must derive actor from auth.uid()"),
+        (r"p_member_user_id\s*=\s*v_actor", "member management must prevent self privilege changes"),
+        (r"for\s+update", "member management must lock actor and target membership rows"),
+        (r"v_old_role\s*=\s*'owner'", "member management must protect owner membership"),
+        (r"v_actor_role\s*=\s*'admin'\s+and\s+v_old_role\s*=\s*'admin'", "admins must not manage peer admins"),
+        (r"v_new_role\s+not\s+in", "member management must allowlist roles"),
+        (r"v_new_status\s+not\s+in", "member management must allowlist membership statuses"),
+        (r"insert\s+into\s+public\.organization_member_events", "member changes must append an audit event"),
+    ):
+        if not re.search(pattern, member_management.group(0), re.I | re.S):
+            fail(message)
+    if not re.search(
+        r"create\s+or\s+replace\s+function\s+public\.manage_organization_member[\s\S]*?security\s+invoker",
+        organizations,
+        re.I | re.S,
+    ):
+        fail("organizations: public invoker wrapper missing for member management")
+    if not re.search(
+        r"create\s+policy\s+organization_member_events_read_managers\s+on\s+public\.organization_member_events",
+        organizations,
+        re.I,
+    ):
+        fail("organizations: member audit log read policy missing")
 
     hardening = drafts["commerce_hardening"]
     for table in ("purchase_orders", "purchase_order_lines", "workshop_invoices", "invoice_payments"):
