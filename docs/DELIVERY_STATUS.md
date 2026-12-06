@@ -254,3 +254,9 @@
 - commits: [model](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/7e2c0d94f803bb3a325a3c55e851f09def55c665)، [UI](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/7e2c0d94f803bb3a325a3c55e851f09def55c665)، [tests](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/449265eab776a1065b5b03b77532ebdeafe52fbd).
 - هذا تنبيه بصري على الرصيد الحالي فقط؛ لا ينشئ أوامر شراء تلقائية ولا يستبدل مراجعة المخزون من الخادم.
 - لم يظهر CI ناجح مرتبط بآخر تغييرات التحقق ومؤشرات المخزون حتى الآن.
+
+
+## تمييز الحالات النهائية لأوامر الصيانة — 2026-12-06
+- أضيفت `WorkOrderStatus.isTerminal` لتحديد حالتي «تم التسليم» و«ملغي» كحالتين نهائيتين على مستوى نموذج التطبيق.
+- أضيفت اختبارات للحالات النهائية والحالات غير النهائية. هذا يساعد الواجهات القادمة على إخفاء الإجراءات غير المناسبة، لكنه لا يغني عن فرض قواعد الانتقال في قاعدة البيانات.
+- commits: [model](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/68c3d0ae6442493a93a4b0af82320b6cf020a62c)، [tests](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/565f9ed6aac8bfd86cad9363e0f08927d5c2c104).
