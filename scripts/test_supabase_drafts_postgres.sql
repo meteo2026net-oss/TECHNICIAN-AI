@@ -317,6 +317,17 @@ select count(*) = 2 as manager_can_read_assignments
   \echo "FAIL: manager cannot inspect branch assignments"
   \quit 1
 \endif
+
+select count(*) >= 1 as manager_can_read_branch_audit
+  from public.branch_member_events
+ where organization_id = '30000000-0000-4000-8000-000000000003'
+\gset
+\if :manager_can_read_branch_audit
+  \echo "PASS: manager can read branch audit events"
+\else
+  \echo "FAIL: manager cannot read branch audit events"
+  \quit 1
+\endif
 reset role;
 
 set role authenticated;
@@ -341,6 +352,17 @@ select count(*) = 1 as technician_sees_own_assignment
   \echo "PASS: technician sees only own branch assignment"
 \else
   \echo "FAIL: technician branch assignment read scope is not self-only"
+  \quit 1
+\endif
+
+select count(*) = 0 as technician_cannot_read_branch_audit
+  from public.branch_member_events
+ where organization_id = '30000000-0000-4000-8000-000000000003'
+\gset
+\if :technician_cannot_read_branch_audit
+  \echo "PASS: technician cannot read manager branch audit events"
+\else
+  \echo "FAIL: technician read manager-only branch audit events"
   \quit 1
 \endif
 reset role;
