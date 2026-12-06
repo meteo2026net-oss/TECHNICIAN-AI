@@ -231,3 +231,10 @@
 - commits: [النموذج](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/0638095868ca8df843980c673ec3084d75edb447)، [واجهة الورشة](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/659984ee0676abd3a0f5fc2c495388177fe3a568)، [الاختبارات](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/c60bd66e2da3d73bf60006a41cd35de3db928e8f).
 - هذا تحسين واجهة/منطق عميل؛ تبقى قاعدة البيانات مسؤولة عن فرض الانتقال الذري والتحقق الأمني.
 - لم يظهر تشغيل CI مرتبط بآخر commit عند التحقق؛ لا تُعد هذه التغييرات مجتازة للاختبارات حتى ظهور نتيجة Actions ناجحة.
+
+
+## اكتمال تشغيل CI رقم 47588579670 — 2026-12-06
+- اكتمل التشغيل على commit `1b89e1966826da58a86a9069d95f00a649d7af8c` بنتيجة `success` بعد نجاح Analyze وTest وبناء ورفع Debug APK وRelease test APK وRelease test AAB.
+- الملفات الثلاثة متاحة في صفحة [GitHub Actions run #47588579670](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47588579670)، وتنتهي صلاحية artifacts في 2026-12-20 بحسب GitHub.
+- هذا التشغيل لا يشمل التغييرات اللاحقة الخاصة بتدفق اختيار التخصصات أو قائمة انتقالات حالات الصيانة؛ تشغيلاتها الأحدث ما زالت بانتظار التنفيذ/النتيجة.
+- بناء Release هنا باستخدام test signing فقط، وليس مفتاح توقيع نشر إنتاجي.
