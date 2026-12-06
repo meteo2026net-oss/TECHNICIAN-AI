@@ -250,4 +250,59 @@ void main() {
     );
   });
 
+
+  test('rejects invoice and receivable totals that exceed safe integer range', () {
+    const maxSafeMinor = 0x7FFFFFFFFFFFFFFF;
+    expect(
+      () => WorkshopFinancialSummary.preview(
+        invoices: [invoice('max', maxSafeMinor), invoice('extra', 1)],
+        payments: const [],
+        expenses: const [],
+      ),
+      throwsArgumentError,
+    );
+    expect(
+      () => WorkshopFinancialSummary.preview(
+        invoices: [
+          invoice('first', maxSafeMinor),
+          invoice('second', 1),
+        ],
+        payments: const [],
+        expenses: const [],
+      ),
+      throwsArgumentError,
+    );
+  });
+
+  test('rejects collection and expense totals outside safe integer range', () {
+    const maxSafeMinor = 0x7FFFFFFFFFFFFFFF;
+    expect(
+      () => WorkshopFinancialSummary.preview(
+        invoices: [invoice('a', maxSafeMinor)],
+        payments: [
+          payment('first', 'a', maxSafeMinor),
+          payment('second', 'a', 1),
+        ],
+        expenses: const [],
+      ),
+      throwsArgumentError,
+    );
+    expect(
+      () => WorkshopFinancialSummary.preview(
+        invoices: const [],
+        payments: const [],
+        expenses: [
+          WorkshopExpense(
+            id: 'too-large',
+            category: 'supplies',
+            description: 'Out-of-range amount',
+            amountMinor: maxSafeMinor + 1,
+            spentAt: issuedAt,
+          ),
+        ],
+      ),
+      throwsArgumentError,
+    );
+  });
+
 }
