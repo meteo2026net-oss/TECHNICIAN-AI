@@ -203,7 +203,9 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
             width: 520,
             child: movements.isEmpty
                 ? const Text('لا توجد قطع مسجلة لهذا الأمر.')
-                : ListView.separated(
+                : ConstrainedBox(
+                    constraints: const BoxConstraints(maxHeight: 420),
+                    child: ListView.separated(
                     shrinkWrap: true,
                     itemCount: movements.length,
                     separatorBuilder: (_, __) => const Divider(height: 1),
@@ -226,6 +228,7 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
                         ),
                       );
                     },
+                  ),
                   ),
           ),
           actions: [
