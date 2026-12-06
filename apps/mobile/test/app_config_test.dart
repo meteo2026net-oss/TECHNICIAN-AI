@@ -18,6 +18,43 @@ void main() {
     expect(config.isConfigured, isTrue);
   });
 
+  test('accepts an explicit HTTPS default port', () {
+    const config = AppConfig(
+      supabaseUrl: 'https://example.supabase.co:443/',
+      supabasePublishableKey: 'sb_publishable_test_key',
+    );
+    expect(config.isConfigured, isTrue);
+  });
+
+  test('rejects deceptive host suffixes and non-HTTPS URLs', () {
+    for (final url in [
+      'https://example.supabase.co.attacker.invalid',
+      'http://example.supabase.co',
+      'https://example.invalid',
+    ]) {
+      final config = AppConfig(
+        supabaseUrl: url,
+        supabasePublishableKey: 'sb_publishable_test_key',
+      );
+      expect(config.isConfigured, isFalse, reason: url);
+    }
+  });
+
+  test('rejects URLs with credentials, paths, queries, or fragments', () {
+    for (final url in [
+      'https://user@example.supabase.co',
+      'https://example.supabase.co/other',
+      'https://example.supabase.co?debug=true',
+      'https://example.supabase.co#fragment',
+    ]) {
+      final config = AppConfig(
+        supabaseUrl: url,
+        supabasePublishableKey: 'sb_publishable_test_key',
+      );
+      expect(config.isConfigured, isFalse, reason: url);
+    }
+  });
+
   test('rejects a secret key in the public client configuration', () {
     const config = AppConfig(
       supabaseUrl: 'https://example.supabase.co',
