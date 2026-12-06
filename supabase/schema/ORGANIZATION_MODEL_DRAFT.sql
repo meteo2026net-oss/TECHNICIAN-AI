@@ -1,4 +1,8 @@
 -- DESIGN DRAFT ONLY — NOT A MIGRATION; NOT APPLIED TO SUPABASE.
+-- Privileged implementation functions live in the non-exposed private schema.
+create schema if not exists private;
+revoke all on schema private from public, anon;
+grant usage on schema private to authenticated;
 -- Review, split into ordered migrations, and test with separate users before use.
 -- Subscription status and roles must never be writable by the mobile client.
 
@@ -101,7 +105,7 @@ grant select on public.specialty_subscriptions to authenticated;
 
 -- Create the organization and its first owner membership in one transaction.
 -- The mobile client cannot directly insert roles or assign membership rows.
-create or replace function public.create_organization_with_owner(p_name text)
+create or replace function private.create_organization_with_owner(p_name text)
 returns uuid
 language plpgsql
 security definer
@@ -128,6 +132,9 @@ begin
     v_organization_id, v_user_id, 'owner', 'active'
   );
 
+  insert into public.branches (organization_id, name, code, is_default)
+  values (v_organization_id, 'الفرع الرئيسي', 'MAIN', true);
+
   return v_organization_id;
 end;
 $;
@@ -136,6 +143,19 @@ revoke all on function public.create_organization_with_owner(text)
   from public, anon;
 grant execute on function public.create_organization_with_owner(text)
   to authenticated;
+
+
+-- Public RPC wrapper is SECURITY INVOKER; privileged implementation stays private.
+create or replace function public.create_organization_with_owner(p_name text)
+returns uuid
+language sql
+security invoker
+set search_path = ''
+as $$
+  select private.create_organization_with_owner(p_name);
+$$;
+revoke all on function public.create_organization_with_owner(text) from public, anon;
+grant execute on function public.create_organization_with_owner(text) to authenticated;
 
 -- An organization creator may read it before the first membership row exists.
 create policy organizations_read_member_or_creator
