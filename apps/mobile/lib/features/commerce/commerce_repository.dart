@@ -58,12 +58,13 @@ class CommerceRepository {
     if (quantity <= 0) {
       throw ArgumentError.value(quantity, 'quantity');
     }
+    final validatedNote = _optionalText(note, 500);
     _requireAuthenticated();
     return await _client.rpc('record_inventory_movement', params: {
       'p_part_id': validatedPartId,
       'p_movement_type': movementType,
       'p_quantity': quantity,
-      'p_note': _optionalText(note, 500),
+      'p_note': validatedNote,
     }) as String;
   }
 
@@ -102,11 +103,13 @@ class CommerceRepository {
   }) async {
     final validatedSupplierId = CommerceInputValidator.uuid(supplierId, 'supplierId');
     CommerceInputValidator.validatePurchaseOrderLines(lines);
+    final validatedReference = _optionalText(reference, 120);
+    final validatedNotes = _optionalText(notes, 1000);
     _requireAuthenticated();
     final id = await _client.rpc('create_purchase_order', params: {
       'p_supplier_id': validatedSupplierId,
-      'p_reference': _optionalText(reference, 120),
-      'p_notes': _optionalText(notes, 1000),
+      'p_reference': validatedReference,
+      'p_notes': validatedNotes,
       'p_lines': lines.map((line) => {
         'part_id': line.partId,
         'description': line.description,
@@ -180,14 +183,16 @@ class CommerceRepository {
       amountMinor: amountMinor,
       method: method,
     );
-    _requireAuthenticated();
     final validatedInvoiceId = CommerceInputValidator.uuid(invoiceId, 'invoiceId');
+    final validatedMethod = CommerceInputValidator.requiredText(
+        method, 'method', maxLength: 40);
+    final validatedReference = _optionalText(reference, 120);
+    _requireAuthenticated();
     return await _client.rpc('record_invoice_payment', params: {
       'p_invoice_id': validatedInvoiceId,
       'p_amount_minor': amountMinor,
-      'p_method': CommerceInputValidator.requiredText(
-        method, 'method', maxLength: 40),
-      'p_reference': _optionalText(reference, 120),
+      'p_method': validatedMethod,
+      'p_reference': validatedReference,
     }) as String;
   }
 
@@ -222,13 +227,19 @@ class CommerceRepository {
   }) async {
     CommerceInputValidator.validateSupplier(
       name: name, phone: phone, email: email);
+    final validatedName = CommerceInputValidator.requiredText(name, 'name', maxLength: 180);
+    final validatedPhone = _optionalText(phone, 40);
+    final validatedEmail = _optionalText(email, 254);
+    final validatedTaxNumber = _optionalText(taxNumber, 80);
+    final validatedNotes = _optionalText(notes, 1000);
+    final ownerId = _ownerId;
     final row = await _client.from('workshop_suppliers').insert({
-      'owner_id': _ownerId,
-      'name': CommerceInputValidator.requiredText(name, 'name', maxLength: 180),
-      'phone': _optionalText(phone, 40),
-      'email': _optionalText(email, 254),
-      'tax_number': _optionalText(taxNumber, 80),
-      'notes': _optionalText(notes, 1000),
+      'owner_id': ownerId,
+      'name': validatedName,
+      'phone': validatedPhone,
+      'email': validatedEmail,
+      'tax_number': validatedTaxNumber,
+      'notes': validatedNotes,
     }).select().single();
     return WorkshopSupplier.fromJson(row);
   }
@@ -325,15 +336,20 @@ class CommerceRepository {
   }) async {
     CommerceInputValidator.validateExpense(
       category: category, description: description, amountMinor: amountMinor);
+    final validatedCategory = CommerceInputValidator.requiredText(category, 'category', maxLength: 80);
+    final validatedDescription = CommerceInputValidator.requiredText(description, 'description', maxLength: 500);
+    final validatedSupplierId = supplierId == null || supplierId.trim().isEmpty
+        ? null
+        : CommerceInputValidator.uuid(supplierId, 'supplierId');
+    final validatedReference = _optionalText(reference, 120);
+    final ownerId = _ownerId;
     final row = await _client.from('workshop_expenses').insert({
-      'owner_id': _ownerId,
-      'category': CommerceInputValidator.requiredText(category, 'category', maxLength: 80),
-      'description': CommerceInputValidator.requiredText(description, 'description', maxLength: 500),
+      'owner_id': ownerId,
+      'category': validatedCategory,
+      'description': validatedDescription,
       'amount_minor': amountMinor,
-      'supplier_id': supplierId == null || supplierId.trim().isEmpty
-          ? null
-          : CommerceInputValidator.uuid(supplierId, 'supplierId'),
-      'reference': _optionalText(reference, 120),
+      'supplier_id': validatedSupplierId,
+      'reference': validatedReference,
       'spent_at': (spentAt ?? DateTime.now()).toUtc().toIso8601String(),
     }).select().single();
     return WorkshopExpense.fromJson(row);
