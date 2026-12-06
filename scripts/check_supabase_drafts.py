@@ -146,12 +146,12 @@ def main() -> None:
         re.I | re.S,
     ):
         fail("invoice_payments must use a restricted INSERT column grant")
-    if not re.search(
+    if re.search(
         r"grant\s+insert\s*\([^)]*\)\s+on\s+public\.workshop_expenses\s+to\s+authenticated",
         commerce,
         re.I | re.S,
     ):
-        fail("workshop_expenses must use a restricted INSERT column grant")
+        fail("workshop_expenses inserts must be restricted to the trusted RPC")
 
     # Privileged routines belong only in private; public entry points are invoker wrappers.
     for name in ("workshop", "organizations"):
