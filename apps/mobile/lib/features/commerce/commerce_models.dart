@@ -75,7 +75,8 @@ class PurchaseOrderLine {
   final int receivedQuantity;
 
   int get lineTotalMinor => quantity * unitCostMinor;
-  int get remainingQuantity => (quantity - receivedQuantity).clamp(0, quantity);
+  int get remainingQuantity =>
+      (quantity - receivedQuantity).clamp(0, quantity).toInt();
   bool get isFullyReceived => quantity > 0 && receivedQuantity >= quantity;
   bool get isPartiallyReceived =>
       receivedQuantity > 0 && receivedQuantity < quantity;
