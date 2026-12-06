@@ -203,6 +203,7 @@ void main() {
 
     test('receives additional units without mutating the original line', () {
       const original = PurchaseOrderLine(
+        id: 'line-3',
         partId: 'part-3',
         description: 'Charging port',
         quantity: 5,
@@ -213,6 +214,7 @@ void main() {
       final updated = original.receive(2);
 
       expect(original.receivedQuantity, 1);
+      expect(updated.id, original.id);
       expect(updated.receivedQuantity, 3);
       expect(updated.remainingQuantity, 2);
       expect(updated.isPartiallyReceived, isTrue);
@@ -415,6 +417,7 @@ void main() {
         notes: 'Urgent',
         lines: const [
           PurchaseOrderLine(
+            id: 'line-json',
             partId: 'part-json',
             description: 'Screen',
             quantity: 3,
@@ -432,6 +435,7 @@ void main() {
       expect(restored.createdAt, order.createdAt);
       expect(restored.reference, order.reference);
       expect(restored.notes, order.notes);
+      expect(restored.lines.single.id, order.lines.single.id);
       expect(restored.lines.single.toJson(), order.lines.single.toJson());
     });
 
