@@ -187,6 +187,30 @@ def main() -> None:
             fail(message)
 
     if not re.search(
+        r"p_quantity\s+is\s+null\s+or\s+p_quantity\s*<=\s*0",
+        inventory_receipt.group(0),
+        re.I,
+    ):
+        fail("inventory movement must reject null and non-positive quantities")
+
+    inventory_part = re.search(
+        r"create\s+or\s+replace\s+function\s+private\.create_inventory_part[\s\S]*?\$\$;",
+        workshop,
+        re.I,
+    )
+    if not inventory_part:
+        fail("workshop: create inventory part RPC body missing")
+    for pattern, message in (
+        (r"security\s+definer", "inventory creation must be a private SECURITY DEFINER routine"),
+        (r"set\s+search_path\s*=\s*''", "inventory creation must pin an empty search_path"),
+        (r"p_quantity\s+is\s+null\s+or\s+p_quantity\s*<\s*0", "opening stock must reject null and negative quantities"),
+        (r"p_reorder_level\s+is\s+null\s+or\s+p_reorder_level\s*<\s*0", "reorder level must reject null and negative quantities"),
+        (r"insert\s+into\s+public\.inventory_movements", "opening stock must append an inventory ledger entry"),
+    ):
+        if not re.search(pattern, inventory_part.group(0), re.I | re.S):
+            fail(message)
+
+    if not re.search(
         r"grant\s+insert\s*\(\s*owner_id\s*,\s*customer_id\s*,\s*device_id\s*,\s*title\s*,\s*description\s*\)\s+on\s+public\.work_orders\s+to\s+authenticated",
         workshop,
         re.I,
