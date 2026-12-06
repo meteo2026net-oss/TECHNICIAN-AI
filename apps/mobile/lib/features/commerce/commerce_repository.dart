@@ -276,6 +276,29 @@ class CommerceRepository {
     return rows.map(WorkshopInvoice.fromJson).toList(growable: false);
   }
 
+  Future<WorkshopFinancialSummary> getFinancialSummary({
+    required DateTime fromInclusive,
+    required DateTime toExclusive,
+  }) async {
+    _requireAuthenticated();
+    if (!fromInclusive.isBefore(toExclusive)) {
+      throw ArgumentError('بداية الفترة يجب أن تسبق نهايتها.');
+    }
+    final result = await _client.rpc(
+      'get_workshop_financial_summary',
+      params: {
+        'p_from': fromInclusive.toUtc().toIso8601String(),
+        'p_to': toExclusive.toUtc().toIso8601String(),
+      },
+    );
+    if (result is! Map) {
+      throw StateError('استجابة تقرير الحسابات غير صالحة.');
+    }
+    return WorkshopFinancialSummary.fromJson(
+      Map<String, dynamic>.from(result),
+    );
+  }
+
   Future<List<WorkshopExpense>> listExpenses({
     DateTime? fromInclusive,
     DateTime? toExclusive,
