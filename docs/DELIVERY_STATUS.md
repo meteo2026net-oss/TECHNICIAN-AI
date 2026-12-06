@@ -198,3 +198,18 @@
 - الملفات: `apps/mobile/lib/features/specialties/specialty_entitlement.dart` و`apps/mobile/test/specialty_entitlement_test.dart`.
 - commits: [model](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/0efec9e72e5c4866071a64703edc8c6fa04b3dda) و[tests](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/7631517bd8af4a5597b2be241e51335239719cc7).
 - هذا نموذج قراءة فقط ولا ينشئ اشتراكاً ولا يمنح صلاحية مدفوعة؛ يجب أن يظل الخادم وRLS مصدر القرار الأمني. لم يظهر بعد تشغيل CI مرتبط بهذه التغييرات عند آخر فحص.
+
+## اكتمال تشغيل CI رقم 47588579670 — 2026-12-06
+- اكتمل التشغيل بنتيجة **success** على commit `1b89e1966826da58a86a9069d95f00a649d7af8c`.
+- نجح Flutter analyze والاختبارات وبناء Debug APK وRelease test APK وRelease test AAB ورفع الملفات الثلاثة.
+- artifacts المسجلة لدى GitHub حتى 2026-12-20:
+  - `technician-ai-debug-apk` — 72,345,911 bytes.
+  - `technician-ai-release-test-apk` — 24,333,839 bytes.
+  - `technician-ai-release-test-aab` — 42,943,322 bytes.
+- SHA-256 كما سجله GitHub:
+  - Debug APK: `ac431a37b1ad07f8ce4adc1e7578f1ae7c9889678bbfe0c6d09844a4f1b2084a`.
+  - Release test APK: `104a5fca67c26e2e632f15ba965fdd3dda35f29101b783f3619bad77403910f1`.
+  - Release test AAB: `a1a9a89a24f4bbfb27096a440f063e2ad5a7d949008bcade522b78960d633538`.
+- رابط التشغيل: https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47588579670
+- هذه ملفات بناء تجريبية؛ Release APK/AAB يستخدمان test signing ولا يمثلان توقيع النشر النهائي في Google Play.
+- نجاح CI يثبت التحليل والاختبارات والبناء لهذه النسخة البرمجية فقط، ولا يثبت اكتمال تكامل Backend أو اختبارات RLS على قاعدة فعلية.
