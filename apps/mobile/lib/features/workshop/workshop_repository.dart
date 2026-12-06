@@ -277,7 +277,7 @@ class WorkshopRepository {
       'p_part_id': validatedPartId,
       'p_movement_type': movementType,
       'p_quantity': quantity,
-      'p_note': WorkshopInputValidator.optionalText(note),
+      'p_note': WorkshopInputValidator.optionalText(note, maxLength: 500),
     });
   }
 
