@@ -61,7 +61,24 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
   Widget _dashboardSummary() => FutureBuilder<WorkshopDashboardMetrics>(
         future: _dashboard,
         builder: (context, snapshot) {
-          if (snapshot.hasError) return const SizedBox.shrink();
+          if (snapshot.hasError) {
+            return Card(
+              margin: const EdgeInsets.fromLTRB(12, 10, 12, 4),
+              child: ListTile(
+                leading: Icon(
+                  Icons.error_outline,
+                  color: Theme.of(context).colorScheme.error,
+                ),
+                title: const Text('تعذر تحميل ملخص الورشة'),
+                subtitle: const Text('تحقق من الاتصال ثم أعد المحاولة.'),
+                trailing: IconButton(
+                  tooltip: 'إعادة المحاولة',
+                  onPressed: _refresh,
+                  icon: const Icon(Icons.refresh),
+                ),
+              ),
+            );
+          }
           if (!snapshot.hasData) {
             return const LinearProgressIndicator(minHeight: 2);
           }
