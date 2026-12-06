@@ -134,6 +134,23 @@ def main() -> None:
     ):
         fail("workshop: authenticated work-order INSERT grant must include optional device_id")
 
+    device_column_position = workshop.lower().find(
+        "alter table public.work_orders"
+    )
+    device_column_statement = workshop.lower().find(
+        "add column if not exists device_id uuid"
+    )
+    device_insert_grant = workshop.lower().find(
+        "grant insert (owner_id, customer_id, device_id, title, description)"
+    )
+    if (
+        device_column_position < 0
+        or device_column_statement < device_column_position
+        or device_insert_grant < 0
+        or device_column_statement > device_insert_grant
+    ):
+        fail("workshop: device_id column must be added before its column-level INSERT grant")
+
     for pattern, message in (
         (r"device_id\s+uuid", "work orders must support an optional registered device"),
         (r"unique\s*\(id,\s*owner_id,\s*customer_id\)", "customer devices must expose the composite ownership key"),
