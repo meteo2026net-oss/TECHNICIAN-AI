@@ -341,6 +341,50 @@ select
   \quit 1
 \endif
 
+select count(*) = 13 as all_branch_org_foreign_keys_validated
+  from pg_constraint
+ where conname in (
+   'customers_branch_org_fk',
+   'work_orders_branch_org_fk',
+   'work_order_status_history_branch_org_fk',
+   'parts_inventory_branch_org_fk',
+   'customer_devices_branch_org_fk',
+   'inventory_movements_branch_org_fk',
+   'workshop_suppliers_branch_org_fk',
+   'purchase_orders_branch_org_fk',
+   'purchase_order_lines_branch_org_fk',
+   'purchase_order_receipts_branch_org_fk',
+   'workshop_invoices_branch_org_fk',
+   'invoice_payments_branch_org_fk',
+   'workshop_expenses_branch_org_fk'
+ )
+ and convalidated
+\gset
+\if :all_branch_org_foreign_keys_validated
+  \echo "PASS: all 13 operational tables enforce validated branch-to-organization foreign keys"
+\else
+  \echo "FAIL: operational branch-to-organization constraints are missing or unvalidated"
+  \quit 1
+\endif
+
+do $
+declare
+  v_rejected boolean := false;
+begin
+  begin
+    update public.customers
+       set branch_id = 'd0000000-0000-4000-8000-00000000000d'
+     where id = 'c1000000-0000-4000-8000-000000000002';
+  exception when foreign_key_violation then
+    v_rejected := true;
+  end;
+  if not v_rejected then
+    raise exception 'Cross-organization branch assignment was not rejected';
+  end if;
+end;
+$;
+\echo "PASS: operational row cannot reference a branch from another organization"
+
 select exists (
   select 1 from public.customers
    where name = 'existing organization only'
