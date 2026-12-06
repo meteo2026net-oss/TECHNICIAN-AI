@@ -384,6 +384,58 @@ group('CustomerDevice', () {
       });
       expect(movement.workOrderId, isNull);
     });
+
+    test('rejects unknown movement types and invalid quantities', () {
+      final base = {
+        'id': 'movement-3',
+        'part_id': 'part-1',
+        'movement_type': 'in',
+        'quantity': 1,
+        'created_at': '2026-12-06T10:00:00.000Z',
+        'note': null,
+        'work_order_id': null,
+      };
+      expect(
+        () => InventoryMovement.fromJson({...base, 'movement_type': 'transfer'}),
+        throwsFormatException,
+      );
+      expect(
+        () => InventoryMovement.fromJson({...base, 'quantity': 0}),
+        throwsFormatException,
+      );
+      expect(
+        () => InventoryMovement.fromJson({...base, 'quantity': -1}),
+        throwsFormatException,
+      );
+      expect(
+        () => InventoryMovement.fromJson({...base, 'quantity': 2147483648}),
+        throwsFormatException,
+      );
+      expect(
+        () => InventoryMovement.fromJson({...base, 'quantity': 1.5}),
+        throwsFormatException,
+      );
+    });
+
+    test('rejects overlong notes and malformed work-order references', () {
+      final base = {
+        'id': 'movement-4',
+        'part_id': 'part-1',
+        'movement_type': 'out',
+        'quantity': 1,
+        'created_at': '2026-12-06T10:00:00.000Z',
+        'note': null,
+        'work_order_id': null,
+      };
+      expect(
+        () => InventoryMovement.fromJson({...base, 'note': 'x' * 501}),
+        throwsFormatException,
+      );
+      expect(
+        () => InventoryMovement.fromJson({...base, 'work_order_id': 42}),
+        throwsFormatException,
+      );
+    });
   });
 
 }
