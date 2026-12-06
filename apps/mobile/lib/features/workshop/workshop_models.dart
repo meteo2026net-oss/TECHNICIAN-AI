@@ -231,3 +231,42 @@ class InventoryMovement {
         note: json['note'] as String?,
       );
 }
+
+
+/// Read-only operational counters for the workshop dashboard.
+/// Counts are derived from the rows already visible to the signed-in user;
+/// tenant isolation and authoritative filtering remain backend responsibilities.
+class WorkshopDashboardMetrics {
+  const WorkshopDashboardMetrics({
+    required this.openWorkOrders,
+    required this.waitingForParts,
+    required this.readyForDelivery,
+    required this.lowStockParts,
+    required this.outOfStockParts,
+  });
+
+  final int openWorkOrders;
+  final int waitingForParts;
+  final int readyForDelivery;
+  final int lowStockParts;
+  final int outOfStockParts;
+
+  factory WorkshopDashboardMetrics.from({
+    required Iterable<WorkOrder> workOrders,
+    required Iterable<InventoryPart> inventory,
+  }) {
+    final orders = workOrders.toList(growable: false);
+    final parts = inventory.toList(growable: false);
+    return WorkshopDashboardMetrics(
+      openWorkOrders: orders.where((order) =>
+          !WorkOrderStatus.isTerminal(order.status)).length,
+      waitingForParts: orders
+          .where((order) => order.status == WorkOrderStatus.awaitingPart)
+          .length,
+      readyForDelivery:
+          orders.where((order) => order.status == WorkOrderStatus.ready).length,
+      lowStockParts: parts.where((part) => part.isLowStock).length,
+      outOfStockParts: parts.where((part) => part.isOutOfStock).length,
+    );
+  }
+}
