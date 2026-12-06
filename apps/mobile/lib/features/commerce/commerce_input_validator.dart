@@ -1,5 +1,6 @@
 /// Client-side validation for purchasing and accounting inputs.
-/// Server-side validation remains mandatory.
+///
+/// Server-side validation remains mandatory for persisted transactions.
 abstract final class CommerceInputValidator {
   static String requiredText(String value, String field,
       {int maxLength = 180}) {
@@ -16,14 +17,22 @@ abstract final class CommerceInputValidator {
 
   static int positiveAmountMinor(int value, String field) {
     if (value <= 0) {
-      throw ArgumentError.value(value, field, 'يجب أن يكون المبلغ أكبر من صفر.');
+      throw ArgumentError.value(
+        value,
+        field,
+        'يجب أن يكون المبلغ أكبر من صفر.',
+      );
     }
     return value;
   }
 
   static int nonNegativeAmountMinor(int value, String field) {
     if (value < 0) {
-      throw ArgumentError.value(value, field, 'لا يمكن أن يكون المبلغ سالباً.');
+      throw ArgumentError.value(
+        value,
+        field,
+        'لا يمكن أن يكون المبلغ سالباً.',
+      );
     }
     return value;
   }
@@ -51,6 +60,7 @@ abstract final class CommerceInputValidator {
       throw ArgumentError('إجمالي الفاتورة لا يساوي المجموع مع الضريبة.');
     }
   }
+
   static void validatePurchaseOrderLine({
     required String partId,
     required String description,
@@ -61,16 +71,14 @@ abstract final class CommerceInputValidator {
     requiredText(partId, 'partId');
     requiredText(description, 'description');
     if (quantity <= 0) {
-      throw ArgumentError.value(quantity, 'quantity', 'يجب أن تكون الكمية أكبر من صفر.');
-    }
-    nonNegativeAmountMinor(unitCostMinor, 'unitCostMinor');
-    if (receivedQuantity < 0 || receivedQuantity > quantity) {
       throw ArgumentError.value(
-        receivedQuantity,
-        'receivedQuantity',
-        'الكمية المستلمة يجب أن تكون بين صفر والكمية المطلوبة.',
+        quantity,
+        'quantity',
+        'يجب أن تكون الكمية أكبر من صفر.',
       );
     }
+    nonNegativeAmountMinor(unitCostMinor, 'unitCostMinor');
+    validReceivedQuantity(receivedQuantity, quantity);
   }
 
   static void validateSupplier({
@@ -79,24 +87,26 @@ abstract final class CommerceInputValidator {
     String? phone,
   }) {
     requiredText(name, 'name', maxLength: 180);
+
     if (email != null && email.trim().isNotEmpty) {
       final normalized = email.trim();
       if (normalized.length > 254 ||
-          !RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(normalized)) {
-        throw ArgumentError.value(email, 'email', 'صيغة البريد الإلكتروني غير صحيحة.');
+          !RegExp(r'^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$')
+              .hasMatch(normalized)) {
+        throw ArgumentError.value(
+          email,
+          'email',
+          'صيغة البريد الإلكتروني غير صحيحة.',
+        );
       }
     }
+
     if (phone != null && phone.trim().length > 40) {
-      throw ArgumentError.value(phone, 'phone', 'رقم الهاتف طويل جداً.');
-    }
-  }
-}
-).hasMatch(normalized)) {
-        throw ArgumentError.value(email, 'email', 'صيغة البريد الإلكتروني غير صحيحة.');
-      }
-    }
-    if (phone != null && phone.trim().length > 40) {
-      throw ArgumentError.value(phone, 'phone', 'رقم الهاتف طويل جداً.');
+      throw ArgumentError.value(
+        phone,
+        'phone',
+        'رقم الهاتف طويل جداً.',
+      );
     }
   }
 }
