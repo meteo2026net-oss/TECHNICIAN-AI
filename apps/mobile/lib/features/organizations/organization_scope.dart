@@ -42,7 +42,18 @@ class OrganizationOperationalScope {
       160,
     );
     final role = _requiredText(json['role'], 'role', 40);
-    const allowedRoles = {\n      'owner',\n      'admin',\n      'manager',\n      'technician',\n      'accountant',\n      'viewer',\n    };\n    if (!allowedRoles.contains(role)) {\n      throw const FormatException('دور العضوية غير معروف.');\n    }\n    final branchId = OrganizationInputValidator.uuid(
+    const allowedRoles = {
+      'owner',
+      'admin',
+      'manager',
+      'technician',
+      'accountant',
+      'viewer',
+    };
+    if (!allowedRoles.contains(role)) {
+      throw const FormatException('دور العضوية غير معروف.');
+    }
+    final branchId = OrganizationInputValidator.uuid(
       json['branch_id'] as String? ?? '',
       field: 'branchId',
     );
