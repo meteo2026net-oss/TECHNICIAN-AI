@@ -38,6 +38,32 @@ void main() {
   });
 
 
+  test('validates history and inventory identifiers before requiring a session', () {
+    expect(
+      repository.listWorkOrderStatusHistory('invalid-order-id'),
+      throwsArgumentError,
+    );
+    expect(
+      repository.listInventoryMovements('invalid-part-id'),
+      throwsArgumentError,
+    );
+    expect(
+      repository.listWorkOrderInventoryMovements('invalid-order-id'),
+      throwsArgumentError,
+    );
+  });
+
+  test('validates inventory movement input before requiring a session', () {
+    expect(
+      repository.recordInventoryMovement(
+        partId: 'invalid-part-id',
+        movementType: 'in',
+        quantity: 1,
+      ),
+      throwsArgumentError,
+    );
+  });
+
   test('blocks work-order parts history when no authenticated session exists', () {
     expect(
       repository.listWorkOrderInventoryMovements('work-order-1'),
