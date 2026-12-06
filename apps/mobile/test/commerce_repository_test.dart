@@ -59,6 +59,24 @@ void main() {
     );
   });
 
+  test('rejects stock quantities above PostgreSQL INTEGER range before authentication', () {
+    expect(
+      repository.recordPurchaseOrderReceipt(
+        purchaseOrderLineId: 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee',
+        quantity: 2147483648,
+      ),
+      throwsA(isA<ArgumentError>()),
+    );
+    expect(
+      repository.recordInventoryMovement(
+        partId: 'dddddddd-eeee-4fff-8aaa-bbbbbbbbbbbb',
+        movementType: 'in',
+        quantity: 2147483648,
+      ),
+      throwsA(isA<ArgumentError>()),
+    );
+  });
+
   test('blocks purchase receiving when no authenticated session exists', () {
     expect(
       repository.recordPurchaseOrderReceipt(
