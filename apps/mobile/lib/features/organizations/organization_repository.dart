@@ -200,22 +200,14 @@ class OrganizationRepository {
     _userId;
     final scopeId = OrganizationInputValidator.id(organizationId, field: 'organizationId');
     final normalizedBranchId = OrganizationInputValidator.optionalId(branchId, field: 'branchId');
-    final normalizedEmail = email.trim().toLowerCase();
-    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
-            .hasMatch(normalizedEmail) ||
-        normalizedEmail.length > 320) {
-      throw const FormatException('أدخل بريداً إلكترونياً صحيحاً.');
-    }
-    const roles = {'admin', 'manager', 'technician', 'accountant', 'viewer'};
-    if (!roles.contains(role)) {
-      throw ArgumentError.value(role, 'role');
-    }
+    final normalizedEmail = OrganizationInputValidator.email(email);
+    final normalizedRole = OrganizationInputValidator.role(role);
     final result = await _client.rpc(
       'create_organization_invitation',
       params: {
         'p_organization_id': scopeId,
         'p_invited_email': normalizedEmail,
-        'p_role': role,
+        'p_role': normalizedRole,
         'p_branch_id': normalizedBranchId,
       },
     );
