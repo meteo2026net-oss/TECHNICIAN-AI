@@ -255,6 +255,67 @@ $;
 revoke all on function public.cancel_purchase_order(uuid) from public, anon;
 grant execute on function public.cancel_purchase_order(uuid) to authenticated;
 
+-- Void an issued invoice only when no payment has ever been recorded.
+-- Locking the invoice serializes this decision against concurrent payment RPCs.
+create or replace function private.void_workshop_invoice(
+  p_invoice_id uuid
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  v_owner_id uuid := auth.uid();
+  v_status text;
+begin
+  if v_owner_id is null then
+    raise exception 'Authentication required' using errcode = '42501';
+  end if;
+
+  select i.status into v_status
+    from public.workshop_invoices i
+   where i.id = p_invoice_id
+     and i.owner_id = v_owner_id
+   for update;
+
+  if not found then
+    raise exception 'Invoice not found' using errcode = 'P0002';
+  end if;
+  if v_status not in ('issued', 'overdue') then
+    raise exception 'Only unpaid issued invoices can be voided'
+      using errcode = '22023';
+  end if;
+  if exists (
+    select 1 from public.invoice_payments p
+     where p.invoice_id = p_invoice_id
+       and p.owner_id = v_owner_id
+  ) then
+    raise exception 'An invoice with payments cannot be voided'
+      using errcode = '23514';
+  end if;
+
+  update public.workshop_invoices
+     set status = 'void'
+   where id = p_invoice_id and owner_id = v_owner_id;
+
+  return p_invoice_id;
+end;
+$;
+revoke all on function private.void_workshop_invoice(uuid) from public, anon;
+grant execute on function private.void_workshop_invoice(uuid) to authenticated;
+
+create or replace function public.void_workshop_invoice(p_invoice_id uuid)
+returns uuid
+language sql
+security invoker
+set search_path = ''
+as $
+  select private.void_workshop_invoice(p_invoice_id);
+$;
+revoke all on function public.void_workshop_invoice(uuid) from public, anon;
+grant execute on function public.void_workshop_invoice(uuid) to authenticated;
+
 -- Locks the order, line, and inventory item; writes receipt history, updates
 -- received quantity and stock, and derives order status in one transaction.
 create or replace function private.receive_purchase_order_line(
