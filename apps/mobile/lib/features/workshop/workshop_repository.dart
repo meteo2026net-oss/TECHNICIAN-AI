@@ -7,6 +7,23 @@ class WorkshopRepository {
 
   final SupabaseClient _client;
 
+  String _requiredText(String value, String field, {int maxLength = 180}) {
+    final normalized = value.trim();
+    if (normalized.isEmpty || normalized.length > maxLength) {
+      throw ArgumentError.value(value, field, 'القيمة مطلوبة ويجب ألا تتجاوز $maxLength محرفاً.');
+    }
+    return normalized;
+  }
+
+  String? _optionalText(String? value, {int maxLength = 2000}) {
+    final normalized = value?.trim();
+    if (normalized == null || normalized.isEmpty) return null;
+    if (normalized.length > maxLength) {
+      throw ArgumentError.value(value, 'value', 'النص أطول من الحد المسموح.');
+    }
+    return normalized;
+  }
+
   String get _ownerId {
     final id = _client.auth.currentUser?.id;
     if (id == null) {
@@ -34,10 +51,10 @@ class WorkshopRepository {
         .from('customers')
         .insert({
           'owner_id': _ownerId,
-          'name': name.trim(),
-          'phone': phone?.trim(),
-          'email': email?.trim(),
-          'notes': notes?.trim(),
+          'name': _requiredText(name, 'name', maxLength: 160),
+          'phone': _optionalText(phone, maxLength: 40),
+          'email': _optionalText(email, maxLength: 254),
+          'notes': _optionalText(notes),
         })
         .select()
         .single();
@@ -66,10 +83,10 @@ class WorkshopRepository {
         .insert({
           'owner_id': _ownerId,
           'customer_id': customerId,
-          'device_type': deviceType.trim(),
-          'brand': brand.trim(),
-          'model': model.trim(),
-          'serial_number': serialNumber?.trim(),
+          'device_type': _requiredText(deviceType, 'deviceType', maxLength: 100),
+          'brand': _requiredText(brand, 'brand', maxLength: 100),
+          'model': _requiredText(model, 'model', maxLength: 120),
+          'serial_number': _optionalText(serialNumber, maxLength: 160),
           'notes': notes?.trim(),
         })
         .select()
@@ -96,8 +113,8 @@ class WorkshopRepository {
         .insert({
           'owner_id': _ownerId,
           'customer_id': customerId,
-          'title': title.trim(),
-          'description': description?.trim(),
+          'title': _requiredText(title, 'title'),
+          'description': _optionalText(description),
         })
         .select()
         .single();
@@ -188,10 +205,10 @@ class WorkshopRepository {
     final createdId = await _client.rpc(
       'create_inventory_part',
       params: {
-        'p_name': name.trim(),
+        'p_name': _requiredText(name, 'name'),
         'p_quantity': quantity,
         'p_reorder_level': reorderLevel,
-        'p_sku': sku?.trim(),
+        'p_sku': _optionalText(sku, maxLength: 80),
       },
     ) as String;
     final row = await _client
