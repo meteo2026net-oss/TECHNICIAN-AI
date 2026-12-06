@@ -106,7 +106,9 @@ abstract final class CommerceInputValidator {
         unitCostMinor: line.unitCostMinor,
         receivedQuantity: line.receivedQuantity,
       );
-      final partId = requiredText(line.partId, 'partId');
+      // UUID text is case-insensitive in PostgreSQL; canonicalize before
+      // duplicate detection so mixed-case spellings cannot bypass the guard.
+      final partId = uuid(line.partId, 'partId');
       if (!seenPartIds.add(partId)) {
         throw ArgumentError.value(
           partId,
