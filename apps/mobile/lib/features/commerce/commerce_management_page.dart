@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'commerce_models.dart';
 import 'commerce_repository.dart';
+import 'invoice_settlement.dart';
 import '../workshop/workshop_models.dart';
 import '../workshop/workshop_repository.dart';
 
@@ -1210,14 +1211,12 @@ class _CommerceManagementPageState extends State<CommerceManagementPage> {
                       );
                     }
                     final payments = snapshot.data ?? const <InvoicePayment>[];
-                    final paidMinor = payments.fold<int>(
-                      0,
-                      (total, payment) => total + payment.amountMinor,
+                    final settlement = InvoiceSettlement.preview(
+                      invoice: invoice,
+                      payments: payments,
                     );
-                    final remainingMinor =
-                        (invoice.totalMinor - paidMinor)
-                            .clamp(0, invoice.totalMinor)
-                            .toInt();
+                    final paidMinor = settlement.paidMinor;
+                    final remainingMinor = settlement.outstandingMinor;
                     return Column(
                       children: [
                         ListTile(
