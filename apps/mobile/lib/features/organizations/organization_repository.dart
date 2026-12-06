@@ -22,6 +22,32 @@ class OrganizationRepository {
     return rows.map(OrganizationMembership.fromJson).toList();
   }
 
+  /// Lists only the signed-in technician's subscription records in one organization.
+  /// The result is informational; each privileged backend operation must enforce
+  /// specialty entitlement independently using the server-side helper.
+  Future<List<SpecialtySubscription>> listMySpecialtySubscriptions(
+    String organizationId,
+  ) async {
+    final userId = _userId;
+    final scopeId = OrganizationInputValidator.id(
+      organizationId,
+      field: 'organizationId',
+    );
+    final rows = await _client
+        .from('specialty_subscriptions')
+        .select(
+          'id, organization_id, subscriber_user_id, specialty_id, status, starts_at, ends_at, grace_ends_at',
+        )
+        .eq('organization_id', scopeId)
+        .eq('subscriber_user_id', userId)
+        .order('created_at', ascending: false);
+    return rows
+        .map((row) => SpecialtySubscription.fromJson(
+              Map<String, dynamic>.from(row),
+            ))
+        .toList(growable: false);
+  }
+
   Future<String> createOrganization(String name) async {
     final normalized = OrganizationInputValidator.name(name);
     final result = await _client.rpc(
