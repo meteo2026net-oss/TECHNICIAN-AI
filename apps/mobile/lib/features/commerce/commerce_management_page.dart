@@ -24,7 +24,7 @@ class _CommerceManagementPageState extends State<CommerceManagementPage> {
   late Future<List<WorkshopInvoice>> _invoices;
   late Future<List<WorkshopExpense>> _expenses;
   late Future<List<InventoryPart>> _inventory;
-  late Future<WorkshopFinancialSummary> _financialSummary;
+  late Future<WorkshopFinancialReport> _financialSummary;
 
   @override
   void initState() {
@@ -61,7 +61,7 @@ class _CommerceManagementPageState extends State<CommerceManagementPage> {
       };
 
   String _money(int minor) => (minor / 100).toStringAsFixed(2);
-  Widget _financialSummaryCard() => FutureBuilder<WorkshopFinancialSummary>(
+  Widget _financialSummaryCard() => FutureBuilder<WorkshopFinancialReport>(
         future: _financialSummary,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
