@@ -111,6 +111,74 @@ void main() {
     });
   });
 
+
+  group('CommerceInputValidator.validatePurchaseOrderLines', () {
+    test('accepts a valid order with distinct inventory parts', () {
+      expect(
+        () => CommerceInputValidator.validatePurchaseOrderLines([
+          const PurchaseOrderLine(
+            partId: 'part-1',
+            description: 'Screen',
+            quantity: 2,
+            unitCostMinor: 1500,
+          ),
+          const PurchaseOrderLine(
+            partId: 'part-2',
+            description: 'Battery',
+            quantity: 3,
+            unitCostMinor: 900,
+          ),
+        ]),
+        returnsNormally,
+      );
+    });
+
+    test('rejects duplicate part IDs that cannot be received unambiguously', () {
+      expect(
+        () => CommerceInputValidator.validatePurchaseOrderLines([
+          const PurchaseOrderLine(
+            partId: 'part-1',
+            description: 'Screen',
+            quantity: 1,
+            unitCostMinor: 100,
+          ),
+          const PurchaseOrderLine(
+            partId: 'part-1',
+            description: 'Screen with another cost',
+            quantity: 2,
+            unitCostMinor: 200,
+          ),
+        ]),
+        throwsArgumentError,
+      );
+    });
+
+    test('rejects empty orders and aggregate totals outside safe range', () {
+      const maxSafeMinor = 0x7FFFFFFFFFFFFFFF;
+      expect(
+        () => CommerceInputValidator.validatePurchaseOrderLines(const []),
+        throwsArgumentError,
+      );
+      expect(
+        () => CommerceInputValidator.validatePurchaseOrderLines([
+          const PurchaseOrderLine(
+            partId: 'part-1',
+            description: 'First',
+            quantity: 1,
+            unitCostMinor: maxSafeMinor,
+          ),
+          const PurchaseOrderLine(
+            partId: 'part-2',
+            description: 'Second',
+            quantity: 1,
+            unitCostMinor: 1,
+          ),
+        ]),
+        throwsArgumentError,
+      );
+    });
+  });
+
   group('CommerceInputValidator.validatePayment', () {
     test('accepts valid invoice payment details', () {
       expect(
