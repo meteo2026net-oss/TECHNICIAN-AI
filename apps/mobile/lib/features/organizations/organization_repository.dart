@@ -156,11 +156,11 @@ class OrganizationRepository {
     required String memberUserId,
   }) async {
     _userId;
-    final scopeId = OrganizationInputValidator.id(
+    final scopeId = OrganizationInputValidator.uuid(
       organizationId,
       field: 'organizationId',
     );
-    final memberId = OrganizationInputValidator.id(
+    final memberId = OrganizationInputValidator.uuid(
       memberUserId,
       field: 'memberUserId',
     );
@@ -170,7 +170,7 @@ class OrganizationRepository {
         .eq('organization_id', scopeId)
         .eq('user_id', memberId);
     return rows
-        .map((row) => OrganizationInputValidator.id(
+        .map((row) => OrganizationInputValidator.uuid(
               row['branch_id'] as String,
               field: 'branchId',
             ))
@@ -183,16 +183,16 @@ class OrganizationRepository {
     required String memberUserId,
     required Set<String> branchIds,
   }) async {
-    final scopeId = OrganizationInputValidator.id(
+    final scopeId = OrganizationInputValidator.uuid(
       organizationId,
       field: 'organizationId',
     );
-    final memberId = OrganizationInputValidator.id(
+    final memberId = OrganizationInputValidator.uuid(
       memberUserId,
       field: 'memberUserId',
     );
     final normalizedBranchIds = branchIds
-        .map((id) => OrganizationInputValidator.id(id, field: 'branchId'))
+        .map((id) => OrganizationInputValidator.uuid(id, field: 'branchId'))
         .toList(growable: false);
     _userId;
     await _client.rpc('set_organization_member_branches', params: {
