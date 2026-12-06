@@ -23,6 +23,37 @@ void main() {
     );
   });
 
+
+  test('rejects malformed organization before entitlement lookup', () {
+    expect(
+      repository.hasSpecialtyEntitlement(
+        organizationId: 'not-a-uuid',
+        specialtyId: 'hvac',
+      ),
+      throwsA(isA<ArgumentError>()),
+    );
+  });
+
+  test('rejects unknown specialty before entitlement lookup', () {
+    expect(
+      repository.hasSpecialtyEntitlement(
+        organizationId: '00000000-0000-4000-8000-000000000001',
+        specialtyId: 'unknown-specialty',
+      ),
+      throwsA(isA<ArgumentError>()),
+    );
+  });
+
+  test('requires an authenticated user for entitlement lookup', () {
+    expect(
+      repository.hasSpecialtyEntitlement(
+        organizationId: '00000000-0000-4000-8000-000000000001',
+        specialtyId: 'hvac',
+      ),
+      throwsA(isA<AuthException>()),
+    );
+  });
+
   test('blocks organization member reads without a session', () {
     expect(
       repository.listMembers('org-1'),
