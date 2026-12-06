@@ -42,6 +42,16 @@ class _CommerceManagementPageState extends State<CommerceManagementPage> {
 
   void _refresh() => setState(_reload);
 
+  String _invoiceStatus(String status) => switch (status) {
+        'draft' => 'مسودة',
+        'issued' => 'مستحقة',
+        'partially_paid' => 'مدفوعة جزئياً',
+        'paid' => 'مدفوعة',
+        'overdue' => 'متأخرة',
+        'void' => 'ملغاة',
+        _ => status,
+      };
+
   String _money(int minor) => (minor / 100).toStringAsFixed(2);
 
   Future<void> _recordStockMovement(
@@ -1074,7 +1084,10 @@ class _CommerceManagementPageState extends State<CommerceManagementPage> {
               tilePadding: EdgeInsets.zero,
               leading: const Icon(Icons.receipt_outlined),
               title: Text('فاتورة ${invoice.id.substring(0, invoice.id.length > 8 ? 8 : invoice.id.length)}'),
-              subtitle: Text('الإجمالي: ${_money(invoice.totalMinor)} • الحالة: ${invoice.status}'),
+              subtitle: Text(
+                'الإجمالي: ${_money(invoice.totalMinor)} • الحالة: ${_invoiceStatus(invoice.status)}'
+                '${invoice.dueAt != null ? ' • الاستحقاق: ${invoice.dueAt!.toLocal().toString().split(' ').first}' : ''}',
+              ),
               trailing: invoice.status == 'draft' || invoice.status == 'void'
                   ? null
                   : Row(
