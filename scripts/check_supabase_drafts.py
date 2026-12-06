@@ -85,14 +85,22 @@ def main() -> None:
         (r"w\.id\s*=\s*p_work_order_id[\s\S]*?w\.owner_id\s*=\s*v_owner_id[\s\S]*?for\s+update", "work-order transition must lock only a record owned by the authenticated user"),
         (r"changed_by\s*,?\s*\)[\s\S]*?v_owner_id", "work-order audit event must attribute the authenticated actor"),
         (r"old_status\s*,\s*new_status\s*,\s*changed_by", "work-order audit event must record both transition states and actor"),
-        (r"revoke\s+all\s+on\s+function\s+private\.transition_work_order_status\s*\(\s*uuid\s*,\s*text\s*\)\s+from\s+public\s*,\s*anon", "work-order transition must revoke PUBLIC/anon execution"),
-        (r"grant\s+execute\s+on\s+function\s+private\.transition_work_order_status\s*\(\s*uuid\s*,\s*text\s*\)[\s\S]*?to\s+authenticated", "work-order transition must grant execution only to authenticated callers"),
         (r"not\s+\(p_new_status\s*=\s*any\(v_allowed\)\)", "work-order transition must enforce the allowed transition graph"),
         (r"update\s+public\.work_orders", "work-order transition must update the work order atomically"),
         (r"insert\s+into\s+public\.work_order_status_history", "work-order transition must append an audit event atomically"),
     ):
         if not re.search(pattern, transition.group(0), re.I | re.S):
             fail(message)
+    if not re.search(
+        r"revoke\s+all\s+on\s+function\s+private\.transition_work_order_status\s*\(\s*uuid\s*,\s*text\s*\)\s+from\s+public\s*,\s*anon",
+        workshop, re.I,
+    ):
+        fail("workshop: work-order transition must revoke PUBLIC/anon execution")
+    if not re.search(
+        r"grant\s+execute\s+on\s+function\s+private\.transition_work_order_status\s*\(\s*uuid\s*,\s*text\s*\)[\s\S]*?to\s+authenticated",
+        workshop, re.I,
+    ):
+        fail("workshop: work-order transition must grant execution only to authenticated callers")
     if not re.search(
         r"create\s+or\s+replace\s+function\s+public\.transition_work_order_status[\s\S]*?security\s+invoker",
         workshop, re.I | re.S,
