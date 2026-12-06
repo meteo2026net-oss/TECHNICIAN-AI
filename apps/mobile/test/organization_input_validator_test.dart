@@ -2,6 +2,23 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:technician_ai/features/organizations/organization_input_validator.dart';
 
 void main() {
+  test('normalizes valid UUID identifiers', () {
+    expect(
+      OrganizationInputValidator.uuid(
+        'AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAAAA',
+        field: 'branchId',
+      ),
+      'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+    );
+  });
+
+  test('rejects malformed UUID identifiers', () {
+    expect(
+      () => OrganizationInputValidator.uuid('not-a-uuid', field: 'branchId'),
+      throwsArgumentError,
+    );
+  });
+
   group('OrganizationInputValidator.name', () {
     test('trims names and accepts Arabic text', () {
       expect(OrganizationInputValidator.name('  مؤسسة الصيانة  '), 'مؤسسة الصيانة');
