@@ -494,6 +494,41 @@ class _CommerceManagementPageState extends State<CommerceManagementPage> {
     return whole * 100 + fraction;
   }
 
+  Future<void> _voidInvoice(WorkshopInvoice invoice) async {
+    if (invoice.status != 'issued' && invoice.status != 'overdue') return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('إلغاء الفاتورة'),
+        content: const Text(
+          'يمكن إلغاء الفاتورة غير المدفوعة فقط. لا يمكن التراجع عن هذا الإجراء. هل تريد المتابعة؟',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('رجوع'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('تأكيد الإلغاء'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      await _repository.voidInvoice(invoice.id);
+      if (mounted) {
+        _refresh();
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('تم إلغاء الفاتورة.')),
+        );
+      }
+    } catch (error) {
+      _showError(error);
+    }
+  }
+
   Future<void> _recordPayment(WorkshopInvoice invoice) async {
     final amount = TextEditingController();
     final method = TextEditingController(text: 'cash');
@@ -857,10 +892,25 @@ class _CommerceManagementPageState extends State<CommerceManagementPage> {
               subtitle: Text('الإجمالي: ${_money(invoice.totalMinor)} • الحالة: ${invoice.status}'),
               trailing: invoice.status == 'draft' || invoice.status == 'void'
                   ? null
-                  : IconButton(
-                      tooltip: 'تسجيل دفعة',
-                      onPressed: () => _recordPayment(invoice),
-                      icon: const Icon(Icons.payments_outlined),
+                  : Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (invoice.status == 'issued' || invoice.status == 'overdue')
+                          IconButton(
+                            tooltip: 'إلغاء فاتورة غير مدفوعة',
+                            onPressed: () => _voidInvoice(invoice),
+                            icon: const Icon(Icons.cancel_outlined),
+                          ),
+                        IconButton(
+                          tooltip: 'تسجيل دفعة',
+                          onPressed: invoice.status == 'issued' ||
+                                  invoice.status == 'overdue' ||
+                                  invoice.status == 'partially_paid'
+                              ? () => _recordPayment(invoice)
+                              : null,
+                          icon: const Icon(Icons.payments_outlined),
+                        ),
+                      ],
                     ),
               children: [
                 FutureBuilder<List<InvoicePayment>>(
