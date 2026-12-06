@@ -484,3 +484,11 @@
 - أضيف إلى `scripts/check_supabase_drafts.py` فحص عام يرفض محددات الدولار الأحادية ويكشف عدم توازن محددات `$$` في كل مسودات SQL.
 - commits: [إصلاح معاملات التجارة](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/fad7db374a64dd22f31eba7f89888109f5b8a4fb)، [إصلاح مسودة الورشة](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/94671aa867bf7a676edbee8dd4c30bf8a3fe5593)، [حارس المحددات](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/fd7642a4afa7da59b743b9b53944153701ce6fb9).
 - هذا إصلاح نصي حاسم لصحة صياغة SQL، لكنه لا يغني عن تشغيل migrations على PostgreSQL فعلي؛ لا تزال المسودات غير مطبقة.
+
+
+## تحسين التحقق من تسجيل أجهزة العملاء — 2026-12-06
+- عالجت ترتيب التحقق في `WorkshopRepository.createDevice`: أصبح التحقق من UUID العميل وحقول نوع الجهاز والشركة والطراز والرقم التسلسلي والملاحظات يتم قبل الوصول إلى جلسة المصادقة، ثم فقط تُقرأ هوية المالك وتُرسل العملية.
+- هذا يمنح التطبيق رفضاً محلياً متسقاً للمدخلات المشوهة حتى عند عدم وجود جلسة، ويقلل الطلبات غير الضرورية إلى Backend.
+- أضيفت اختبارات رفض معرف العميل غير الصالح، ونوع الجهاز الفارغ، ومعرف الجهاز المشوه في التحديث، إضافة إلى منع صرف كمية تتجاوز مجال PostgreSQL integer.
+- commits: [التحقق المبكر من بيانات الجهاز](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/861f91c8f9f510aef47740485088bd838cbb29b4)، [اختبارات التحقق](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/4521e1a85c659c82ed12094113711d1988d0341d)، [اختبار تجاوز كمية الصرف](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/deac680c1d57e7a508c407a91656ee532027c5c8).
+- فحص SQL في تشغيل `#47604331542` اجتاز بنجاح. تحليل Flutter واختباراته لم يكونا قد بدآ عند آخر تحقق، لذا لا يُعلن نجاح هذه الدفعة قبل اكتمال التشغيل.
