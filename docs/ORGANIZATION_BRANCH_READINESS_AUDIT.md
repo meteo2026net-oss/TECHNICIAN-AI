@@ -100,3 +100,9 @@
 - اكتمل تشغيل [#598](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47712416513) بنجاح كامل، بما في ذلك PostgreSQL وFlutter Analyze واختبارات Flutter وبناء Android للـ Debug وRelease test APK وAAB.
 - في PostgreSQL: المدير يرى أحداث تدقيق تعيينات الفروع داخل المؤسسة التي يديرها، والفني لا يرى هذه الأحداث.
 - هذا إثبات لسياسة سجل التدقيق على قاعدة PostgreSQL مؤقتة، وليس على مشروع Supabase إنتاجي.
+
+ 
+## اختبارات عزل المدير بين المؤسسات — #599 و#600
+- في [#599](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47713264460)، اجتاز PostgreSQL اختبار أن مدير مؤسسة ثانية يرى سجل تدقيق الفروع داخل مؤسسته ولا يرى سجل المؤسسة الأولى. اجتاز Flutter Analyze واختبارات Flutter أيضاً؛ كان بناء Android ما يزال جارياً عند آخر تحقق.
+- في [#600](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47713344116)، اجتاز PostgreSQL اختبارات أوسع لعزل المدير بين مؤسستين: قراءة عضويات المؤسسة وتعيينات الفروع وسجل التدقيق داخل مؤسسته، ورفض رؤية أي منها في المؤسسة الأخرى. كان Flutter Analyze والاختبارات والبناء قيد التنفيذ عند آخر تحقق.
+- يختبر ذلك RLS لثلاثة جداول تنظيمية فقط: `organization_members` و`branch_members` و`branch_member_events`. لا يعني أن جداول الورشة والتجارة أصبحت معزولة بعد.
