@@ -472,13 +472,33 @@ class WorkshopFinancialReport {
 
   int get netCashMinor => receivedMinor - expensesMinor;
 
-  factory WorkshopFinancialReport.fromJson(Map<String, dynamic> json) =>
-      WorkshopFinancialReport(
-        invoicedMinor: (json['invoiced_minor'] as num).toInt(),
-        receivedMinor: (json['received_minor'] as num).toInt(),
-        outstandingMinor: (json['outstanding_minor'] as num).toInt(),
-        expensesMinor: (json['expenses_minor'] as num).toInt(),
-        from: DateTime.parse(json['period_from'] as String),
-        to: DateTime.parse(json['period_to'] as String),
-      );
+  static const int _maxSafeMinor = 0x7FFFFFFFFFFFFFFF;
+
+  static int _readMinor(Map<String, dynamic> json, String key) {
+    final value = json[key];
+    if (value is! num ||
+        !value.isFinite ||
+        value < 0 ||
+        value > _maxSafeMinor ||
+        value != value.toInt()) {
+      throw FormatException('قيمة مالية غير صالحة في التقرير: $key.');
+    }
+    return value.toInt();
+  }
+
+  factory WorkshopFinancialReport.fromJson(Map<String, dynamic> json) {
+    final from = DateTime.parse(json['period_from'] as String);
+    final to = DateTime.parse(json['period_to'] as String);
+    if (!from.isBefore(to) || to.difference(from) > const Duration(days: 400)) {
+      throw const FormatException('فترة التقرير المالي غير صالحة.');
+    }
+    return WorkshopFinancialReport(
+      invoicedMinor: _readMinor(json, 'invoiced_minor'),
+      receivedMinor: _readMinor(json, 'received_minor'),
+      outstandingMinor: _readMinor(json, 'outstanding_minor'),
+      expensesMinor: _readMinor(json, 'expenses_minor'),
+      from: from,
+      to: to,
+    );
+  }
 }
