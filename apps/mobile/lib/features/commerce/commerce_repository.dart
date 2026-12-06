@@ -281,9 +281,10 @@ class CommerceRepository {
     required DateTime toExclusive,
   }) async {
     _requireAuthenticated();
-    if (!fromInclusive.isBefore(toExclusive)) {
-      throw ArgumentError('بداية الفترة يجب أن تسبق نهايتها.');
-    }
+    CommerceInputValidator.validatePeriod(
+      fromInclusive: fromInclusive,
+      toExclusive: toExclusive,
+    );
     final result = await _client.rpc(
       'get_workshop_financial_summary',
       params: {
@@ -303,10 +304,11 @@ class CommerceRepository {
     DateTime? fromInclusive,
     DateTime? toExclusive,
   }) async {
-    if (fromInclusive != null &&
-        toExclusive != null &&
-        !fromInclusive.isBefore(toExclusive)) {
-      throw ArgumentError('بداية الفترة يجب أن تسبق نهايتها.');
+    if (fromInclusive != null && toExclusive != null) {
+      CommerceInputValidator.validatePeriod(
+        fromInclusive: fromInclusive,
+        toExclusive: toExclusive,
+      );
     }
     var query = _client.from('workshop_expenses').select().eq('owner_id', _ownerId);
     if (fromInclusive != null) {
