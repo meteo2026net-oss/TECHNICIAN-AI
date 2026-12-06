@@ -747,3 +747,78 @@ revoke all on function public.manage_organization_member(uuid, uuid, text, text)
   from public, anon;
 grant execute on function public.manage_organization_member(uuid, uuid, text, text)
   to authenticated;
+
+
+-- Server-authoritative specialty entitlement check for authenticated features.
+-- This helper checks the caller's own subscription; it is not a replacement
+-- for invoking the same check inside every privileged data RPC.
+create or replace function private.has_active_specialty_entitlement(
+  p_organization_id uuid,
+  p_specialty_id text
+)
+returns boolean
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_user_id uuid := auth.uid();
+begin
+  if v_user_id is null then
+    raise exception 'Authentication required' using errcode = '42501';
+  end if;
+  if p_organization_id is null or p_specialty_id is null then
+    raise exception 'Organization and specialty are required'
+      using errcode = '22023';
+  end if;
+
+  return exists (
+    select 1
+      from public.specialty_subscriptions s
+      join public.organization_members m
+        on m.organization_id = s.organization_id
+       and m.user_id = s.subscriber_user_id
+     where s.organization_id = p_organization_id
+       and s.subscriber_user_id = v_user_id
+       and s.specialty_id = p_specialty_id
+       and m.membership_status = 'active'
+       and (
+         (
+           s.status in ('trialing', 'active')
+           and (s.starts_at is null or s.starts_at <= now())
+           and (s.ends_at is null or s.ends_at > now())
+         )
+         or (
+           s.status = 'grace_period'
+           and (s.starts_at is null or s.starts_at <= now())
+           and s.grace_ends_at is not null
+           and s.grace_ends_at > now()
+         )
+       )
+  );
+end;
+$$;
+revoke all on function private.has_active_specialty_entitlement(uuid, text)
+  from public, anon;
+grant execute on function private.has_active_specialty_entitlement(uuid, text)
+  to authenticated;
+
+create or replace function public.has_active_specialty_entitlement(
+  p_organization_id uuid,
+  p_specialty_id text
+)
+returns boolean
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  select private.has_active_specialty_entitlement(
+    p_organization_id, p_specialty_id
+  );
+$$;
+revoke all on function public.has_active_specialty_entitlement(uuid, text)
+  from public, anon;
+grant execute on function public.has_active_specialty_entitlement(uuid, text)
+  to authenticated;
