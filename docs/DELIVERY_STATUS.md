@@ -543,3 +543,10 @@
 - تم توحيد الحد في `WorkshopRepository.recordInventoryMovement` إلى 500 محرف، وأضيف اختبار يرفض 501 محرف قبل المصادقة. كما صُحح fixture اختبار صرف القطعة ليستخدم إنشاء نص صالح في Dart.
 - commits: [توحيد حد الواجهة](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/108bd81e52dd4d5db0154e05ad7db33cba635732)، [اختبار حركة المخزون](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/7631ab85669e2f00815a2099aefc8058e46cbb4a)، [تصحيح fixture](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/e1e7e92890ad3077128306bc32ac173d802a9940).
 - هذه تغييرات كود واختبارات مرفوعة؛ لا تُعد ناجحة حتى تنتهي GitHub Actions.
+
+
+## تقديم التحقق من بيانات العملاء قبل المصادقة — 2026-12-06
+- تم تعديل `WorkshopRepository` بحيث يتحقق من اسم العميل والهاتف والبريد والملاحظات قبل قراءة هوية المستخدم في عمليتي الإنشاء والتحديث. كما أصبح معرّف العميل في التحديث يتحقق قبل المصادقة.
+- أضيفت ثلاثة اختبارات تثبت رفض الاسم الفارغ والبريد غير الصحيح ومعرّف التحديث المشوه قبل الحاجة إلى جلسة.
+- commits: [repository](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/e8e7cf791e7d12b7cc9bde3d5e8414dd8a560a1e) و[tests](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/d6b8b0c896ea7594333bce9024d6a9e0dab7ef7f).
+- التغييرات مرفوعة إلى main؛ لا تُعد الاختبارات ناجحة حتى تكتمل GitHub Actions.
