@@ -198,4 +198,37 @@ end;
 $$;
 reset role;
 
+-- Owners can revoke branch access atomically; the audit trail must record it.
+set role authenticated;
+select set_config('request.jwt.claim.sub',
+  '10000000-0000-4000-8000-000000000001', false);
+select public.set_organization_member_branches(
+  '30000000-0000-4000-8000-000000000003',
+  '20000000-0000-4000-8000-000000000002',
+  array[]::uuid[]
+);
+reset role;
+
+do $
+begin
+  if exists (
+    select 1 from public.branch_members
+     where organization_id = '30000000-0000-4000-8000-000000000003'
+       and branch_id = '40000000-0000-4000-8000-000000000004'
+       and user_id = '20000000-0000-4000-8000-000000000002'
+  ) then
+    raise exception 'Branch revocation RPC did not remove the assignment';
+  end if;
+  if not exists (
+    select 1 from public.branch_member_events
+     where organization_id = '30000000-0000-4000-8000-000000000003'
+       and branch_id = '40000000-0000-4000-8000-000000000004'
+       and member_user_id = '20000000-0000-4000-8000-000000000002'
+       and action = 'revoked'
+  ) then
+    raise exception 'Branch revocation RPC did not append a revoke event';
+  end if;
+end;
+$;
+
 select 'PASS: PostgreSQL draft integration and legacy scope checks completed' as result;
