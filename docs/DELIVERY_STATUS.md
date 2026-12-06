@@ -501,3 +501,11 @@
 - تشغيل [#47604355361](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47604355361) اجتاز فحص SQL وFlutter Analyze وFlutter Test؛ بناء APK Debug كان جارياً عند آخر تحقق. تشغيل أحدث تعديلات تحديث الجهاز [#47604505912](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47604505912) اجتاز فحص SQL وAnalyze وكانت الاختبارات قيد التنفيذ. لا توجد بعد نتيجة نهائية لبناء APK/AAB لهذه التعديلات.
 - commits: [حواجز صرف القطع](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/28f2d1412a4e046d91999f1e42d9d77e1be22cfb)، [تصحيح عزل RPC](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/733a9cd0c39e6102f4da6d660eedb5dd7fea2693)، [التحقق المبكر عند تحديث الجهاز](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/a43f3415275d8e4f597ba24fa8e5dc785a335af4)، [اختبار تحديث الجهاز](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/d18f63ae529023720fd900601b093d9f16f4b133).
 - جميع مسودات SQL ما زالت غير مطبقة على مشروع Supabase مخصص؛ فحواجز CI فحوص نصية ساكنة وليست اختبار PostgreSQL أو RLS أو تزامن حقيقي.
+
+
+## إصلاح صلاحيات إدخال أوامر الصيانة المرتبطة بالأجهزة — 2026-12-06
+- كشف تدقيق تسلسل مسودة SQL أن التطبيق أصبح يرسل `device_id` عند إنشاء أمر الصيانة، لكن صلاحية INSERT على `work_orders` لم تكن تشمل العمود.
+- أضيف `device_id` إلى قائمة الأعمدة المسموح بإدخالها للمستخدم المصادق، وأضيف حارس SQL ثابت يمنع تراجع هذا الامتياز.
+- كشف التدقيق أيضاً أن PostgreSQL يتحقق من وجود العمود عند تنفيذ GRANT؛ لذلك نُقل إنشاء العمود الاختياري إلى ما قبل GRANT بدلاً من تركه بعده. بقي إنشاء المفتاح الأجنبي المركب في موضعه اللاحق بعد إنشاء جدول الأجهزة.
+- commits: [تضمين العمود في GRANT](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/467738f6d973492e81f4a9e199f59a88fc7cad90)، [حارس الصلاحية](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/01220e097a166f8a05c39f4ca6353f5a0e899f26)، [تصحيح ترتيب ALTER وGRANT](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/da2f065aad7c1eeb950ce4642cc6f970165d37ef).
+- لم تُطبق هذه المسودة على قاعدة فعلية؛ يجب أن يجتاز التشغيل السحابي حارس SQL، ثم يلزم اختبار إنشاء أمر مرتبط بجهاز على PostgreSQL/Supabase مخصص قبل اعتمادها.
