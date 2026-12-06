@@ -75,7 +75,10 @@ class PurchaseOrderLine {
   final int receivedQuantity;
 
   int get lineTotalMinor => quantity * unitCostMinor;
-  bool get isFullyReceived => receivedQuantity >= quantity;
+  int get remainingQuantity => (quantity - receivedQuantity).clamp(0, quantity);
+  bool get isFullyReceived => quantity > 0 && receivedQuantity >= quantity;
+  bool get isPartiallyReceived =>
+      receivedQuantity > 0 && receivedQuantity < quantity;
 
   factory PurchaseOrderLine.fromJson(Map<String, dynamic> json) =>
       PurchaseOrderLine(
@@ -116,6 +119,16 @@ class PurchaseOrder {
 
   int get totalMinor =>
       lines.fold(0, (total, line) => total + line.lineTotalMinor);
+  int get totalOrderedUnits =>
+      lines.fold(0, (total, line) => total + line.quantity);
+  int get totalReceivedUnits =>
+      lines.fold(0, (total, line) => total + line.receivedQuantity);
+  int get totalRemainingUnits =>
+      lines.fold(0, (total, line) => total + line.remainingQuantity);
+  bool get isFullyReceived =>
+      lines.isNotEmpty && lines.every((line) => line.isFullyReceived);
+  bool get isPartiallyReceived =>
+      totalReceivedUnits > 0 && totalRemainingUnits > 0;
 
   factory PurchaseOrder.fromJson(Map<String, dynamic> json) => PurchaseOrder(
         id: json['id'] as String,
