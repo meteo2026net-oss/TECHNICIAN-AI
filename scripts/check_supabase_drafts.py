@@ -127,6 +127,13 @@ def main() -> None:
         if not re.search(pattern, inventory_receipt.group(0), re.I | re.S):
             fail(message)
 
+    if not re.search(
+        r"grant\s+insert\s*\(\s*owner_id\s*,\s*customer_id\s*,\s*device_id\s*,\s*title\s*,\s*description\s*\)\s+on\s+public\.work_orders\s+to\s+authenticated",
+        workshop,
+        re.I,
+    ):
+        fail("workshop: authenticated work-order INSERT grant must include optional device_id")
+
     for pattern, message in (
         (r"device_id\s+uuid", "work orders must support an optional registered device"),
         (r"unique\s*\(id,\s*owner_id,\s*customer_id\)", "customer devices must expose the composite ownership key"),
