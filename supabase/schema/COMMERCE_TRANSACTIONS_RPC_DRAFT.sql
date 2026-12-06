@@ -796,3 +796,93 @@ revoke all on function public.issue_part_to_work_order(uuid, uuid, integer, text
 grant execute on function public.issue_part_to_work_order(uuid, uuid, integer, text)
   to authenticated;
 
+
+
+-- Trusted month/range financial aggregation. The client never calculates
+-- accounting totals from partial pages; this RPC scopes every source row to
+-- auth.uid() and returns a single server-derived summary.
+create or replace function private.get_workshop_financial_summary(
+  p_from timestamptz,
+  p_to timestamptz
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_owner_id uuid := auth.uid();
+  v_invoiced bigint;
+  v_received bigint;
+  v_outstanding bigint;
+  v_expenses bigint;
+begin
+  if v_owner_id is null then
+    raise exception 'Authentication required' using errcode = '42501';
+  end if;
+  if p_from is null or p_to is null or p_from >= p_to
+     or p_to - p_from > interval '400 days' then
+    raise exception 'Invalid financial reporting period' using errcode = '22023';
+  end if;
+
+  select
+    coalesce(sum(i.total_minor), 0)::bigint,
+    coalesce(sum(greatest(i.total_minor - coalesce(p.paid_minor, 0), 0)), 0)::bigint
+  into v_invoiced, v_outstanding
+  from public.workshop_invoices i
+  left join lateral (
+    select sum(ip.amount_minor)::bigint as paid_minor
+      from public.invoice_payments ip
+     where ip.invoice_id = i.id
+       and ip.owner_id = v_owner_id
+  ) p on true
+  where i.owner_id = v_owner_id
+    and i.issued_at >= p_from
+    and i.issued_at < p_to
+    and i.status <> 'void';
+
+  select coalesce(sum(ip.amount_minor), 0)::bigint
+    into v_received
+    from public.invoice_payments ip
+   where ip.owner_id = v_owner_id
+     and ip.paid_at >= p_from
+     and ip.paid_at < p_to;
+
+  select coalesce(sum(e.amount_minor), 0)::bigint
+    into v_expenses
+    from public.workshop_expenses e
+   where e.owner_id = v_owner_id
+     and e.spent_at >= p_from
+     and e.spent_at < p_to;
+
+  return jsonb_build_object(
+    'invoiced_minor', v_invoiced,
+    'received_minor', v_received,
+    'outstanding_minor', v_outstanding,
+    'expenses_minor', v_expenses,
+    'period_from', p_from,
+    'period_to', p_to
+  );
+end;
+$$;
+revoke all on function private.get_workshop_financial_summary(timestamptz, timestamptz)
+  from public, anon;
+grant execute on function private.get_workshop_financial_summary(timestamptz, timestamptz)
+  to authenticated;
+
+create or replace function public.get_workshop_financial_summary(
+  p_from timestamptz,
+  p_to timestamptz
+)
+returns jsonb
+language sql
+security invoker
+set search_path = ''
+as $$
+  select private.get_workshop_financial_summary(p_from, p_to);
+$$;
+revoke all on function public.get_workshop_financial_summary(timestamptz, timestamptz)
+  from public, anon;
+grant execute on function public.get_workshop_financial_summary(timestamptz, timestamptz)
+  to authenticated;
+
