@@ -254,6 +254,28 @@ void main() {
       expect(line.isFullyReceived, isFalse);
     });
 
+    test('purchase order lines reject quantities above PostgreSQL INTEGER range', () {
+      const validPartId = '11111111-2222-4333-8444-555555555555';
+      expect(
+        () => const PurchaseOrderLine(
+          partId: validPartId,
+          description: 'Display',
+          quantity: 2147483648,
+          unitCostMinor: 100,
+        ).lineTotalMinor,
+        throwsArgumentError,
+      );
+      expect(
+        const PurchaseOrderLine(
+          partId: validPartId,
+          description: 'Display',
+          quantity: 2147483647,
+          unitCostMinor: 1,
+        ).lineTotalMinor,
+        2147483647,
+      );
+    });
+
     test('recognizes a fully received line', () {
       const line = PurchaseOrderLine(
         partId: '11111111-2222-4333-8444-555555555555',
