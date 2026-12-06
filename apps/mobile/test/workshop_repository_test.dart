@@ -44,7 +44,7 @@ void main() {
         workOrderId: 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee',
         status: 'unknown_status',
       ),
-      throwsArgumentError,
+      throwsA(isA<ArgumentError>()),
     );
   });
 
@@ -54,7 +54,7 @@ void main() {
         workOrderId: 'not-a-uuid',
         status: 'diagnosing',
       ),
-      throwsArgumentError,
+      throwsA(isA<ArgumentError>()),
     );
   });
 
@@ -65,7 +65,7 @@ void main() {
         deviceId: 'not-a-uuid',
         title: 'Repair request',
       ),
-      throwsArgumentError,
+      throwsA(isA<ArgumentError>()),
     );
   });
 
@@ -88,7 +88,7 @@ void main() {
         brand: 'Example',
         model: 'Model X',
       ),
-      throwsArgumentError,
+      throwsA(isA<ArgumentError>()),
     );
   });
 
@@ -100,7 +100,7 @@ void main() {
         brand: 'Example',
         model: 'Model X',
       ),
-      throwsArgumentError,
+      throwsA(isA<ArgumentError>()),
     );
   });
 
@@ -113,7 +113,7 @@ void main() {
         brand: 'Example',
         model: 'Model X',
       ),
-      throwsArgumentError,
+      throwsA(isA<ArgumentError>()),
     );
   });
 
@@ -126,22 +126,22 @@ void main() {
         brand: '   ',
         model: 'Model X',
       ),
-      throwsArgumentError,
+      throwsA(isA<ArgumentError>()),
     );
   });
 
   test('validates history and inventory identifiers before requiring a session', () {
     expect(
       repository.listWorkOrderStatusHistory('invalid-order-id'),
-      throwsArgumentError,
+      throwsA(isA<ArgumentError>()),
     );
     expect(
       repository.listInventoryMovements('invalid-part-id'),
-      throwsArgumentError,
+      throwsA(isA<ArgumentError>()),
     );
     expect(
       repository.listWorkOrderInventoryMovements('invalid-order-id'),
-      throwsArgumentError,
+      throwsA(isA<ArgumentError>()),
     );
   });
 
@@ -152,7 +152,7 @@ void main() {
         movementType: 'in',
         quantity: 1,
       ),
-      throwsArgumentError,
+      throwsA(isA<ArgumentError>()),
     );
   });
 
@@ -193,7 +193,7 @@ void main() {
         partId: 'also-not-a-uuid',
         quantity: 1,
       ),
-      throwsArgumentError,
+      throwsA(isA<ArgumentError>()),
     );
   });
 
@@ -204,7 +204,7 @@ void main() {
         partId: '11111111-2222-4333-8444-555555555555',
         quantity: 0,
       ),
-      throwsArgumentError,
+      throwsA(isA<ArgumentError>()),
     );
   });
 
@@ -227,7 +227,7 @@ void main() {
         partId: '11111111-2222-4333-8444-555555555555',
         quantity: 2147483648,
       ),
-      throwsArgumentError,
+      throwsA(isA<ArgumentError>()),
     );
   });
 }
