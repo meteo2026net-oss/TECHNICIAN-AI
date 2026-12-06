@@ -121,3 +121,10 @@
 - السبب: عدة تشغيلات متتالية أظهرت `cancelled` بعد نجاح التحليل والاختبارات وقبل اكتمال بناء APK، بسبب سياسة الإلغاء التلقائي.
 - commit: [0ec2814](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/0ec281491e565641ff4041fdcb7d60568d4bb41f).
 - هذا تحسين لسير CI فقط، ولا يغيّر حالة تكامل Supabase أو يحوّل البناء التجريبي إلى إصدار إنتاجي.
+
+
+## إصلاح اختبار Unicode — 2026-12-06
+- كشف تشغيل CI رقم [47587851752](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47587851752) خطأً حقيقياً: `optionalText` كان يقيس طول UTF-16 عبر `String.length` بينما الاختبار يتوقع عدّ نقاط Unicode مثل الرموز التعبيرية.
+- تم تعديل التحقق ليستخدم `String.runes.length` مثل دالة النصوص الإلزامية.
+- commit الإصلاح: [3767c8a](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/3767c8a4cdb197431f1824608e9933cddf1004ea).
+- لم تُعلن نتيجة الإصلاح ناجحة بعد؛ ينتظر تشغيل CI المرتبط بالـ commit.
