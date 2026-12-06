@@ -101,6 +101,14 @@ update public.customers
 -- children reference a customer already assigned to a shared organization;
 -- they must inherit that exact organization and branch, not the owner's
 -- generated personal workspace.
+insert into public.customer_devices (
+  id, owner_id, customer_id, device_type, brand, model
+) values (
+  'c4000000-0000-4000-8000-000000000001',
+  '10000000-0000-4000-8000-000000000001',
+  'c1000000-0000-4000-8000-000000000002',
+  'CCTV', 'TestBrand', 'Camera-1'
+);
 insert into public.work_orders (
   id, owner_id, customer_id, device_id, title
 ) values (
@@ -109,14 +117,6 @@ insert into public.work_orders (
   'c1000000-0000-4000-8000-000000000002',
   'c4000000-0000-4000-8000-000000000001',
   'Scoped customer repair'
-);
-insert into public.customer_devices (
-  id, owner_id, customer_id, device_type, brand, model
-) values (
-  'c4000000-0000-4000-8000-000000000001',
-  '10000000-0000-4000-8000-000000000001',
-  'c1000000-0000-4000-8000-000000000002',
-  'CCTV', 'TestBrand', 'Camera-1'
 );
 insert into public.work_order_status_history (
   owner_id, work_order_id, old_status, new_status, changed_by
