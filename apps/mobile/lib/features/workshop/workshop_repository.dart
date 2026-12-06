@@ -260,9 +260,9 @@ class WorkshopRepository {
     String? note,
   }) async {
     WorkshopInputValidator.positiveQuantity(quantity, 'quantity');
-    _ownerId;
     final validatedWorkOrderId = WorkshopInputValidator.uuid(workOrderId, 'workOrderId');
     final validatedPartId = WorkshopInputValidator.uuid(partId, 'partId');
+    _ownerId;
     await _client.rpc('issue_part_to_work_order', params: {
       'p_work_order_id': validatedWorkOrderId,
       'p_part_id': validatedPartId,
