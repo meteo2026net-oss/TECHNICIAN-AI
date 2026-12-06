@@ -246,12 +246,13 @@ class CommerceRepository {
       taxMinor: taxMinor,
       totalMinor: subtotalMinor + taxMinor,
     );
+    final validatedWorkOrderId = workOrderId == null || workOrderId.trim().isEmpty
+        ? null
+        : CommerceInputValidator.uuid(workOrderId, 'workOrderId');
     _requireAuthenticated();
     return await _client.rpc('create_workshop_invoice', params: {
       'p_customer_id': validatedCustomerId,
-      'p_work_order_id': workOrderId == null || workOrderId.trim().isEmpty
-          ? null
-          : CommerceInputValidator.uuid(workOrderId, 'workOrderId'),
+      'p_work_order_id': validatedWorkOrderId,
       'p_subtotal_minor': subtotalMinor,
       'p_tax_minor': taxMinor,
       'p_due_at': dueAt?.toUtc().toIso8601String(),
