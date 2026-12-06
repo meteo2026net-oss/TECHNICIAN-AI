@@ -81,6 +81,30 @@ class PurchaseOrderLine {
   bool get isPartiallyReceived =>
       receivedQuantity > 0 && receivedQuantity < quantity;
 
+  /// Applies an additional receipt without mutating this line.
+  /// The backend must enforce the same bound atomically when persisting stock.
+  PurchaseOrderLine receive(int quantityToReceive) {
+    if (quantity <= 0 ||
+        receivedQuantity < 0 ||
+        receivedQuantity > quantity ||
+        quantityToReceive <= 0 ||
+        quantityToReceive > remainingQuantity) {
+      throw ArgumentError.value(
+        quantityToReceive,
+        'quantityToReceive',
+        'الكمية المستلمة يجب أن تكون أكبر من صفر ولا تتجاوز الكمية المتبقية.',
+      );
+    }
+
+    return PurchaseOrderLine(
+      partId: partId,
+      description: description,
+      quantity: quantity,
+      unitCostMinor: unitCostMinor,
+      receivedQuantity: receivedQuantity + quantityToReceive,
+    );
+  }
+
   factory PurchaseOrderLine.fromJson(Map<String, dynamic> json) =>
       PurchaseOrderLine(
         partId: json['part_id'] as String,
@@ -130,6 +154,50 @@ class PurchaseOrder {
       lines.isNotEmpty && lines.every((line) => line.isFullyReceived);
   bool get isPartiallyReceived =>
       totalReceivedUnits > 0 && totalRemainingUnits > 0;
+
+  /// Records a receipt against exactly one line and derives the next order
+  /// status. Inventory persistence must be atomic on the backend.
+  PurchaseOrder recordReceipt({
+    required String partId,
+    required int quantity,
+  }) {
+    if (status != PurchaseOrderStatus.submitted &&
+        status != PurchaseOrderStatus.partiallyReceived) {
+      throw StateError('لا يمكن استلام أصناف في حالة طلب الشراء الحالية.');
+    }
+
+    final matchingCount = lines.where((line) => line.partId == partId).length;
+    if (matchingCount != 1) {
+      throw ArgumentError.value(
+        partId,
+        'partId',
+        'يجب أن يطابق معرف الصنف بنداً واحداً فقط في طلب الشراء.',
+      );
+    }
+
+    final updatedLines = lines
+        .map((line) => line.partId == partId ? line.receive(quantity) : line)
+        .toList(growable: false);
+    final fullyReceived = updatedLines.isNotEmpty &&
+        updatedLines.every((line) => line.isFullyReceived);
+    final nextStatus = fullyReceived
+        ? PurchaseOrderStatus.received
+        : PurchaseOrderStatus.partiallyReceived;
+
+    if (!PurchaseOrderStatus.canTransition(status, nextStatus)) {
+      throw StateError('انتقال حالة طلب الشراء غير مسموح.');
+    }
+
+    return PurchaseOrder(
+      id: id,
+      supplierId: supplierId,
+      status: nextStatus,
+      lines: updatedLines,
+      createdAt: createdAt,
+      reference: reference,
+      notes: notes,
+    );
+  }
 
   factory PurchaseOrder.fromJson(Map<String, dynamic> json) => PurchaseOrder(
         id: json['id'] as String,

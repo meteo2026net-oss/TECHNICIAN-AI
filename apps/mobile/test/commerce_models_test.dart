@@ -85,6 +85,37 @@ void main() {
       expect(line.isPartiallyReceived, isFalse);
     });
 
+    test('receives additional units without mutating the original line', () {
+      const original = PurchaseOrderLine(
+        partId: 'part-3',
+        description: 'Charging port',
+        quantity: 5,
+        unitCostMinor: 700,
+        receivedQuantity: 1,
+      );
+
+      final updated = original.receive(2);
+
+      expect(original.receivedQuantity, 1);
+      expect(updated.receivedQuantity, 3);
+      expect(updated.remainingQuantity, 2);
+      expect(updated.isPartiallyReceived, isTrue);
+    });
+
+    test('rejects zero, negative, and excessive receipts', () {
+      const line = PurchaseOrderLine(
+        partId: 'part-3',
+        description: 'Charging port',
+        quantity: 5,
+        unitCostMinor: 700,
+        receivedQuantity: 4,
+      );
+
+      expect(() => line.receive(0), throwsArgumentError);
+      expect(() => line.receive(-1), throwsArgumentError);
+      expect(() => line.receive(2), throwsArgumentError);
+    });
+
     test('round-trips line data', () {
       const line = PurchaseOrderLine(
         partId: 'part-2',
@@ -94,6 +125,101 @@ void main() {
       );
       expect(PurchaseOrderLine.fromJson(line.toJson()).lineTotalMinor, 1980);
       expect(PurchaseOrderLine.fromJson(line.toJson()).remainingQuantity, 2);
+    });
+  });
+
+  group('PurchaseOrder receipt processing', () {
+    PurchaseOrder makeOrder({
+      String status = PurchaseOrderStatus.submitted,
+      int received = 0,
+    }) =>
+        PurchaseOrder(
+          id: 'order-receipt',
+          supplierId: 'supplier-1',
+          status: status,
+          createdAt: DateTime.utc(2026, 12, 6),
+          lines: [
+            PurchaseOrderLine(
+              partId: 'part-1',
+              description: 'Display',
+              quantity: 5,
+              unitCostMinor: 1000,
+              receivedQuantity: received,
+            ),
+            const PurchaseOrderLine(
+              partId: 'part-2',
+              description: 'Battery',
+              quantity: 2,
+              unitCostMinor: 500,
+            ),
+          ],
+        );
+
+    test('records partial receipt and preserves original order', () {
+      final original = makeOrder();
+      final updated = original.recordReceipt(partId: 'part-1', quantity: 2);
+
+      expect(original.totalReceivedUnits, 0);
+      expect(updated.totalReceivedUnits, 2);
+      expect(updated.status, PurchaseOrderStatus.partiallyReceived);
+      expect(updated.totalRemainingUnits, 5);
+    });
+
+    test('marks order received only after every line is complete', () {
+      final partial = makeOrder(
+        status: PurchaseOrderStatus.partiallyReceived,
+        received: 5,
+      );
+      final completed =
+          partial.recordReceipt(partId: 'part-2', quantity: 2);
+
+      expect(completed.isFullyReceived, isTrue);
+      expect(completed.status, PurchaseOrderStatus.received);
+    });
+
+    test('rejects receipts for draft and terminal orders', () {
+      expect(
+        () => makeOrder(status: PurchaseOrderStatus.draft)
+            .recordReceipt(partId: 'part-1', quantity: 1),
+        throwsStateError,
+      );
+      expect(
+        () => makeOrder(status: PurchaseOrderStatus.cancelled)
+            .recordReceipt(partId: 'part-1', quantity: 1),
+        throwsStateError,
+      );
+    });
+
+    test('rejects unknown or duplicate part identifiers', () {
+      final duplicate = PurchaseOrder(
+        id: 'duplicate',
+        supplierId: 'supplier-1',
+        status: PurchaseOrderStatus.submitted,
+        createdAt: DateTime.utc(2026, 12, 6),
+        lines: const [
+          PurchaseOrderLine(
+            partId: 'same',
+            description: 'A',
+            quantity: 1,
+            unitCostMinor: 1,
+          ),
+          PurchaseOrderLine(
+            partId: 'same',
+            description: 'B',
+            quantity: 1,
+            unitCostMinor: 1,
+          ),
+        ],
+      );
+
+      expect(
+        () => makeOrder().recordReceipt(partId: 'missing', quantity: 1),
+        throwsArgumentError,
+      );
+      expect(
+        () => duplicate.recordReceipt(partId: 'same', quantity: 1),
+        throwsArgumentError,
+      );
     });
   });
 
