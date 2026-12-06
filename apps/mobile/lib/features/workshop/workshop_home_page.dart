@@ -379,42 +379,45 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
     final name = TextEditingController();
     final phone = TextEditingController();
     final email = TextEditingController();
-    final saved = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('إضافة عميل'),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(controller: name, autofocus: true,
-                decoration: const InputDecoration(labelText: 'اسم العميل')),
-              TextField(controller: phone, keyboardType: TextInputType.phone,
-                decoration: const InputDecoration(labelText: 'رقم الهاتف')),
-              TextField(controller: email, keyboardType: TextInputType.emailAddress,
-                decoration: const InputDecoration(labelText: 'البريد الإلكتروني')),
-            ],
+    try {
+      final saved = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('إضافة عميل'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(controller: name, autofocus: true,
+                  decoration: const InputDecoration(labelText: 'اسم العميل')),
+                TextField(controller: phone, keyboardType: TextInputType.phone,
+                  decoration: const InputDecoration(labelText: 'رقم الهاتف')),
+                TextField(controller: email, keyboardType: TextInputType.emailAddress,
+                  decoration: const InputDecoration(labelText: 'البريد الإلكتروني')),
+              ],
+            ),
           ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('إلغاء')),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, name.text.trim().isNotEmpty),
+              child: const Text('حفظ')),
+          ],
         ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('إلغاء')),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, name.text.trim().isNotEmpty),
-            child: const Text('حفظ')),
-        ],
-      ),
-    );
-    if (saved == true) {
-      try {
+      );
+      if (saved == true) {
         await _repository.createCustomer(
           name: name.text, phone: phone.text, email: email.text);
-        _refresh();
-      } catch (_) {
-        _showError('تعذر حفظ العميل. تحقق من قاعدة البيانات.');
+        if (mounted) _refresh();
       }
+    } catch (_) {
+      _showError('تعذر حفظ العميل. تحقق من قاعدة البيانات.');
+    } finally {
+      name.dispose();
+      phone.dispose();
+      email.dispose();
     }
-    name.dispose(); phone.dispose(); email.dispose();
   }
 
 
