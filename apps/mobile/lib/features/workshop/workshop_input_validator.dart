@@ -30,6 +30,20 @@ class WorkshopInputValidator {
     return normalized;
   }
 
+  static int positiveQuantity(int value, String field) {
+    if (value <= 0) {
+      throw ArgumentError.value(value, field, 'يجب أن تكون الكمية أكبر من صفر.');
+    }
+    return value;
+  }
+
+  static int nonNegativeQuantity(int value, String field) {
+    if (value < 0) {
+      throw ArgumentError.value(value, field, 'لا يمكن أن تكون الكمية سالبة.');
+    }
+    return value;
+  }
+
   static String? optionalEmail(String? value) {
     final normalized = optionalText(value, maxLength: 254);
     if (normalized == null) return null;
