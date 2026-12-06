@@ -117,6 +117,17 @@ def main() -> None:
     ):
         fail("workshop: direct work-order status history mutation policies are forbidden")
 
+    if re.search(
+        r"grant\s+(?:update|all)\b[^;]*\bon\s+public\.work_orders",
+        workshop, re.I | re.S,
+    ):
+        fail("workshop: clients must not directly update work orders; use the atomic transition RPC")
+    if re.search(
+        r"create\s+policy\s+\w+\s+on\s+public\.work_orders\s+for\s+(?:update|all)\b",
+        workshop, re.I,
+    ):
+        fail("workshop: direct work-order update policies are forbidden")
+
     commerce = drafts["commerce"]
     # Direct client writes must not change workflow/accounting state or stock.
     forbidden_column_grants = (
