@@ -632,8 +632,14 @@ begin
   if not found then
     raise exception 'Invoice not found' using errcode = 'P0002';
   end if;
-  if v_status in ('draft', 'void') then
-    raise exception 'Invoice cannot accept payments' using errcode = '22023';
+  -- Fail closed: only issued, overdue, and partially paid invoices
+  -- may accept a new payment. Unknown/future statuses require explicit review.
+  if v_status not in ('issued', 'overdue', 'partially_paid') then
+    raise exception 'Invoice cannot accept payments in its current status'
+      using errcode = '22023';
+  end if;
+  if v_total is null or v_total <= 0 then
+    raise exception 'Invoice total must be positive' using errcode = '23514';
   end if;
 
   select coalesce(sum(p.amount_minor), 0) into v_paid
