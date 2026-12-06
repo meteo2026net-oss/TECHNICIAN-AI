@@ -21,6 +21,7 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
   late Future<List<WorkOrder>> _orders;
   late Future<List<CustomerDevice>> _devices;
   late Future<List<InventoryPart>> _inventory;
+  late Future<WorkshopDashboardMetrics> _dashboard;
   final Set<String> _selectedSpecialtyIds = <String>{};
 
   @override
@@ -42,7 +43,51 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
     _orders = _repository.listWorkOrders();
     _devices = _repository.listDevices();
     _inventory = _repository.listInventory();
+    _dashboard = _loadDashboardMetrics();
   }
+
+  Future<WorkshopDashboardMetrics> _loadDashboardMetrics() async {
+    final values = await Future.wait<Object>([_orders, _inventory]);
+    return WorkshopDashboardMetrics.from(
+      workOrders: values[0] as List<WorkOrder>,
+      inventory: values[1] as List<InventoryPart>,
+    );
+  }
+
+  Widget _dashboardSummary() => FutureBuilder<WorkshopDashboardMetrics>(
+        future: _dashboard,
+        builder: (context, snapshot) {
+          if (snapshot.hasError) return const SizedBox.shrink();
+          if (!snapshot.hasData) {
+            return const LinearProgressIndicator(minHeight: 2);
+          }
+          final metrics = snapshot.data!;
+          final color = Theme.of(context).colorScheme;
+          Widget metric(String label, int value, IconData icon) =>
+              Chip(avatar: Icon(icon, size: 18), label: Text('$label: $value'));
+          return Card(
+            margin: const EdgeInsets.fromLTRB(12, 10, 12, 4),
+            child: Padding(
+              padding: const EdgeInsets.all(8),
+              child: Wrap(
+                spacing: 6,
+                runSpacing: 0,
+                children: [
+                  metric('أوامر مفتوحة', metrics.openWorkOrders, Icons.build_circle_outlined),
+                  metric('بانتظار قطع', metrics.waitingForParts, Icons.hourglass_bottom),
+                  metric('جاهز للتسليم', metrics.readyForDelivery, Icons.task_alt),
+                  metric('مخزون منخفض', metrics.lowStockParts, Icons.warning_amber_rounded),
+                  Chip(
+                    avatar: Icon(Icons.remove_shopping_cart_outlined,
+                        size: 18, color: metrics.outOfStockParts > 0 ? color.error : null),
+                    label: Text('نفد المخزون: ${metrics.outOfStockParts}'),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      );
 
   void _refresh() => setState(_reload);
 
@@ -445,7 +490,9 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
           icon: Icon(icons[_tabs.index]),
           label: Text(labels[_tabs.index])),
       ),
-      body: TabBarView(controller: _tabs, children: [
+      body: Column(children: [
+        _dashboardSummary(),
+        Expanded(child: TabBarView(controller: _tabs, children: [
         _asyncList<WorkshopCustomer>(
           future: _customers, emptyText: 'لا يوجد عملاء بعد.',
           itemBuilder: (c) => Card(child: ListTile(
@@ -497,6 +544,7 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
                   color: Theme.of(context).colorScheme.error,
                 )
               : null))),
+      ])),
       ]),
     );
   }
