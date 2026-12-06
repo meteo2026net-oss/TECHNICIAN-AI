@@ -383,4 +383,95 @@ void main() {
       expect(order.isPartiallyReceived, isFalse);
     });
   });
+
+  group('Commerce model JSON serialization', () {
+    test('round-trips purchase order and nested lines', () {
+      final order = PurchaseOrder(
+        id: 'order-json',
+        supplierId: 'supplier-json',
+        status: PurchaseOrderStatus.partiallyReceived,
+        createdAt: DateTime.utc(2026, 12, 6, 10),
+        reference: 'PO-100',
+        notes: 'Urgent',
+        lines: const [
+          PurchaseOrderLine(
+            partId: 'part-json',
+            description: 'Screen',
+            quantity: 3,
+            unitCostMinor: 1250,
+            receivedQuantity: 1,
+          ),
+        ],
+      );
+
+      final restored = PurchaseOrder.fromJson(order.toJson());
+
+      expect(restored.id, order.id);
+      expect(restored.supplierId, order.supplierId);
+      expect(restored.status, order.status);
+      expect(restored.createdAt, order.createdAt);
+      expect(restored.reference, order.reference);
+      expect(restored.notes, order.notes);
+      expect(restored.lines.single.toJson(), order.lines.single.toJson());
+    });
+
+    test('round-trips invoice dates, totals and optional relations', () {
+      final invoice = WorkshopInvoice(
+        id: 'invoice-json',
+        customerId: 'customer-json',
+        status: 'issued',
+        subtotalMinor: 10000,
+        taxMinor: 1500,
+        totalMinor: 11500,
+        issuedAt: DateTime.utc(2026, 12, 6, 9),
+        workOrderId: 'work-order-json',
+        dueAt: DateTime.utc(2026, 12, 20, 9),
+      );
+
+      final restored = WorkshopInvoice.fromJson(invoice.toJson());
+
+      expect(restored.id, invoice.id);
+      expect(restored.customerId, invoice.customerId);
+      expect(restored.totalMinor, invoice.totalMinor);
+      expect(restored.issuedAt, invoice.issuedAt);
+      expect(restored.dueAt, invoice.dueAt);
+      expect(restored.workOrderId, invoice.workOrderId);
+    });
+
+    test('round-trips invoice payment and workshop expense records', () {
+      final payment = InvoicePayment(
+        id: 'payment-json',
+        invoiceId: 'invoice-json',
+        amountMinor: 5000,
+        method: 'card',
+        paidAt: DateTime.utc(2026, 12, 6, 11),
+        reference: 'TX-100',
+      );
+      final expense = WorkshopExpense(
+        id: 'expense-json',
+        category: 'parts',
+        description: 'Replacement component',
+        amountMinor: 1200,
+        spentAt: DateTime.utc(2026, 12, 6, 12),
+        supplierId: 'supplier-json',
+        reference: 'EXP-100',
+      );
+
+      final restoredPayment = InvoicePayment.fromJson(payment.toJson());
+      final restoredExpense = WorkshopExpense.fromJson(expense.toJson());
+
+      expect(restoredPayment.id, payment.id);
+      expect(restoredPayment.invoiceId, payment.invoiceId);
+      expect(restoredPayment.amountMinor, payment.amountMinor);
+      expect(restoredPayment.paidAt, payment.paidAt);
+      expect(restoredPayment.reference, payment.reference);
+      expect(restoredExpense.id, expense.id);
+      expect(restoredExpense.category, expense.category);
+      expect(restoredExpense.amountMinor, expense.amountMinor);
+      expect(restoredExpense.spentAt, expense.spentAt);
+      expect(restoredExpense.supplierId, expense.supplierId);
+      expect(restoredExpense.reference, expense.reference);
+    });
+  });
+
 }
