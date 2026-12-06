@@ -378,6 +378,29 @@ def main() -> None:
         ):
             fail(f"commerce hardening: authenticated RPC execute grant missing for {routine}")
 
+    payment_rpc = re.search(
+        r"create\\s+or\\s+replace\\s+function\\s+private\\.record_invoice_payment[\\s\\S]*?\\$\\$;",
+        transactions,
+        re.I,
+    )
+    if not payment_rpc:
+        fail("commerce transactions: invoice payment RPC body missing")
+    for pattern, message in (
+        (r"security\\s+definer", "invoice payment must use a private SECURITY DEFINER routine"),
+        (r"set\\s+search_path\\s*=\\s*''", "invoice payment must pin an empty search_path"),
+        (r"auth\\.uid\\(\\)", "invoice payment must derive identity from auth.uid()"),
+        (r"p_amount_minor\\s+is\\s+null\\s+or\\s+p_amount_minor\\s*<=\\s*0", "invoice payment must reject null/non-positive amounts"),
+        (r"v_status\\s+not\\s+in\\s*\\('issued',\\s*'overdue',\\s*'partially_paid'\\)", "invoice payment must fail closed to explicitly payable invoice statuses"),
+        (r"v_total\\s+is\\s+null\\s+or\\s+v_total\\s*<=\\s*0", "invoice payment must reject invalid invoice totals"),
+        (r"for\\s+update", "invoice payment must lock the invoice against concurrent payment/void operations"),
+        (r"sum\\(p\\.amount_minor\\)", "invoice payment must reconcile the existing payment ledger"),
+        (r"v_paid\\s*\\+\\s*p_amount_minor::numeric\\s*>\\s*v_total::numeric", "invoice payment must prevent overpayment using numeric arithmetic"),
+        (r"insert\\s+into\\s+public\\.invoice_payments", "invoice payment must append a payment ledger row"),
+        (r"update\\s+public\\.workshop_invoices[\\s\\S]*?set\\s+status\\s*=\\s*case", "invoice payment must update settlement status atomically"),
+    ):
+        if not re.search(pattern, payment_rpc.group(0), re.I | re.S):
+            fail(message)
+
     transactions = drafts["commerce_transactions"]
     if "DESIGN DRAFT ONLY" not in transactions:
         fail("commerce transaction routines must remain clearly marked as a draft")
