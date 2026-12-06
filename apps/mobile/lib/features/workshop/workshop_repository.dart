@@ -87,7 +87,7 @@ class WorkshopRepository {
           'brand': _requiredText(brand, 'brand', maxLength: 100),
           'model': _requiredText(model, 'model', maxLength: 120),
           'serial_number': _optionalText(serialNumber, maxLength: 160),
-          'notes': notes?.trim(),
+          'notes': _optionalText(notes),
         })
         .select()
         .single();
@@ -189,7 +189,7 @@ class WorkshopRepository {
       'p_part_id': partId,
       'p_movement_type': movementType,
       'p_quantity': quantity,
-      'p_note': note,
+      'p_note': _optionalText(note),
     });
   }
 
