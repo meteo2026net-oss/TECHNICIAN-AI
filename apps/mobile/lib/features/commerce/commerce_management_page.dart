@@ -848,8 +848,8 @@ class _CommerceManagementPageState extends State<CommerceManagementPage> {
             icon: Icons.inventory_2_outlined,
             future: _inventory,
             emptyText: 'لا توجد أصناف مخزنية بعد.',
-            builder: (part) => ListTile(
-              contentPadding: EdgeInsets.zero,
+            builder: (part) => ExpansionTile(
+              tilePadding: EdgeInsets.zero,
               leading: Icon(
                 part.quantity <= part.reorderLevel
                     ? Icons.warning_amber_outlined
@@ -880,7 +880,58 @@ class _CommerceManagementPageState extends State<CommerceManagementPage> {
                   ),
                 ],
               ),
-              dense: true,
+              children: [
+                FutureBuilder<List<Map<String, dynamic>>>(
+                  future: _repository.listInventoryMovements(part.id),
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState == ConnectionState.waiting) {
+                      return const Padding(
+                        padding: EdgeInsets.all(12),
+                        child: LinearProgressIndicator(),
+                      );
+                    }
+                    if (snapshot.hasError) {
+                      return ListTile(
+                        dense: true,
+                        leading: const Icon(Icons.error_outline),
+                        title: const Text('تعذر تحميل سجل حركة الصنف'),
+                        subtitle: Text('${snapshot.error}'),
+                      );
+                    }
+                    final movements =
+                        snapshot.data ?? const <Map<String, dynamic>>[];
+                    if (movements.isEmpty) {
+                      return const ListTile(
+                        dense: true,
+                        leading: Icon(Icons.history),
+                        title: Text('لا توجد حركات مسجلة لهذا الصنف.'),
+                      );
+                    }
+                    return Column(
+                      children: movements.map((movement) {
+                        final isIn = movement['movement_type'] == 'in';
+                        final createdAt = DateTime.tryParse(
+                          movement['created_at'] as String? ?? '',
+                        );
+                        return ListTile(
+                          dense: true,
+                          leading: Icon(
+                            isIn ? Icons.south_west : Icons.north_east,
+                            size: 18,
+                          ),
+                          title: Text(
+                            '${isIn ? 'إضافة' : 'صرف'} • ${movement['quantity']}',
+                          ),
+                          subtitle: Text(
+                            '${createdAt?.toLocal() ?? 'التاريخ غير متاح'}'
+                            '${(movement['note'] as String?)?.trim().isNotEmpty == true ? ' • ${movement['note']}' : ''}',
+                          ),
+                        );
+                      }).toList(growable: false),
+                    );
+                  },
+                ),
+              ],
             ),
           ),
           _section<WorkshopSupplier>(
