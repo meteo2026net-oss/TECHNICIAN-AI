@@ -1,6 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'organization_models.dart';
 import 'organization_input_validator.dart';
+import '../specialties/specialty_catalog.dart';
 
 class OrganizationRepository {
   OrganizationRepository(this._client);
@@ -46,6 +47,34 @@ class OrganizationRepository {
               Map<String, dynamic>.from(row),
             ))
         .toList(growable: false);
+  }
+
+  /// Asks the server whether the signed-in technician currently has access
+  /// to a specialty in this organization. This is a UI hint only: every
+  /// privileged write/read RPC must repeat the entitlement check server-side.
+  Future<bool> hasSpecialtyEntitlement({
+    required String organizationId,
+    required String specialtyId,
+  }) async {
+    final scopeId = OrganizationInputValidator.id(
+      organizationId,
+      field: 'organizationId',
+    );
+    if (SpecialtyCatalog.byId(specialtyId) == null) {
+      throw ArgumentError.value(specialtyId, 'specialtyId', 'Unknown specialty');
+    }
+    _userId;
+    final result = await _client.rpc(
+      'has_active_specialty_entitlement',
+      params: {
+        'p_organization_id': scopeId,
+        'p_specialty_id': specialtyId,
+      },
+    );
+    if (result is! bool) {
+      throw StateError('لم يُرجع الخادم نتيجة صلاحية تخصص صالحة.');
+    }
+    return result;
   }
 
   Future<String> createOrganization(String name) async {
