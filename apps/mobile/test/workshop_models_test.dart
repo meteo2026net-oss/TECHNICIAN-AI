@@ -20,6 +20,39 @@ void main() {
     });
   });
 
+  group('WorkOrderStatus.matchesFilter', () {
+    const active = WorkOrder(
+      id: 'wo-1',
+      ownerId: 'owner-1',
+      customerId: 'customer-1',
+      title: 'Screen repair',
+      status: WorkOrderStatus.inProgress,
+    );
+    const delivered = WorkOrder(
+      id: 'wo-2',
+      ownerId: 'owner-1',
+      customerId: 'customer-1',
+      title: 'Completed repair',
+      status: WorkOrderStatus.delivered,
+    );
+
+    test('all includes every status', () {
+      expect(WorkOrderStatus.matchesFilter(active, 'all'), isTrue);
+      expect(WorkOrderStatus.matchesFilter(delivered, 'all'), isTrue);
+    });
+
+    test('specific status includes only matching work orders', () {
+      expect(
+        WorkOrderStatus.matchesFilter(active, WorkOrderStatus.inProgress),
+        isTrue,
+      );
+      expect(
+        WorkOrderStatus.matchesFilter(delivered, WorkOrderStatus.inProgress),
+        isFalse,
+      );
+    });
+  });
+
   group('WorkOrderStatus', () {
     test('allows valid forward and return transitions', () {
       expect(WorkOrderStatus.canTransition('received', 'diagnosing'), isTrue);
