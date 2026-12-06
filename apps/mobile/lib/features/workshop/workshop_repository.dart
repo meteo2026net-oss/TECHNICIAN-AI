@@ -166,9 +166,7 @@ class WorkshopRepository {
     if (movementType != 'in' && movementType != 'out') {
       throw ArgumentError.value(movementType, 'movementType');
     }
-    if (quantity <= 0) {
-      throw ArgumentError.value(quantity, 'quantity');
-    }
+    WorkshopInputValidator.positiveQuantity(quantity, 'quantity');
     await _client.rpc('record_inventory_movement', params: {
       'p_part_id': partId,
       'p_movement_type': movementType,
@@ -183,9 +181,8 @@ class WorkshopRepository {
     required int reorderLevel,
     String? sku,
   }) async {
-    if (quantity < 0 || reorderLevel < 0) {
-      throw ArgumentError('الكميات لا يمكن أن تكون سالبة.');
-    }
+    WorkshopInputValidator.nonNegativeQuantity(quantity, 'quantity');
+    WorkshopInputValidator.nonNegativeQuantity(reorderLevel, 'reorderLevel');
     final createdId = await _client.rpc(
       'create_inventory_part',
       params: {
