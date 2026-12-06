@@ -111,6 +111,86 @@ void main() {
     });
   });
 
+  group('CommerceInputValidator.validatePayment', () {
+    test('accepts valid invoice payment details', () {
+      expect(
+        () => CommerceInputValidator.validatePayment(
+          invoiceId: 'invoice-1',
+          amountMinor: 2500,
+          method: 'bank_transfer',
+        ),
+        returnsNormally,
+      );
+    });
+
+    test('rejects missing identity, non-positive amount and method', () {
+      expect(
+        () => CommerceInputValidator.validatePayment(
+          invoiceId: ' ',
+          amountMinor: 2500,
+          method: 'cash',
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        () => CommerceInputValidator.validatePayment(
+          invoiceId: 'invoice-1',
+          amountMinor: 0,
+          method: 'cash',
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        () => CommerceInputValidator.validatePayment(
+          invoiceId: 'invoice-1',
+          amountMinor: 2500,
+          method: ' ',
+        ),
+        throwsArgumentError,
+      );
+    });
+  });
+
+  group('CommerceInputValidator.validateExpense', () {
+    test('accepts valid expense details', () {
+      expect(
+        () => CommerceInputValidator.validateExpense(
+          category: 'Transport',
+          description: 'Parts delivery',
+          amountMinor: 1800,
+        ),
+        returnsNormally,
+      );
+    });
+
+    test('rejects missing text and non-positive amounts', () {
+      expect(
+        () => CommerceInputValidator.validateExpense(
+          category: ' ',
+          description: 'Parts delivery',
+          amountMinor: 1800,
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        () => CommerceInputValidator.validateExpense(
+          category: 'Transport',
+          description: ' ',
+          amountMinor: 1800,
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        () => CommerceInputValidator.validateExpense(
+          category: 'Transport',
+          description: 'Parts delivery',
+          amountMinor: -1,
+        ),
+        throwsArgumentError,
+      );
+    });
+  });
+
   group('CommerceInputValidator.validateInvoiceTotals', () {
     test('accepts a matching subtotal, tax and total', () {
       expect(
