@@ -16,6 +16,13 @@ void main() {
 
   tearDown(() => client.dispose());
 
+  test('blocks work-order parts history when no authenticated session exists', () {
+    expect(
+      repository.listWorkOrderInventoryMovements('work-order-1'),
+      throwsA(isA<AuthException>()),
+    );
+  });
+
   test('blocks part issue when no authenticated session exists', () {
     expect(
       repository.issuePartToWorkOrder(
