@@ -14,7 +14,9 @@ insert into auth.users (id, email, email_confirmed_at) values
   ('60000000-0000-4000-8000-000000000006', 'owner-c@example.test', now()),
   ('70000000-0000-4000-8000-000000000007', 'manager-d@example.test', now()),
   ('80000000-0000-4000-8000-000000000008', 'admin-e@example.test', now()),
-  ('90000000-0000-4000-8000-000000000009', 'admin-f@example.test', now())
+  ('90000000-0000-4000-8000-000000000009', 'admin-f@example.test', now()),
+  ('a0000000-0000-4000-8000-00000000000a', 'manager-g@example.test', now()),
+  ('b0000000-0000-4000-8000-00000000000b', 'technician-h@example.test', now())
 on conflict (id) do nothing;
 
 -- Existing shared organization: the owner already has a business with another
@@ -51,6 +53,29 @@ values (
   '50000000-0000-4000-8000-000000000005',
   '30000000-0000-4000-8000-000000000003',
   'Unassigned secondary branch', 'UNASSIGNED', false
+);
+
+-- A second organization with its own manager and technician proves that
+-- manager-only audit visibility is tenant-isolated, not merely role-gated.
+insert into public.organizations (id, name, created_by)
+values (
+  'c0000000-0000-4000-8000-00000000000c',
+  'Independent company', '60000000-0000-4000-8000-000000000006'
+);
+insert into public.organization_members (
+  organization_id, user_id, role, membership_status
+) values
+  ('c0000000-0000-4000-8000-00000000000c',
+   '60000000-0000-4000-8000-000000000006', 'owner', 'active'),
+  ('c0000000-0000-4000-8000-00000000000c',
+   'a0000000-0000-4000-8000-00000000000a', 'manager', 'active'),
+  ('c0000000-0000-4000-8000-00000000000c',
+   'b0000000-0000-4000-8000-00000000000b', 'technician', 'active');
+insert into public.branches (id, organization_id, name, code, is_default)
+values (
+  'd0000000-0000-4000-8000-00000000000d',
+  'c0000000-0000-4000-8000-00000000000c',
+  'Independent main branch', 'INDEPENDENT', true
 );
 
 -- Simulate a staged rollout where some rows already carry one half of scope.
@@ -326,6 +351,44 @@ select count(*) >= 1 as manager_can_read_branch_audit
   \echo "PASS: manager can read branch audit events"
 \else
   \echo "FAIL: manager cannot read branch audit events"
+  \quit 1
+\endif
+reset role;
+
+-- Create a real audit event in the second tenant, then ensure its manager
+-- can see that event but cannot see the first tenant's events.
+set role authenticated;
+select set_config('request.jwt.claim.sub',
+  '60000000-0000-4000-8000-000000000006', false);
+select public.set_organization_member_branches(
+  'c0000000-0000-4000-8000-00000000000c',
+  'b0000000-0000-4000-8000-00000000000b',
+  array['d0000000-0000-4000-8000-00000000000d']::uuid[]
+);
+reset role;
+
+set role authenticated;
+select set_config('request.jwt.claim.sub',
+  'a0000000-0000-4000-8000-00000000000a', false);
+select count(*) = 1 as second_org_manager_sees_own_audit
+  from public.branch_member_events
+ where organization_id = 'c0000000-0000-4000-8000-00000000000c'
+\gset
+\if :second_org_manager_sees_own_audit
+  \echo "PASS: manager can read audit events in their own organization"
+\else
+  \echo "FAIL: manager cannot read audit events in their own organization"
+  \quit 1
+\endif
+
+select count(*) = 0 as second_org_manager_cannot_read_other_org_audit
+  from public.branch_member_events
+ where organization_id = '30000000-0000-4000-8000-000000000003'
+\gset
+\if :second_org_manager_cannot_read_other_org_audit
+  \echo "PASS: manager cannot read another organization's audit events"
+\else
+  \echo "FAIL: manager read another organization's audit events"
   \quit 1
 \endif
 reset role;
