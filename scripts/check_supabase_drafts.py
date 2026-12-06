@@ -547,6 +547,38 @@ def main() -> None:
         if not re.search(pattern, overdue_refresh.group(0), re.I | re.S):
             fail(message)
 
+    if not re.search(
+        r"revoke\\s+all\\s+on\\s+function\\s+private\\.refresh_overdue_workshop_invoices\\s*\\(\\s*\\)\\s+from\\s+public\\s*,\\s*anon",
+        transactions,
+        re.I,
+    ):
+        fail("commerce transactions: overdue refresh private execution must be revoked from PUBLIC/anon")
+    if not re.search(
+        r"grant\\s+execute\\s+on\\s+function\\s+private\\.refresh_overdue_workshop_invoices\\s*\\(\\s*\\)[\\s\\S]*?to\\s+authenticated",
+        transactions,
+        re.I,
+    ):
+        fail("commerce transactions: authenticated private overdue refresh grant missing")
+    overdue_wrapper = re.search(
+        r"create\\s+or\\s+replace\\s+function\\s+public\\.refresh_overdue_workshop_invoices[\\s\\S]*?\\$\\$;",
+        transactions,
+        re.I,
+    )
+    if not overdue_wrapper or not re.search(r"security\\s+invoker", overdue_wrapper.group(0), re.I):
+        fail("commerce transactions: public overdue refresh wrapper must be SECURITY INVOKER")
+    if not re.search(
+        r"revoke\\s+all\\s+on\\s+function\\s+public\\.refresh_overdue_workshop_invoices\\s*\\(\\s*\\)\\s+from\\s+public\\s*,\\s*anon",
+        transactions,
+        re.I,
+    ):
+        fail("commerce transactions: overdue refresh public execution must be revoked from PUBLIC/anon")
+    if not re.search(
+        r"grant\\s+execute\\s+on\\s+function\\s+public\\.refresh_overdue_workshop_invoices\\s*\\(\\s*\\)[\\s\\S]*?to\\s+authenticated",
+        transactions,
+        re.I,
+    ):
+        fail("commerce transactions: authenticated public overdue refresh grant missing")
+
     invoice_void = re.search(
         r"create\s+or\s+replace\s+function\s+private\.void_workshop_invoice[\s\S]*?\$\$;",
         transactions,
