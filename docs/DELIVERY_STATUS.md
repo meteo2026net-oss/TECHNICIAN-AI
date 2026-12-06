@@ -310,3 +310,10 @@
 - commits: [commerce schema](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/17abbd605bed7d71a3e71670fcd5226a78a66369)، [safe write grants](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/ac3be7ef92779ff1c55380414ea3d1b713d32d2f)، [accounting tests](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/305c6f42322366780cc70dc4b89502501a02b864).
 - المسودة ليست migration مطبقة ولا backend عاملاً. يجب إضافة RPC ذرية لاستلام المشتريات وتحديث المخزون وسجل الحركة، وRPC لقبول المدفوعات وإعادة حساب حالة الفاتورة، ثم تطبيق واختبار RLS على مشروع TECHNICIAN AI مستقل.
 - تشغيل CI السابق [#47591323193](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47591323193) كشف اختباراً غير صحيح لعنوان بريد `NaN@example.com` (وهو عنوان يطابق النمط الأساسي)؛ عُدّل الاختبار ليستخدم عنواناً يتجاوز الحد الأقصى فعلياً. تشغيلات التحقق الجديدة يجب أن تنتهي قبل اعتبار التعديل ناجحاً.
+
+## توحيد تسلسل نماذج المشتريات والمحاسبة — 2026-12-06
+- أضيفت دوال `toJson()` إلى طلب الشراء والفاتورة ودفعة الفاتورة ومصروف الورشة، مع الحفاظ على أسماء حقول snake_case المتوافقة مع عقود البيانات.
+- أصبحت تواريخ الإنشاء والإصدار والاستحقاق والدفع والصرف تُحوّل إلى ISO-8601، مع التعامل مع التواريخ الاختيارية.
+- أضيفت اختبارات round-trip للتحقق من استعادة طلب الشراء وبنوده، والفاتورة وعلاقاتها، والمدفوعات والمصروفات بعد التحويل ذهاباً وإياباً.
+- commits: [التسلسل](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/e2d053c6a2071a51cdfde535796bca6451f462f8)، [الاختبارات](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/0dde84bec7839d33301335f5745df37877d3a451).
+- هذه عقود تحويل بيانات على جهة Flutter فقط؛ لم تُربط بعد بجداول Supabase مطبقة أو معاملات خادمية. اختبارات CI الخاصة بهذا التحديث قيد الانتظار.
