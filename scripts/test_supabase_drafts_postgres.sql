@@ -417,8 +417,7 @@ select count(*) = 15 as all_parent_scope_foreign_keys_validated
   \echo "FAIL: parent-child scope foreign keys are missing or unvalidated"
   \quit 1
 \endif
-
-do $
+do $$
 declare
   v_rejected boolean := false;
 begin
@@ -434,7 +433,7 @@ begin
     raise exception 'Cross-branch customer relationship was not rejected';
   end if;
 end;
-$;
+$$;
 \echo "PASS: work order cannot be reassigned to a customer in another branch"
 
 select exists (
