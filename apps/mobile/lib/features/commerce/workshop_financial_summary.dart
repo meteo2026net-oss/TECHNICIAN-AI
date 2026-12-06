@@ -42,6 +42,7 @@ class WorkshopFinancialSummary {
       throw ArgumentError('معرفات الفواتير يجب أن تكون فريدة.');
     }
 
+    final paymentList = payments.toList(growable: false);
     var invoiceTotal = 0;
     var collected = 0;
     var outstanding = 0;
@@ -50,13 +51,12 @@ class WorkshopFinancialSummary {
       if (invoice.totalMinor < 0) {
         throw ArgumentError.value(invoice.totalMinor, 'invoice.totalMinor');
       }
-      final allPayments = payments.toList(growable: false);
       final settlement = InvoiceSettlement.preview(
         invoice: invoice,
-        payments: allPayments,
+        payments: paymentList,
       );
       invoiceTotal += invoice.totalMinor;
-      collected += allPayments
+      collected += paymentList
           .where((payment) =>
               payment.invoiceId == invoice.id && inPeriod(payment.paidAt))
           .fold<int>(0, (sum, payment) => sum + payment.amountMinor);
