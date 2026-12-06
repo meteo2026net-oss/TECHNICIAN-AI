@@ -38,6 +38,53 @@ void main() {
     );
   });
 
+  test('rejects blank customer update fields before authentication', () {
+    expect(
+      repository.updateCustomer(
+        customerId: 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee',
+        name: '   ',
+      ),
+      throwsA(isA<ArgumentError>()),
+    );
+  });
+
+  test('rejects malformed customer reassignment before device update authentication', () {
+    expect(
+      repository.updateDevice(
+        deviceId: '11111111-2222-4333-8444-555555555555',
+        customerId: 'invalid-customer',
+        deviceType: 'Laptop',
+        brand: 'Example',
+        model: 'Model X',
+      ),
+      throwsA(isA<ArgumentError>()),
+    );
+  });
+
+  test('rejects malformed device deletion identifier before authentication', () {
+    expect(
+      repository.deleteDevice('invalid-device-id'),
+      throwsA(isA<ArgumentError>()),
+    );
+  });
+
+  test('rejects blank work-order title before authentication', () {
+    expect(
+      repository.createWorkOrder(
+        customerId: 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee',
+        title: '   ',
+      ),
+      throwsA(isA<ArgumentError>()),
+    );
+  });
+
+  test('blocks customer, device, work-order and inventory reads without authentication', () {
+    expect(repository.listCustomers(), throwsA(isA<AuthException>()));
+    expect(repository.listDevices(), throwsA(isA<AuthException>()));
+    expect(repository.listWorkOrders(), throwsA(isA<AuthException>()));
+    expect(repository.listInventory(), throwsA(isA<AuthException>()));
+  });
+
   test('rejects unknown work-order status before requiring a session', () {
     expect(
       repository.updateWorkOrderStatus(
