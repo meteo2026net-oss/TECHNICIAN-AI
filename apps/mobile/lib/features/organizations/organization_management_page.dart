@@ -765,6 +765,8 @@ class _OrganizationManagementPageState extends State<OrganizationManagementPage>
                       }
                       return Column(
                         children: members.map((member) {
+                          final canManageMembers =
+                              {'owner', 'admin'}.contains(selected.role);
                           final protected = member.role == 'owner' ||
                               member.userId == Supabase.instance.client.auth.currentUser?.id ||
                               (selected.role == 'admin' && member.role == 'admin');
@@ -779,8 +781,10 @@ class _OrganizationManagementPageState extends State<OrganizationManagementPage>
                               subtitle: Text(
                                 '${_roleLabel(member.role)} • ${member.status == 'suspended' ? 'معلّق' : 'نشط'}',
                               ),
-                              trailing: protected
-                                  ? const Chip(label: Text('محمي'))
+                              trailing: protected || !canManageMembers
+                                  ? Chip(
+                                      label: Text(canManageMembers ? 'محمي' : 'عرض فقط'),
+                                    )
                                   : PopupMenuButton<String>(
                                       onSelected: (action) {
                                         if (action == 'role') {
@@ -802,10 +806,11 @@ class _OrganizationManagementPageState extends State<OrganizationManagementPage>
                                               ? 'إعادة التفعيل'
                                               : 'تعليق العضوية'),
                                         ),
-                                        const PopupMenuItem(
-                                          value: 'branches',
-                                          child: Text('إدارة الفروع المسموحة'),
-                                        ),
+                                        if (member.status == 'active')
+                                          const PopupMenuItem(
+                                            value: 'branches',
+                                            child: Text('إدارة الفروع المسموحة'),
+                                          ),
                                       ],
                                     ),
                             ),
