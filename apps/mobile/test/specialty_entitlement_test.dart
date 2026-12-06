@@ -78,6 +78,48 @@ void main() {
       expect(parsed.graceEndsAt, isNull);
     });
 
+    test('rejects missing or blank required identity fields', () {
+      for (final field in [
+        'organization_id',
+        'subscriber_user_id',
+        'specialty_id',
+        'status',
+      ]) {
+        final json = <String, dynamic>{
+          'organization_id': 'org-1',
+          'subscriber_user_id': 'user-1',
+          'specialty_id': 'hvac',
+          'status': 'active',
+        }..[field] = '  ';
+
+        expect(
+          () => SpecialtyEntitlement.fromJson(json),
+          throwsFormatException,
+          reason: 'Field $field must be a non-empty string',
+        );
+      }
+    });
+
+    test('rejects non-string optional date values', () {
+      expect(
+        () => SpecialtyEntitlement.fromJson({
+          'organization_id': 'org-1',
+          'subscriber_user_id': 'user-1',
+          'specialty_id': 'hvac',
+          'status': 'active',
+          'starts_at': 123,
+        }),
+        throwsFormatException,
+      );
+    });
+
+    test('treats the exact subscription end as inactive', () {
+      expect(
+        entitlement(endsAt: now).isDisplayActiveAt(now),
+        isFalse,
+      );
+    });
+
     test('rejects malformed date values', () {
       expect(
         () => SpecialtyEntitlement.fromJson({
