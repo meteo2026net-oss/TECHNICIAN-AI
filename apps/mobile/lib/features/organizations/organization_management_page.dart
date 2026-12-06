@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'organization_models.dart';
 import 'organization_repository.dart';
@@ -13,6 +14,7 @@ class _OrganizationManagementPageState extends State<OrganizationManagementPage>
   late final OrganizationRepository _repository;
   late Future<List<OrganizationMembership>> _memberships;
   Future<List<OrganizationBranch>>? _branches;
+  Future<List<OrganizationInvitation>>? _invitations;
   String? _selectedOrganizationId;
 
   @override
@@ -27,6 +29,7 @@ class _OrganizationManagementPageState extends State<OrganizationManagementPage>
     if (mounted && _selectedOrganizationId == null && memberships.isNotEmpty) {
       _selectedOrganizationId = memberships.first.organizationId;
       _branches = _repository.listBranches(_selectedOrganizationId!);
+      _invitations = _repository.listInvitations(_selectedOrganizationId!);
     }
     return memberships;
   }
@@ -45,6 +48,7 @@ class _OrganizationManagementPageState extends State<OrganizationManagementPage>
       _selectedOrganizationId = selected;
       _memberships = Future.value(memberships);
       _branches = selected == null ? null : _repository.listBranches(selected);
+      _invitations = selected == null ? null : _repository.listInvitations(selected);
     });
   }
 
@@ -153,9 +157,171 @@ class _OrganizationManagementPageState extends State<OrganizationManagementPage>
     code.dispose();
   }
 
+  Future<void> _createInvitation(OrganizationMembership membership) async {
+    if (!{'owner', 'admin', 'manager'}.contains(membership.role)) return;
+    final branches = await _repository.listBranches(membership.organizationId);
+    if (!mounted) return;
+    final email = TextEditingController();
+    String role = membership.role == 'manager' ? 'technician' : 'technician';
+    String? branchId;
+    final roles = membership.role == 'manager'
+        ? const ['technician', 'viewer']
+        : const ['admin', 'manager', 'technician', 'accountant', 'viewer'];
+    try {
+      final values = await showDialog<Map<String, String>>(
+        context: context,
+        builder: (dialogContext) => StatefulBuilder(
+          builder: (context, setDialogState) => AlertDialog(
+            title: const Text('دعوة عضو إلى المؤسسة'),
+            content: SizedBox(
+              width: 440,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextField(
+                    controller: email,
+                    keyboardType: TextInputType.emailAddress,
+                    decoration: const InputDecoration(labelText: 'البريد الإلكتروني *'),
+                  ),
+                  DropdownButtonFormField<String>(
+                    initialValue: role,
+                    decoration: const InputDecoration(labelText: 'الدور'),
+                    items: roles.map((value) => DropdownMenuItem(
+                      value: value,
+                      child: Text(_roleLabel(value)),
+                    )).toList(growable: false),
+                    onChanged: (value) {
+                      if (value != null) setDialogState(() => role = value);
+                    },
+                  ),
+                  DropdownButtonFormField<String?>(
+                    initialValue: branchId,
+                    decoration: const InputDecoration(labelText: 'الفرع (اختياري)'),
+                    items: [
+                      const DropdownMenuItem<String?>(
+                        value: null,
+                        child: Text('بدون فرع محدد'),
+                      ),
+                      ...branches.map((branch) => DropdownMenuItem<String?>(
+                        value: branch.id,
+                        child: Text(branch.name),
+                      )),
+                    ],
+                    onChanged: (value) => setDialogState(() => branchId = value),
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'الدعوة مرتبطة بالبريد الإلكتروني، ويجب على المدعو تسجيل الدخول ببريد موثّق لقبولها.',
+                    style: TextStyle(fontSize: 12),
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: const Text('إلغاء'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(dialogContext, {
+                  'email': email.text,
+                  'role': role,
+                  'branchId': branchId ?? '',
+                }),
+                child: const Text('إنشاء الدعوة'),
+              ),
+            ],
+          ),
+        ),
+      );
+      if (values == null) return;
+      final invitationId = await _repository.createInvitation(
+        organizationId: membership.organizationId,
+        email: values['email']!,
+        role: values['role']!,
+        branchId: values['branchId']!.isEmpty ? null : values['branchId'],
+      );
+      if (!mounted) return;
+      setState(() {
+        _invitations = _repository.listInvitations(membership.organizationId);
+      });
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('تم إنشاء الدعوة'),
+          content: SelectableText(
+            'معرّف الدعوة:\n$invitationId\n\nأرسله إلى الشخص المدعو. يجب أن يستخدم الحساب بريده الإلكتروني الموثّق المطابق.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () async {
+                await Clipboard.setData(ClipboardData(text: invitationId));
+                if (dialogContext.mounted) Navigator.pop(dialogContext);
+              },
+              child: const Text('نسخ المعرّف'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('إغلاق'),
+            ),
+          ],
+        ),
+      );
+    } catch (error) {
+      _message('تعذر إنشاء الدعوة: $error');
+    } finally {
+      email.dispose();
+    }
+  }
+
+  Future<void> _acceptInvitation() async {
+    final invitationId = TextEditingController();
+    try {
+      final accepted = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('قبول دعوة مؤسسة'),
+          content: TextField(
+            controller: invitationId,
+            autofocus: true,
+            decoration: const InputDecoration(labelText: 'معرّف الدعوة'),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('إلغاء'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text('قبول الدعوة'),
+            ),
+          ],
+        ),
+      );
+      if (accepted != true) return;
+      final organizationId =
+          await _repository.acceptInvitation(invitationId.text);
+      await _reload(selectOrganizationId: organizationId);
+      _message('تم قبول الدعوة والانضمام إلى المؤسسة.');
+    } catch (error) {
+      _message('تعذر قبول الدعوة: $error');
+    } finally {
+      invitationId.dispose();
+    }
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('المؤسسات والفروع')),
+        appBar: AppBar(
+          title: const Text('المؤسسات والفروع'),
+          actions: [
+            IconButton(
+              tooltip: 'قبول دعوة',
+              onPressed: _acceptInvitation,
+              icon: const Icon(Icons.mark_email_unread_outlined),
+            ),
+          ],
+        ),
         floatingActionButton: FloatingActionButton.extended(
           onPressed: _createOrganization,
           icon: const Icon(Icons.add_business),
@@ -223,6 +389,7 @@ class _OrganizationManagementPageState extends State<OrganizationManagementPage>
                             setState(() {
                               _selectedOrganizationId = value;
                               _branches = _repository.listBranches(value);
+                              _invitations = _repository.listInvitations(value);
                             });
                           },
                         ),
@@ -232,6 +399,15 @@ class _OrganizationManagementPageState extends State<OrganizationManagementPage>
                     ),
                   ),
                 ),
+                if ({'owner', 'admin', 'manager'}.contains(selected.role))
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: OutlinedButton.icon(
+                      onPressed: () => _createInvitation(selected),
+                      icon: const Icon(Icons.person_add_alt_1),
+                      label: const Text('دعوة موظف'),
+                    ),
+                  ),
                 const SizedBox(height: 16),
                 Row(
                   children: [
@@ -281,6 +457,52 @@ class _OrganizationManagementPageState extends State<OrganizationManagementPage>
                             ),
                           )
                           .toList(),
+                    );
+                  },
+                ),
+                const SizedBox(height: 20),
+                const Text(
+                  'الدعوات المرسلة',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 8),
+                FutureBuilder<List<OrganizationInvitation>>(
+                  future: _invitations,
+                  builder: (context, invitationSnapshot) {
+                    if (invitationSnapshot.connectionState == ConnectionState.waiting) {
+                      return const LinearProgressIndicator();
+                    }
+                    if (invitationSnapshot.hasError) {
+                      return const Text('لا يمكن عرض الدعوات بهذه الصلاحية.');
+                    }
+                    final invitations = invitationSnapshot.data ?? [];
+                    if (invitations.isEmpty) {
+                      return const Text('لا توجد دعوات مسجلة.');
+                    }
+                    return Column(
+                      children: invitations.map((invitation) => Card(
+                        child: ListTile(
+                          leading: Icon(
+                            invitation.status == 'pending'
+                                ? Icons.mark_email_unread_outlined
+                                : Icons.verified_outlined,
+                          ),
+                          title: Text(invitation.email),
+                          subtitle: Text(
+                            '${_roleLabel(invitation.role)} • ${invitation.status} • تنتهي: ${invitation.expiresAt.toLocal().toString().split(' ').first}',
+                          ),
+                          trailing: IconButton(
+                            tooltip: 'نسخ معرّف الدعوة',
+                            onPressed: () async {
+                              await Clipboard.setData(
+                                ClipboardData(text: invitation.id),
+                              );
+                              _message('تم نسخ معرّف الدعوة.');
+                            },
+                            icon: const Icon(Icons.copy),
+                          ),
+                        ),
+                      )).toList(growable: false),
                     );
                   },
                 ),
