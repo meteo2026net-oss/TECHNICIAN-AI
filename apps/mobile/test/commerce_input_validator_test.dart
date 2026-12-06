@@ -3,6 +3,20 @@ import 'package:technician_ai/features/commerce/commerce_input_validator.dart';
 import 'package:technician_ai/features/commerce/commerce_models.dart';
 
 void main() {
+  group('CommerceInputValidator.uuid', () {
+    test('normalizes valid UUIDs and rejects malformed identifiers', () {
+      expect(
+        CommerceInputValidator.uuid(
+          'AAAAAAAA-BBBB-4CCC-8DDD-EEEEEEEEEEEE', 'id'),
+        'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee',
+      );
+      expect(
+        () => CommerceInputValidator.uuid('invoice-1', 'id'),
+        throwsArgumentError,
+      );
+    });
+  });
+
   group('CommerceInputValidator.requiredText', () {
     test('trims valid text', () {
       expect(
@@ -70,7 +84,7 @@ void main() {
     test('accepts valid line details', () {
       expect(
         () => CommerceInputValidator.validatePurchaseOrderLine(
-          partId: 'part-1',
+          partId: '11111111-2222-4333-8444-555555555555',
           description: 'Replacement screen',
           quantity: 4,
           unitCostMinor: 2500,
@@ -83,7 +97,7 @@ void main() {
     test('rejects invalid quantities and negative unit costs', () {
       expect(
         () => CommerceInputValidator.validatePurchaseOrderLine(
-          partId: 'part-1',
+          partId: '11111111-2222-4333-8444-555555555555',
           description: 'Screen',
           quantity: 0,
           unitCostMinor: 100,
@@ -92,7 +106,7 @@ void main() {
       );
       expect(
         () => CommerceInputValidator.validatePurchaseOrderLine(
-          partId: 'part-1',
+          partId: '11111111-2222-4333-8444-555555555555',
           description: 'Screen',
           quantity: 2,
           unitCostMinor: 100,
@@ -102,7 +116,7 @@ void main() {
       );
       expect(
         () => CommerceInputValidator.validatePurchaseOrderLine(
-          partId: 'part-1',
+          partId: '11111111-2222-4333-8444-555555555555',
           description: 'Screen',
           quantity: 2,
           unitCostMinor: -1,
@@ -118,13 +132,13 @@ void main() {
       expect(
         () => CommerceInputValidator.validatePurchaseOrderLines([
           const PurchaseOrderLine(
-            partId: 'part-1',
+            partId: '11111111-2222-4333-8444-555555555555',
             description: 'Screen',
             quantity: 2,
             unitCostMinor: 1500,
           ),
           const PurchaseOrderLine(
-            partId: 'part-2',
+            partId: '22222222-3333-4444-8555-666666666666',
             description: 'Battery',
             quantity: 3,
             unitCostMinor: 900,
@@ -138,13 +152,13 @@ void main() {
       expect(
         () => CommerceInputValidator.validatePurchaseOrderLines([
           const PurchaseOrderLine(
-            partId: 'part-1',
+            partId: '11111111-2222-4333-8444-555555555555',
             description: 'Screen',
             quantity: 1,
             unitCostMinor: 100,
           ),
           const PurchaseOrderLine(
-            partId: 'part-1',
+            partId: '11111111-2222-4333-8444-555555555555',
             description: 'Screen with another cost',
             quantity: 2,
             unitCostMinor: 200,
@@ -163,13 +177,13 @@ void main() {
       expect(
         () => CommerceInputValidator.validatePurchaseOrderLines([
           const PurchaseOrderLine(
-            partId: 'part-1',
+            partId: '11111111-2222-4333-8444-555555555555',
             description: 'First',
             quantity: 1,
             unitCostMinor: maxSafeMinor,
           ),
           const PurchaseOrderLine(
-            partId: 'part-2',
+            partId: '22222222-3333-4444-8555-666666666666',
             description: 'Second',
             quantity: 1,
             unitCostMinor: 1,
@@ -184,7 +198,7 @@ void main() {
     test('accepts valid invoice payment details', () {
       expect(
         () => CommerceInputValidator.validatePayment(
-          invoiceId: 'invoice-1',
+          invoiceId: 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee',
           amountMinor: 2500,
           method: 'bank_transfer',
         ),
@@ -203,7 +217,7 @@ void main() {
       );
       expect(
         () => CommerceInputValidator.validatePayment(
-          invoiceId: 'invoice-1',
+          invoiceId: 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee',
           amountMinor: 0,
           method: 'cash',
         ),
@@ -211,7 +225,7 @@ void main() {
       );
       expect(
         () => CommerceInputValidator.validatePayment(
-          invoiceId: 'invoice-1',
+          invoiceId: 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee',
           amountMinor: 2500,
           method: ' ',
         ),
