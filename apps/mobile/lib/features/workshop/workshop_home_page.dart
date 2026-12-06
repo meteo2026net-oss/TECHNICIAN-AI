@@ -24,6 +24,7 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
   late Future<WorkshopDashboardMetrics> _dashboard;
   final Set<String> _selectedSpecialtyIds = <String>{};
   String _searchQuery = '';
+  String _orderStatusFilter = 'all';
 
   @override
   void initState() {
@@ -563,6 +564,7 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
     required String emptyText,
     required bool Function(T item, String query) matches,
     required Widget Function(T item) itemBuilder,
+    bool Function(T item)? additionalFilter,
   }) {
     return FutureBuilder<List<T>>(
       future: future,
@@ -581,9 +583,9 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
         final items = snapshot.data ?? [];
         if (items.isEmpty) return Center(child: Text(emptyText));
         final query = _searchQuery.trim().toLowerCase();
-        final filtered = query.isEmpty
-            ? items
-            : items.where((item) => matches(item, query)).toList();
+        final filtered = items.where((item) =>
+            (query.isEmpty || matches(item, query)) &&
+            (additionalFilter == null || additionalFilter(item))).toList();
         if (filtered.isEmpty) {
           return const Center(child: Text('لا توجد نتائج مطابقة للبحث.'));
         }
@@ -655,6 +657,40 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
             ),
           ),
         ),
+        AnimatedBuilder(
+          animation: _tabs,
+          builder: (context, _) => _tabs.index == 2
+              ? Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                  child: DropdownButtonFormField<String>(
+                    value: _orderStatusFilter,
+                    decoration: const InputDecoration(
+                      labelText: 'تصفية أوامر الصيانة حسب الحالة',
+                      border: OutlineInputBorder(),
+                      isDense: true,
+                    ),
+                    items: [
+                      const DropdownMenuItem(value: 'all', child: Text('كل الحالات')),
+                      ...[
+                        WorkOrderStatus.received,
+                        WorkOrderStatus.diagnosing,
+                        WorkOrderStatus.awaitingApproval,
+                        WorkOrderStatus.awaitingPart,
+                        WorkOrderStatus.inProgress,
+                        WorkOrderStatus.ready,
+                        WorkOrderStatus.delivered,
+                        WorkOrderStatus.cancelled,
+                      ].map((status) => DropdownMenuItem(
+                            value: status,
+                            child: Text(WorkOrderStatus.labelAr(status)),
+                          )),
+                    ],
+                    onChanged: (value) => setState(() =>
+                        _orderStatusFilter = value ?? 'all'),
+                  ),
+                )
+              : const SizedBox.shrink(),
+        ),
         Expanded(child: TabBarView(controller: _tabs, children: [
         _asyncList<WorkshopCustomer>(
           future: _customers, emptyText: 'لا يوجد عملاء بعد.',
@@ -698,6 +734,8 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
           matches: (o, q) => [o.title, o.description ?? '',
             WorkOrderStatus.labelAr(o.status)]
               .any((value) => value.toLowerCase().contains(q)),
+          additionalFilter: (o) =>
+              WorkOrderStatus.matchesFilter(o, _orderStatusFilter),
           itemBuilder: (o) => Card(child: ListTile(
             leading: const CircleAvatar(child: Icon(Icons.build_outlined)),
             title: Text(o.title),
