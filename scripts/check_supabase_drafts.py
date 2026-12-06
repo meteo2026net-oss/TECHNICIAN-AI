@@ -492,6 +492,34 @@ def main() -> None:
         if not re.search(pattern, payment.group(0), re.I | re.S):
             fail(message)
 
+    financial_summary = re.search(
+        r"create\s+or\s+replace\s+function\s+private\.get_workshop_financial_summary[\s\S]*?\$\$;",
+        transactions,
+        re.I,
+    )
+    if not financial_summary:
+        fail("commerce transactions: financial summary RPC body missing")
+    for pattern, message in (
+        (r"security\s+definer", "financial summary must be a private SECURITY DEFINER routine"),
+        (r"set\s+search_path\s*=\s*''", "financial summary must pin an empty search_path"),
+        (r"auth\.uid\(\)", "financial summary must derive identity from auth.uid()"),
+        (r"v_owner_id\s+is\s+null", "financial summary must reject unauthenticated calls"),
+        (r"p_from\s+>=\s*p_to", "financial summary must reject invalid date ranges"),
+        (r"400\s+days", "financial summary must bound report range"),
+        (r"workshop_invoices[\s\S]*?owner_id\s*=\s*v_owner_id", "invoice totals must be scoped to caller"),
+        (r"invoice_payments[\s\S]*?owner_id\s*=\s*v_owner_id", "payment totals must be scoped to caller"),
+        (r"workshop_expenses[\s\S]*?owner_id\s*=\s*v_owner_id", "expense totals must be scoped to caller"),
+        (r"status\s*<>\s*'void'", "void invoices must be excluded from billed totals"),
+    ):
+        if not re.search(pattern, financial_summary.group(0), re.I | re.S):
+            fail(message)
+    if not re.search(
+        r"create\s+or\s+replace\s+function\s+public\.get_workshop_financial_summary[\s\S]*?security\s+invoker",
+        transactions,
+        re.I | re.S,
+    ):
+        fail("commerce transactions: financial summary public invoker wrapper missing")
+
     print("PASS: SQL draft guardrails verified, including atomic commerce RPC invariants (static checks only; not a PostgreSQL, concurrency, or live RLS test).")
 
 if __name__ == "__main__":
