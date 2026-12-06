@@ -146,6 +146,14 @@ void main() {
       );
     });
 
+
+    test('accepts the exact maximum financial reporting period', () {
+      CommerceInputValidator.validatePeriod(
+        fromInclusive: DateTime.utc(2025, 1, 1),
+        toExclusive: DateTime.utc(2026, 2, 5),
+      );
+    });
+
     test('rejects reversed and overlong financial reporting periods', () {
       expect(
         () => CommerceInputValidator.validatePeriod(
