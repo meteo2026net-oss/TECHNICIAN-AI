@@ -924,3 +924,80 @@ revoke all on function public.get_workshop_financial_summary(timestamptz, timest
 grant execute on function public.get_workshop_financial_summary(timestamptz, timestamptz)
   to authenticated;
 
+
+
+-- Records a workshop expense through a trusted server-side boundary.
+-- The caller cannot spoof owner_id; supplier ownership is checked in the same
+-- transaction as the insert. Expenses are immutable through the client API.
+create or replace function private.create_workshop_expense(
+  p_category text,
+  p_description text,
+  p_amount_minor bigint,
+  p_supplier_id uuid default null,
+  p_reference text default null,
+  p_spent_at timestamptz default null
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_owner_id uuid := auth.uid();
+  v_expense_id uuid;
+begin
+  if v_owner_id is null then
+    raise exception 'Authentication required' using errcode = '42501';
+  end if;
+  if p_category is null or length(trim(p_category)) not between 1 and 80
+     or p_description is null or length(trim(p_description)) not between 1 and 500
+     or p_amount_minor is null or p_amount_minor <= 0
+     or length(trim(coalesce(p_reference, ''))) > 120 then
+    raise exception 'Invalid expense details' using errcode = '22023';
+  end if;
+  if p_supplier_id is not null and not exists (
+    select 1 from public.workshop_suppliers s
+     where s.id = p_supplier_id and s.owner_id = v_owner_id
+  ) then
+    raise exception 'Supplier not found' using errcode = 'P0002';
+  end if;
+
+  insert into public.workshop_expenses (
+    owner_id, category, description, amount_minor,
+    supplier_id, reference, spent_at
+  ) values (
+    v_owner_id, trim(p_category), trim(p_description), p_amount_minor,
+    p_supplier_id, nullif(trim(coalesce(p_reference, '')), ''),
+    coalesce(p_spent_at, now())
+  ) returning id into v_expense_id;
+
+  return v_expense_id;
+end;
+$$;
+revoke all on function private.create_workshop_expense(text, text, bigint, uuid, text, timestamptz)
+  from public, anon;
+grant execute on function private.create_workshop_expense(text, text, bigint, uuid, text, timestamptz)
+  to authenticated;
+
+create or replace function public.create_workshop_expense(
+  p_category text,
+  p_description text,
+  p_amount_minor bigint,
+  p_supplier_id uuid default null,
+  p_reference text default null,
+  p_spent_at timestamptz default null
+)
+returns uuid
+language sql
+security invoker
+set search_path = ''
+as $$
+  select private.create_workshop_expense(
+    p_category, p_description, p_amount_minor,
+    p_supplier_id, p_reference, p_spent_at
+  );
+$$;
+revoke all on function public.create_workshop_expense(text, text, bigint, uuid, text, timestamptz)
+  from public, anon;
+grant execute on function public.create_workshop_expense(text, text, bigint, uuid, text, timestamptz)
+  to authenticated;
