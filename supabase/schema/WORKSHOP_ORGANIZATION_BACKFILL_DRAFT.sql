@@ -276,6 +276,17 @@ begin
   ) then raise exception 'customer_devices scope differs from customer scope'; end if;
 
   if exists (
+    select 1 from public.work_orders w
+    join public.customer_devices d on d.id = w.device_id and d.owner_id = w.owner_id
+    where w.device_id is not null
+      and (
+        (w.organization_id, w.branch_id)
+          is distinct from (d.organization_id, d.branch_id)
+        or w.customer_id <> d.customer_id
+      )
+  ) then raise exception 'work order device/customer scope mismatch'; end if;
+
+  if exists (
     select 1 from public.work_order_status_history c
     join public.work_orders p on p.id = c.work_order_id and p.owner_id = c.owner_id
     where (c.organization_id, c.branch_id)
