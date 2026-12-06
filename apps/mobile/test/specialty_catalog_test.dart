@@ -36,5 +36,17 @@ void main() {
       expect(medical.hasRestrictedScope, isTrue);
       expect(medical.restrictedScope, contains('غير مخصص للأجهزة الطبية الحرجة'));
     });
+
+    test('returns an immutable selection snapshot', () {
+      final selected = SpecialtyCatalog.resolveSelection(['hvac']);
+      expect(
+        () => selected.add(SpecialtyCatalog.all.first),
+        throwsUnsupportedError,
+      );
+    });
+
+    test('returns null for unknown catalog identifiers', () {
+      expect(SpecialtyCatalog.byId('not-a-specialty'), isNull);
+    });
   });
 }
