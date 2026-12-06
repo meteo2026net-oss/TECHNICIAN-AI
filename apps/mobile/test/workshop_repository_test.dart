@@ -66,7 +66,7 @@ void main() {
 
   test('blocks work-order parts history when no authenticated session exists', () {
     expect(
-      repository.listWorkOrderInventoryMovements('work-order-1'),
+      repository.listWorkOrderInventoryMovements('aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee'),
       throwsA(isA<AuthException>()),
     );
   });
@@ -74,8 +74,8 @@ void main() {
   test('blocks part issue when no authenticated session exists', () {
     expect(
       repository.issuePartToWorkOrder(
-        workOrderId: 'work-order-1',
-        partId: 'part-1',
+        workOrderId: 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee',
+        partId: '11111111-2222-4333-8444-555555555555',
         quantity: 1,
       ),
       throwsA(isA<AuthException>()),
@@ -96,8 +96,8 @@ void main() {
   test('validates issue quantity before attempting a backend request', () {
     expect(
       repository.issuePartToWorkOrder(
-        workOrderId: 'work-order-1',
-        partId: 'part-1',
+        workOrderId: 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee',
+        partId: '11111111-2222-4333-8444-555555555555',
         quantity: 0,
       ),
       throwsArgumentError,
