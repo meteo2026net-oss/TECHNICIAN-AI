@@ -597,3 +597,153 @@ revoke all on function public.revoke_organization_invitation(uuid)
 grant execute on function public.revoke_organization_invitation(uuid)
   to authenticated;
 
+
+
+-- Auditable member administration. The mobile client cannot write membership
+-- roles or statuses directly; all changes pass through this guarded routine.
+create table if not exists public.organization_member_events (
+  id uuid primary key default gen_random_uuid(),
+  organization_id uuid not null references public.organizations(id) on delete cascade,
+  member_user_id uuid not null references auth.users(id) on delete restrict,
+  actor_user_id uuid not null references auth.users(id) on delete restrict,
+  event_type text not null check (event_type in ('role_changed', 'suspended', 'reactivated')),
+  old_role text not null,
+  new_role text not null,
+  old_status text not null,
+  new_status text not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists organization_member_events_org_created_idx
+  on public.organization_member_events (organization_id, created_at desc);
+alter table public.organization_member_events enable row level security;
+grant select on public.organization_member_events to authenticated;
+
+create policy organization_member_events_read_managers
+  on public.organization_member_events for select to authenticated
+  using (private.is_active_org_manager(organization_id));
+
+create or replace function private.manage_organization_member(
+  p_organization_id uuid,
+  p_member_user_id uuid,
+  p_new_role text default null,
+  p_new_status text default null
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_actor uuid := auth.uid();
+  v_actor_role text;
+  v_old_role text;
+  v_old_status text;
+  v_new_role text;
+  v_new_status text;
+  v_event_type text;
+begin
+  if v_actor is null then
+    raise exception 'Authentication required' using errcode = '42501';
+  end if;
+  if p_member_user_id = v_actor then
+    raise exception 'You cannot change your own membership' using errcode = '42501';
+  end if;
+  if p_new_role is null and p_new_status is null then
+    raise exception 'No membership change supplied' using errcode = '22023';
+  end if;
+
+  select m.role into v_actor_role
+    from public.organization_members m
+   where m.organization_id = p_organization_id
+     and m.user_id = v_actor
+     and m.membership_status = 'active'
+   for update;
+  if not found or v_actor_role not in ('owner', 'admin') then
+    raise exception 'Only an owner or admin may manage members'
+      using errcode = '42501';
+  end if;
+
+  select m.role, m.membership_status
+    into v_old_role, v_old_status
+    from public.organization_members m
+   where m.organization_id = p_organization_id
+     and m.user_id = p_member_user_id
+   for update;
+  if not found then
+    raise exception 'Organization member not found' using errcode = 'P0002';
+  end if;
+  if v_old_role = 'owner' then
+    raise exception 'Owner membership is protected' using errcode = '42501';
+  end if;
+  if v_actor_role = 'admin' and v_old_role = 'admin' then
+    raise exception 'Admins cannot manage another admin' using errcode = '42501';
+  end if;
+
+  v_new_role := coalesce(p_new_role, v_old_role);
+  v_new_status := coalesce(p_new_status, v_old_status);
+  if v_new_role not in ('admin', 'manager', 'technician', 'accountant', 'viewer')
+     or v_new_status not in ('active', 'suspended') then
+    raise exception 'Invalid role or membership status' using errcode = '22023';
+  end if;
+  if v_actor_role = 'admin' and v_new_role = 'admin' then
+    raise exception 'Only the owner may assign admin role' using errcode = '42501';
+  end if;
+  if v_new_status = 'suspended' and v_old_status <> 'suspended'
+     and v_old_role = 'owner' then
+    raise exception 'Owner cannot be suspended' using errcode = '42501';
+  end if;
+
+  if v_new_role = v_old_role and v_new_status = v_old_status then
+    raise exception 'Membership is already in the requested state'
+      using errcode = '22023';
+  end if;
+
+  update public.organization_members
+     set role = v_new_role,
+         membership_status = v_new_status
+   where organization_id = p_organization_id
+     and user_id = p_member_user_id;
+
+  v_event_type := case
+    when v_new_status = 'suspended' and v_old_status <> 'suspended'
+      then 'suspended'
+    when v_new_status = 'active' and v_old_status = 'suspended'
+      then 'reactivated'
+    else 'role_changed'
+  end;
+
+  insert into public.organization_member_events (
+    organization_id, member_user_id, actor_user_id, event_type,
+    old_role, new_role, old_status, new_status
+  ) values (
+    p_organization_id, p_member_user_id, v_actor, v_event_type,
+    v_old_role, v_new_role, v_old_status, v_new_status
+  );
+
+  return p_member_user_id;
+end;
+$$;
+revoke all on function private.manage_organization_member(uuid, uuid, text, text)
+  from public, anon;
+grant execute on function private.manage_organization_member(uuid, uuid, text, text)
+  to authenticated;
+
+create or replace function public.manage_organization_member(
+  p_organization_id uuid,
+  p_member_user_id uuid,
+  p_new_role text default null,
+  p_new_status text default null
+)
+returns uuid
+language sql
+security invoker
+set search_path = ''
+as $$
+  select private.manage_organization_member(
+    p_organization_id, p_member_user_id, p_new_role, p_new_status
+  );
+$$;
+revoke all on function public.manage_organization_member(uuid, uuid, text, text)
+  from public, anon;
+grant execute on function public.manage_organization_member(uuid, uuid, text, text)
+  to authenticated;
