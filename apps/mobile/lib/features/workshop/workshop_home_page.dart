@@ -485,9 +485,15 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
             leading: const CircleAvatar(child: Icon(Icons.inventory_2_outlined)),
             title: Text(p.name),
             onTap: () => _recordStockMovement(p),
-            subtitle: Text('الرصيد: ${p.quantity} • حد إعادة الطلب: ${p.reorderLevel}'),
-            trailing: p.quantity <= p.reorderLevel
-              ? const Icon(Icons.warning_amber_rounded)
+            subtitle: Text(
+              'الرصيد: ${p.quantity} • حد إعادة الطلب: ${p.reorderLevel}'
+              '${p.isOutOfStock ? ' • نفد المخزون' : p.isLowStock ? ' • مخزون منخفض' : ''}',
+            ),
+            trailing: p.isLowStock
+              ? Icon(
+                  p.isOutOfStock ? Icons.remove_shopping_cart_outlined : Icons.warning_amber_rounded,
+                  color: Theme.of(context).colorScheme.error,
+                )
               : null))),
       ]),
     );
