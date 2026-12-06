@@ -121,11 +121,24 @@ alter table public.invoice_payments enable row level security;
 alter table public.workshop_expenses enable row level security;
 
 grant select, insert, update, delete on public.workshop_suppliers to authenticated;
-grant select, insert, update, delete on public.purchase_orders to authenticated;
-grant select, insert, update, delete on public.purchase_order_lines to authenticated;
-grant select, insert on public.workshop_invoices to authenticated;
-grant select, insert on public.invoice_payments to authenticated;
-grant select, insert on public.workshop_expenses to authenticated;
+grant select on public.purchase_orders to authenticated;
+grant insert (owner_id, supplier_id, reference, notes)
+  on public.purchase_orders to authenticated;
+grant select on public.purchase_order_lines to authenticated;
+grant insert (
+  owner_id, purchase_order_id, part_id, description, quantity, unit_cost_minor
+) on public.purchase_order_lines to authenticated;
+grant select on public.workshop_invoices to authenticated;
+grant insert (
+  owner_id, customer_id, work_order_id, subtotal_minor, tax_minor, total_minor, due_at
+) on public.workshop_invoices to authenticated;
+grant select on public.invoice_payments to authenticated;
+grant insert (owner_id, invoice_id, amount_minor, method, reference)
+  on public.invoice_payments to authenticated;
+grant select on public.workshop_expenses to authenticated;
+grant insert (
+  owner_id, category, description, amount_minor, supplier_id, reference
+) on public.workshop_expenses to authenticated;
 
 create policy workshop_suppliers_owner_all on public.workshop_suppliers
   for all to authenticated
