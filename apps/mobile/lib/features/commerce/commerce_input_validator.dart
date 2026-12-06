@@ -1,6 +1,7 @@
 /// Client-side validation for purchasing and accounting inputs.
 /// Server-side validation remains mandatory for persisted transactions.
 abstract final class CommerceInputValidator {
+  static const int _maxSafeMinor = 0x7FFFFFFFFFFFFFFF;
   static String requiredText(String value, String field,
       {int maxLength = 180}) {
     final normalized = value.trim();
@@ -12,14 +13,14 @@ abstract final class CommerceInputValidator {
   }
 
   static int positiveAmountMinor(int value, String field) {
-    if (value <= 0) {
+    if (value <= 0 || value > _maxSafeMinor) {
       throw ArgumentError.value(value, field, 'يجب أن يكون المبلغ أكبر من صفر.');
     }
     return value;
   }
 
   static int nonNegativeAmountMinor(int value, String field) {
-    if (value < 0) {
+    if (value < 0 || value > _maxSafeMinor) {
       throw ArgumentError.value(value, field, 'لا يمكن أن يكون المبلغ سالباً.');
     }
     return value;
@@ -44,7 +45,8 @@ abstract final class CommerceInputValidator {
     nonNegativeAmountMinor(subtotalMinor, 'subtotalMinor');
     nonNegativeAmountMinor(taxMinor, 'taxMinor');
     nonNegativeAmountMinor(totalMinor, 'totalMinor');
-    if (subtotalMinor + taxMinor != totalMinor) {
+    if (subtotalMinor > _maxSafeMinor - taxMinor ||
+        subtotalMinor + taxMinor != totalMinor) {
       throw ArgumentError('إجمالي الفاتورة لا يساوي المجموع مع الضريبة.');
     }
   }
@@ -64,6 +66,9 @@ abstract final class CommerceInputValidator {
     }
     nonNegativeAmountMinor(unitCostMinor, 'unitCostMinor');
     validReceivedQuantity(receivedQuantity, quantity);
+    if (unitCostMinor != 0 && quantity > _maxSafeMinor ~/ unitCostMinor) {
+      throw ArgumentError('قيمة بند الشراء تتجاوز الحد العددي المسموح.');
+    }
   }
 
 
