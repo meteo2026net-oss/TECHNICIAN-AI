@@ -968,3 +968,8 @@
 - كشف التحقق أن جدول `purchase_order_lines` مستخدم كعلاقة مضمّنة في مستودع التجارة ولم يظهر في عدّ الجداول المباشر؛ لذلك صُحح جرد بيانات التشغيل من 12 إلى 13 جدولاً.
 - [CI #622](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47718191499): اجتاز PostgreSQL 16 وFlutter Analyze والاختبارات. [CI #626](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47718411477): اجتاز PostgreSQL 16 وFlutter Analyze والاختبارات بعد إضافة اختبار ارتباط الجهاز بأمر الصيانة؛ بناء Android كان قيد التنفيذ عند آخر تحقق.
 - هذه مسودة ترحيل واختبارات PostgreSQL مؤقتة فقط. لم تُنشر على Supabase حقيقي، ولم تُفعّل RLS على جداول التشغيل، ولم تتحول مستودعات الورشة والتجارة بعد إلى `organization_id` و`branch_id`.
+
+## قيود ربط الفروع بالمؤسسات في جداول التشغيل — CI #630
+- أضيفت مفاتيح أجنبية مركبة (branch_id, organization_id) إلى الجداول التشغيلية الثلاثة عشر في مسودة الترحيل، مع NOT VALID ثم VALIDATE CONSTRAINT بعد نجاح backfill.
+- اجتاز PostgreSQL 16 اختبار وجود القيود الثلاثة عشر والتحقق منها، واختبار رفض ربط سجل بفرع تابع لمؤسسة أخرى. كما اجتاز تشغيل [#630](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47718761154) SQL guard وFlutter Analyze واختبارات Flutter؛ بناء Android كان جارياً عند آخر تحقق.
+- هذه القيود موجودة في مسودة الترحيل التي اختبرها CI فقط. لا تعني أنها طُبقت على قاعدة Supabase إنتاجية، ولا تعوّض عن تحديث RPCs ومستودعات Flutter وسياسات RLS التشغيلية.
