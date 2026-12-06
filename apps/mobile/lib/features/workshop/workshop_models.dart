@@ -25,6 +25,9 @@ abstract final class WorkOrderStatus {
   static bool isTerminal(String status) =>
       status == delivered || status == cancelled;
 
+  static bool matchesFilter(WorkOrder order, String selectedStatus) =>
+      selectedStatus == 'all' || order.status == selectedStatus;
+
   /// Returns the current state plus only the next states allowed by the
   /// workflow. This is a UI aid; the backend must enforce transitions too.
   static List<String> choicesFrom(String current) => List.unmodifiable([
