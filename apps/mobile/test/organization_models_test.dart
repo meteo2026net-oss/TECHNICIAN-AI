@@ -127,4 +127,51 @@ void main() {
     });
   });
 
+
+  group('SpecialtySubscription', () {
+    test('parses a server-managed active specialty subscription', () {
+      final subscription = SpecialtySubscription.fromJson({
+        'id': 'subscription-1',
+        'organization_id': 'org-1',
+        'subscriber_user_id': 'user-1',
+        'specialty_id': 'hvac',
+        'status': 'active',
+        'starts_at': '2026-12-01T00:00:00Z',
+        'ends_at': '2027-01-01T00:00:00Z',
+        'grace_ends_at': null,
+      });
+      expect(subscription.specialtyId, 'hvac');
+      expect(subscription.statusLabelAr, 'نشط');
+      expect(subscription.startsAt, DateTime.parse('2026-12-01T00:00:00Z'));
+      expect(subscription.endsAt, DateTime.parse('2027-01-01T00:00:00Z'));
+      expect(subscription.graceEndsAt, isNull);
+    });
+
+    test('parses a grace-period subscription and labels unknown statuses safely', () {
+      final subscription = SpecialtySubscription.fromJson({
+        'id': 'subscription-2',
+        'organization_id': 'org-1',
+        'subscriber_user_id': 'user-1',
+        'specialty_id': 'computers',
+        'status': 'grace_period',
+        'starts_at': null,
+        'ends_at': '2026-12-01T00:00:00Z',
+        'grace_ends_at': '2026-12-10T00:00:00Z',
+      });
+      expect(subscription.statusLabelAr, 'مهلة سماح');
+      expect(subscription.startsAt, isNull);
+      expect(subscription.graceEndsAt, DateTime.parse('2026-12-10T00:00:00Z'));
+      expect(
+        const SpecialtySubscription(
+          id: 'x',
+          organizationId: 'o',
+          subscriberUserId: 'u',
+          specialtyId: 'unknown',
+          status: 'future_status',
+        ).statusLabelAr,
+        'حالة غير معروفة',
+      );
+    });
+  });
+
 }
