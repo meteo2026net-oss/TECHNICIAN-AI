@@ -711,7 +711,7 @@ def main() -> None:
         fail("commerce transactions: payment RPC body missing")
     for pattern, message in (
         (r"workshop_invoices[\s\S]*?for\s+update", "payments must lock the invoice row"),
-        (r"v_status\s+in\s*\('draft',\s*'void'\)", "payments must reject draft and void invoices"),
+        (r"v_status\s+not\s+in\s*\('issued',\s*'overdue',\s*'partially_paid'\s*\)", "payments must fail closed to explicitly payable invoice statuses"),
         (r"sum\s*\(p\.amount_minor\)", "payments must total prior payments"),
         (r"length\(coalesce\(p_reference,\s*''\)\)\s*>\s*120", "payment reference must be length-bounded"),
         (r"v_paid\s+numeric", "payment aggregation must use a wide numeric accumulator"),
