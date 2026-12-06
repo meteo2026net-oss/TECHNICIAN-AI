@@ -320,4 +320,35 @@ group('CustomerDevice', () {
     });
   });
 
+
+  group('InventoryMovement', () {
+    test('parses a stock issue linked to a repair order', () {
+      final movement = InventoryMovement.fromJson({
+        'id': 'movement-1',
+        'part_id': 'part-1',
+        'movement_type': 'out',
+        'quantity': 2,
+        'created_at': '2026-12-06T10:00:00.000Z',
+        'note': 'Work order repair',
+        'work_order_id': 'order-1',
+      });
+      expect(movement.movementType, 'out');
+      expect(movement.quantity, 2);
+      expect(movement.workOrderId, 'order-1');
+    });
+
+    test('supports historical movements without a work order link', () {
+      final movement = InventoryMovement.fromJson({
+        'id': 'movement-2',
+        'part_id': 'part-1',
+        'movement_type': 'in',
+        'quantity': 5,
+        'created_at': '2026-12-06T10:00:00.000Z',
+        'note': null,
+        'work_order_id': null,
+      });
+      expect(movement.workOrderId, isNull);
+    });
+  });
+
 }
