@@ -222,6 +222,7 @@ class WorkshopRepository {
     required int quantity,
     String? note,
   }) async {
+    _ownerId;
     WorkshopInputValidator.positiveQuantity(quantity, 'quantity');
     await _client.rpc('issue_part_to_work_order', params: {
       'p_work_order_id': workOrderId,
