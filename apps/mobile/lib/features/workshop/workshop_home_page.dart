@@ -23,6 +23,7 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
   late Future<List<InventoryPart>> _inventory;
   late Future<WorkshopDashboardMetrics> _dashboard;
   final Set<String> _selectedSpecialtyIds = <String>{};
+  String _searchQuery = '';
 
   @override
   void initState() {
@@ -429,6 +430,7 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
   Widget _asyncList<T>({
     required Future<List<T>> future,
     required String emptyText,
+    required bool Function(T item, String query) matches,
     required Widget Function(T item) itemBuilder,
   }) {
     return FutureBuilder<List<T>>(
@@ -447,10 +449,17 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
         }
         final items = snapshot.data ?? [];
         if (items.isEmpty) return Center(child: Text(emptyText));
+        final query = _searchQuery.trim().toLowerCase();
+        final filtered = query.isEmpty
+            ? items
+            : items.where((item) => matches(item, query)).toList();
+        if (filtered.isEmpty) {
+          return const Center(child: Text('لا توجد نتائج مطابقة للبحث.'));
+        }
         return ListView.builder(
           padding: const EdgeInsets.all(12),
-          itemCount: items.length,
-          itemBuilder: (context, index) => itemBuilder(items[index]),
+          itemCount: filtered.length,
+          itemBuilder: (context, index) => itemBuilder(filtered[index]),
         );
       },
     );
@@ -496,9 +505,30 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
       ),
       body: Column(children: [
         _dashboardSummary(),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+          child: TextField(
+            onChanged: (value) => setState(() => _searchQuery = value),
+            decoration: InputDecoration(
+              prefixIcon: const Icon(Icons.search),
+              hintText: 'ابحث في القائمة الحالية...',
+              suffixIcon: _searchQuery.isEmpty
+                  ? null
+                  : IconButton(
+                      tooltip: 'مسح البحث',
+                      onPressed: () => setState(() => _searchQuery = ''),
+                      icon: const Icon(Icons.clear),
+                    ),
+              border: const OutlineInputBorder(),
+              isDense: true,
+            ),
+          ),
+        ),
         Expanded(child: TabBarView(controller: _tabs, children: [
         _asyncList<WorkshopCustomer>(
           future: _customers, emptyText: 'لا يوجد عملاء بعد.',
+          matches: (c, q) => [c.name, c.phone ?? '', c.email ?? '']
+              .any((value) => value.toLowerCase().contains(q)),
           itemBuilder: (c) => Card(child: ListTile(
             leading: const CircleAvatar(child: Icon(Icons.person_outline)),
             title: Text(c.name),
@@ -506,12 +536,17 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
 
         _asyncList<CustomerDevice>(
           future: _devices, emptyText: 'لا توجد أجهزة مسجلة بعد.',
+          matches: (d, q) => [d.deviceType, d.brand, d.model,
+            d.serialNumber ?? ''].any((value) => value.toLowerCase().contains(q)),
           itemBuilder: (d) => Card(child: ListTile(
             leading: const CircleAvatar(child: Icon(Icons.devices_other)),
             title: Text('${d.brand} ${d.model}'),
             subtitle: Text('${d.deviceType} • ${d.serialNumber ?? 'دون رقم تسلسلي'}')))),
         _asyncList<WorkOrder>(
           future: _orders, emptyText: 'لا توجد أوامر صيانة بعد.',
+          matches: (o, q) => [o.title, o.description ?? '',
+            WorkOrderStatus.labelAr(o.status)]
+              .any((value) => value.toLowerCase().contains(q)),
           itemBuilder: (o) => Card(child: ListTile(
             leading: const CircleAvatar(child: Icon(Icons.build_outlined)),
             title: Text(o.title),
@@ -534,6 +569,8 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
             )))),
         _asyncList<InventoryPart>(
           future: _inventory, emptyText: 'لا توجد أصناف مخزون بعد.',
+          matches: (p, q) => [p.name, p.sku ?? '']
+              .any((value) => value.toLowerCase().contains(q)),
           itemBuilder: (p) => Card(child: ListTile(
             leading: const CircleAvatar(child: Icon(Icons.inventory_2_outlined)),
             title: Text(p.name),
