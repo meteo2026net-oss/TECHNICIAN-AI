@@ -259,7 +259,7 @@ update public.workshop_expenses child
        is distinct from (parent.organization_id, parent.branch_id);
 
 -- Fail closed when a child is scoped differently from any referenced parent.
-do $
+do $$
 begin
   if exists (
     select 1 from public.work_orders c
