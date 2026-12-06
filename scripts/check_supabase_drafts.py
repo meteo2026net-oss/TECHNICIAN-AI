@@ -917,7 +917,7 @@ def main() -> None:
         (r"m\.default_branch_id\s+as\s+branch_id", "legacy records must map through the explicit personal workspace mapping"),
         (r"not\s+reuse\s+organizations\.created_by", "legacy data must not be moved into an existing shared organization"),
         (r"create\s+index\s+if\s+not\s+exists", "scope indexes must be repeat-safe"),
-        (r"join\s+public\.branches\s+b[\s\S]*?b\.is_default", "legacy owner mapping must use a default branch"),
+        (r"insert\s+into\s+public\.branches[\s\S]*?is_default[\s\S]*?true", "legacy personal workspace must create a default branch"),
         (r"commit\s*;", "backfill must commit as one transaction"),
         (r"insert\s+into\s+public\.organizations\s*\(name,\s*created_by\)[\s\S]*?v_owner", "personal organization must be linked to the data owner"),
         (r"insert\s+into\s+public\.organization_members[\s\S]*?'owner',\s*'active'", "personal workspace must create an active owner membership"),
