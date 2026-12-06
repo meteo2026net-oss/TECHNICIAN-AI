@@ -17,6 +17,7 @@ class _AuthPageState extends State<AuthPage> {
   late final AuthService _auth;
   bool _register = false;
   bool _busy = false;
+  bool _obscurePassword = true;
   String? _message;
 
   @override
@@ -114,6 +115,7 @@ class _AuthPageState extends State<AuthPage> {
                 controller: _email,
                 keyboardType: TextInputType.emailAddress,
                 autofillHints: const [AutofillHints.email],
+                textInputAction: TextInputAction.next,
                 decoration: const InputDecoration(
                   labelText: 'البريد الإلكتروني',
                   border: OutlineInputBorder(),
@@ -122,11 +124,26 @@ class _AuthPageState extends State<AuthPage> {
               const SizedBox(height: 12),
               TextField(
                 controller: _password,
-                obscureText: true,
+                obscureText: _obscurePassword,
                 autofillHints: const [AutofillHints.password],
-                decoration: const InputDecoration(
+                textInputAction: TextInputAction.done,
+                onSubmitted: (_) {
+                  if (!_busy) _submit();
+                },
+                decoration: InputDecoration(
                   labelText: 'كلمة المرور',
-                  border: OutlineInputBorder(),
+                  border: const OutlineInputBorder(),
+                  suffixIcon: IconButton(
+                    tooltip: _obscurePassword ? 'إظهار كلمة المرور' : 'إخفاء كلمة المرور',
+                    onPressed: () => setState(
+                      () => _obscurePassword = !_obscurePassword,
+                    ),
+                    icon: Icon(
+                      _obscurePassword
+                          ? Icons.visibility_outlined
+                          : Icons.visibility_off_outlined,
+                    ),
+                  ),
                 ),
               ),
               const SizedBox(height: 16),
