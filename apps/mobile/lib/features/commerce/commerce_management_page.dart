@@ -1071,7 +1071,7 @@ class _CommerceManagementPageState extends State<CommerceManagementPage> {
               tilePadding: EdgeInsets.zero,
               title: Text(order.reference?.trim().isNotEmpty == true
                   ? order.reference! : 'طلب ${order.id.substring(0, order.id.length > 8 ? 8 : order.id.length)}'),
-              subtitle: Text('${_purchaseStatus(order.status)} • المتبقي: ${order.totalRemainingUnits} • الإجمالي: ${_money(order.totalMinor)}'),
+              subtitle: Text('${_purchaseStatus(order.status)} • الوحدات المستلمة: ${order.totalReceivedUnits}/${order.totalOrderedUnits} • قيمة المستلم: ${_money(order.receivedValueMinor)} • قيمة المتبقي: ${_money(order.remainingValueMinor)} • الإجمالي: ${_money(order.totalMinor)}'),
               trailing: order.status == PurchaseOrderStatus.draft ||
                       order.status == PurchaseOrderStatus.submitted
                   ? Row(
