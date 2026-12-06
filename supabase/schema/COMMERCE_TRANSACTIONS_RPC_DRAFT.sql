@@ -1,0 +1,269 @@
+-- DESIGN DRAFT ONLY — NOT A MIGRATION; NOT APPLIED TO A DATABASE.
+-- Atomic purchase receiving and invoice payment routines.
+-- Review against the finalized schema, then move into ordered migrations.
+-- These routines assume WORKSHOP_SCHEMA_DRAFT.sql and COMMERCE_SCHEMA_DRAFT.sql.
+-- Static guardrails are not a substitute for PostgreSQL, concurrency, or RLS tests.
+
+create schema if not exists private;
+revoke all on schema private from public, anon;
+grant usage on schema private to authenticated;
+
+create table if not exists public.purchase_order_receipts (
+  id uuid primary key default gen_random_uuid(),
+  owner_id uuid not null references auth.users(id) on delete cascade,
+  purchase_order_id uuid not null,
+  purchase_order_line_id uuid not null,
+  part_id uuid not null,
+  quantity integer not null check (quantity > 0),
+  received_by uuid not null references auth.users(id),
+  received_at timestamptz not null default now(),
+  foreign key (purchase_order_id, owner_id)
+    references public.purchase_orders(id, owner_id) on delete restrict,
+  foreign key (purchase_order_line_id, owner_id)
+    references public.purchase_order_lines(id, owner_id) on delete restrict,
+  foreign key (part_id, owner_id)
+    references public.parts_inventory(id, owner_id) on delete restrict
+);
+
+create index if not exists purchase_order_receipts_owner_received_idx
+  on public.purchase_order_receipts (owner_id, received_at desc);
+create index if not exists purchase_order_receipts_order_idx
+  on public.purchase_order_receipts (purchase_order_id, received_at desc);
+
+alter table public.purchase_order_receipts enable row level security;
+grant select on public.purchase_order_receipts to authenticated;
+create policy purchase_order_receipts_owner_read
+  on public.purchase_order_receipts for select to authenticated
+  using ((select auth.uid()) = owner_id);
+
+-- Locks the order, line, and inventory item; writes receipt history, updates
+-- received quantity and stock, and derives order status in one transaction.
+create or replace function private.receive_purchase_order_line(
+  p_purchase_order_line_id uuid,
+  p_quantity integer
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_owner_id uuid := auth.uid();
+  v_order_id uuid;
+  v_order_status text;
+  v_part_id uuid;
+  v_ordered integer;
+  v_received integer;
+  v_stock integer;
+  v_receipt_id uuid;
+  v_all_received boolean;
+begin
+  if v_owner_id is null then
+    raise exception 'Authentication required' using errcode = '42501';
+  end if;
+  if p_quantity is null or p_quantity <= 0 then
+    raise exception 'Receipt quantity must be positive' using errcode = '22023';
+  end if;
+
+  select l.purchase_order_id, l.part_id, l.quantity, l.received_quantity
+    into v_order_id, v_part_id, v_ordered, v_received
+    from public.purchase_order_lines l
+   where l.id = p_purchase_order_line_id
+     and l.owner_id = v_owner_id;
+
+  if not found then
+    raise exception 'Purchase order line not found' using errcode = 'P0002';
+  end if;
+
+  select po.status into v_order_status
+    from public.purchase_orders po
+   where po.id = v_order_id and po.owner_id = v_owner_id
+   for update;
+
+  if not found then
+    raise exception 'Purchase order not found' using errcode = 'P0002';
+  end if;
+  if v_order_status not in ('submitted', 'partially_received') then
+    raise exception 'Purchase order is not open for receipt' using errcode = '22023';
+  end if;
+
+  select l.received_quantity, l.quantity, l.part_id
+    into v_received, v_ordered, v_part_id
+    from public.purchase_order_lines l
+   where l.id = p_purchase_order_line_id
+     and l.purchase_order_id = v_order_id
+     and l.owner_id = v_owner_id
+   for update;
+
+  if v_received + p_quantity > v_ordered then
+    raise exception 'Receipt exceeds remaining quantity' using errcode = '23514';
+  end if;
+
+  select p.quantity into v_stock
+    from public.parts_inventory p
+   where p.id = v_part_id and p.owner_id = v_owner_id
+   for update;
+
+  if not found then
+    raise exception 'Inventory item not found' using errcode = 'P0002';
+  end if;
+
+  update public.purchase_order_lines
+     set received_quantity = received_quantity + p_quantity
+   where id = p_purchase_order_line_id and owner_id = v_owner_id;
+
+  update public.parts_inventory
+     set quantity = quantity + p_quantity
+   where id = v_part_id and owner_id = v_owner_id;
+
+  insert into public.inventory_movements (
+    owner_id, part_id, movement_type, quantity, note, created_by
+  ) values (
+    v_owner_id, v_part_id, 'in', p_quantity,
+    'Purchase order receipt ' || v_order_id::text, v_owner_id
+  );
+
+  insert into public.purchase_order_receipts (
+    owner_id, purchase_order_id, purchase_order_line_id,
+    part_id, quantity, received_by
+  ) values (
+    v_owner_id, v_order_id, p_purchase_order_line_id,
+    v_part_id, p_quantity, v_owner_id
+  ) returning id into v_receipt_id;
+
+  select bool_and(l.received_quantity = l.quantity)
+    into v_all_received
+    from public.purchase_order_lines l
+   where l.purchase_order_id = v_order_id and l.owner_id = v_owner_id;
+
+  update public.purchase_orders
+     set status = case when coalesce(v_all_received, false)
+                       then 'received' else 'partially_received' end,
+         updated_at = now()
+   where id = v_order_id and owner_id = v_owner_id;
+
+  return v_receipt_id;
+end;
+$$;
+
+revoke all on function private.receive_purchase_order_line(uuid, integer)
+  from public, anon;
+grant execute on function private.receive_purchase_order_line(uuid, integer)
+  to authenticated;
+
+create or replace function public.receive_purchase_order_line(
+  p_purchase_order_line_id uuid,
+  p_quantity integer
+)
+returns uuid
+language sql
+security invoker
+set search_path = ''
+as $$
+  select private.receive_purchase_order_line(
+    p_purchase_order_line_id, p_quantity
+  );
+$$;
+revoke all on function public.receive_purchase_order_line(uuid, integer)
+  from public, anon;
+grant execute on function public.receive_purchase_order_line(uuid, integer)
+  to authenticated;
+
+-- Locks the invoice, rejects draft/void invoices and overpayments, inserts
+-- the payment, then derives paid/partially_paid status atomically.
+create or replace function private.record_invoice_payment(
+  p_invoice_id uuid,
+  p_amount_minor bigint,
+  p_method text,
+  p_reference text default null
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_owner_id uuid := auth.uid();
+  v_total bigint;
+  v_status text;
+  v_paid bigint;
+  v_payment_id uuid;
+begin
+  if v_owner_id is null then
+    raise exception 'Authentication required' using errcode = '42501';
+  end if;
+  if p_amount_minor is null or p_amount_minor <= 0 then
+    raise exception 'Payment amount must be positive' using errcode = '22023';
+  end if;
+  if p_method is null or length(trim(p_method)) not between 1 and 40 then
+    raise exception 'Invalid payment method' using errcode = '22023';
+  end if;
+
+  select i.total_minor, i.status into v_total, v_status
+    from public.workshop_invoices i
+   where i.id = p_invoice_id and i.owner_id = v_owner_id
+   for update;
+
+  if not found then
+    raise exception 'Invoice not found' using errcode = 'P0002';
+  end if;
+  if v_status in ('draft', 'void') then
+    raise exception 'Invoice cannot accept payments' using errcode = '22023';
+  end if;
+
+  select coalesce(sum(p.amount_minor), 0) into v_paid
+    from public.invoice_payments p
+   where p.invoice_id = p_invoice_id and p.owner_id = v_owner_id;
+
+  if v_paid + p_amount_minor > v_total then
+    raise exception 'Payment exceeds invoice balance' using errcode = '23514';
+  end if;
+
+  insert into public.invoice_payments (
+    owner_id, invoice_id, amount_minor, method, reference
+  ) values (
+    v_owner_id, p_invoice_id, p_amount_minor, trim(p_method),
+    nullif(trim(coalesce(p_reference, '')), '')
+  ) returning id into v_payment_id;
+
+  update public.workshop_invoices
+     set status = case when v_paid + p_amount_minor = v_total
+                       then 'paid' else 'partially_paid' end
+   where id = p_invoice_id and owner_id = v_owner_id;
+
+  return v_payment_id;
+end;
+$$;
+
+revoke all on function private.record_invoice_payment(uuid, bigint, text, text)
+  from public, anon;
+grant execute on function private.record_invoice_payment(uuid, bigint, text, text)
+  to authenticated;
+
+create or replace function public.record_invoice_payment(
+  p_invoice_id uuid,
+  p_amount_minor bigint,
+  p_method text,
+  p_reference text default null
+)
+returns uuid
+language sql
+security invoker
+set search_path = ''
+as $$
+  select private.record_invoice_payment(
+    p_invoice_id, p_amount_minor, p_method, p_reference
+  );
+$$;
+revoke all on function public.record_invoice_payment(uuid, bigint, text, text)
+  from public, anon;
+grant execute on function public.record_invoice_payment(uuid, bigint, text, text)
+  to authenticated;
+
+-- Deployment checklist:
+-- 1. Verify all referenced composite unique keys and columns in finalized migrations.
+-- 2. Test concurrent receipts against the same line and concurrent payments
+--    against the same invoice using separate authenticated sessions.
+-- 3. Test unauthenticated calls and cross-owner UUIDs are rejected.
+-- 4. Verify rollback leaves stock, ledger, receipt history and invoice totals unchanged.
+-- 5. Apply only to the dedicated TECHNICIAN AI Supabase project after approval.
