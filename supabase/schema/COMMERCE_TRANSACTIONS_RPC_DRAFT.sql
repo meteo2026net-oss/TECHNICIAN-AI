@@ -473,6 +473,7 @@ begin
   if p_customer_id is null
      or p_subtotal_minor is null or p_subtotal_minor < 0
      or p_tax_minor is null or p_tax_minor < 0
+     or (p_subtotal_minor = 0 and p_tax_minor = 0)
      or p_subtotal_minor > 9000000000000000 - p_tax_minor then
     raise exception 'Invalid invoice values' using errcode = '22023';
   end if;
@@ -596,8 +597,9 @@ begin
   if p_amount_minor is null or p_amount_minor <= 0 then
     raise exception 'Payment amount must be positive' using errcode = '22023';
   end if;
-  if p_method is null or length(trim(p_method)) not between 1 and 40 then
-    raise exception 'Invalid payment method' using errcode = '22023';
+  if p_method is null or length(trim(p_method)) not between 1 and 40
+     or length(coalesce(p_reference, '')) > 120 then
+    raise exception 'Invalid payment method or reference' using errcode = '22023';
   end if;
 
   select i.total_minor, i.status into v_total, v_status
