@@ -60,7 +60,16 @@ jobs:
         run: flutter test
 
       - name: Build Android debug APK
-        run: flutter build apk --debug
+        shell: bash
+        run: |
+          for attempt in 1 2 3; do
+            if flutter build apk --debug; then exit 0; fi
+            if [ "$attempt" -lt 3 ]; then
+              echo "Android dependency download failed; retrying in $((attempt * 30)) seconds (attempt $attempt/3)."
+              sleep $((attempt * 30))
+            fi
+          done
+          exit 1
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
@@ -71,7 +80,16 @@ jobs:
           retention-days: 14
 
       - name: Build Android release APK (test signing)
-        run: flutter build apk --release
+        shell: bash
+        run: |
+          for attempt in 1 2 3; do
+            if flutter build apk --release; then exit 0; fi
+            if [ "$attempt" -lt 3 ]; then
+              echo "Release dependency download failed; retrying in $((attempt * 30)) seconds (attempt $attempt/3)."
+              sleep $((attempt * 30))
+            fi
+          done
+          exit 1
 
       - name: Upload release test APK
         uses: actions/upload-artifact@v4
@@ -82,7 +100,16 @@ jobs:
           retention-days: 14
 
       - name: Build Android App Bundle (test signing)
-        run: flutter build appbundle --release
+        shell: bash
+        run: |
+          for attempt in 1 2 3; do
+            if flutter build appbundle --release; then exit 0; fi
+            if [ "$attempt" -lt 3 ]; then
+              echo "App Bundle dependency download failed; retrying in $((attempt * 30)) seconds (attempt $attempt/3)."
+              sleep $((attempt * 30))
+            fi
+          done
+          exit 1
 
       - name: Upload release test App Bundle
         uses: actions/upload-artifact@v4
