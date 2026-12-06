@@ -15,6 +15,7 @@ class _OrganizationManagementPageState extends State<OrganizationManagementPage>
   late Future<List<OrganizationMembership>> _memberships;
   Future<List<OrganizationBranch>>? _branches;
   Future<List<OrganizationInvitation>>? _invitations;
+  Future<List<OrganizationMember>>? _members;
   String? _selectedOrganizationId;
 
   @override
@@ -30,6 +31,7 @@ class _OrganizationManagementPageState extends State<OrganizationManagementPage>
       _selectedOrganizationId = memberships.first.organizationId;
       _branches = _repository.listBranches(_selectedOrganizationId!);
       _invitations = _repository.listInvitations(_selectedOrganizationId!);
+      _members = _repository.listMembers(_selectedOrganizationId!);
     }
     return memberships;
   }
@@ -49,6 +51,7 @@ class _OrganizationManagementPageState extends State<OrganizationManagementPage>
       _memberships = Future.value(memberships);
       _branches = selected == null ? null : _repository.listBranches(selected);
       _invitations = selected == null ? null : _repository.listInvitations(selected);
+      _members = selected == null ? null : _repository.listMembers(selected);
     });
   }
 
@@ -155,6 +158,96 @@ class _OrganizationManagementPageState extends State<OrganizationManagementPage>
     }
     name.dispose();
     code.dispose();
+  }
+
+  Future<void> _manageMember(
+    OrganizationMember member,
+    OrganizationMembership actor,
+  ) async {
+    if (!{'owner', 'admin'}.contains(actor.role) ||
+        member.role == 'owner' ||
+        (actor.role == 'admin' && member.role == 'admin')) {
+      return;
+    }
+    String? newRole;
+    final roles = actor.role == 'owner'
+        ? const ['admin', 'manager', 'technician', 'accountant', 'viewer']
+        : const ['manager', 'technician', 'accountant', 'viewer'];
+    final selectedRole = await showDialog<String?>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('تغيير دور العضو'),
+        content: DropdownButtonFormField<String>(
+          initialValue: roles.contains(member.role) ? member.role : roles.last,
+          items: roles.map((role) => DropdownMenuItem(
+            value: role,
+            child: Text(_roleLabel(role)),
+          )).toList(growable: false),
+          onChanged: (value) => newRole = value,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('إلغاء'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, newRole),
+            child: const Text('حفظ الدور'),
+          ),
+        ],
+      ),
+    );
+    if (selectedRole == null || selectedRole == member.role) return;
+    try {
+      await _repository.manageMember(
+        organizationId: member.organizationId,
+        memberUserId: member.userId,
+        newRole: selectedRole,
+      );
+      if (mounted) {
+        setState(() => _members = _repository.listMembers(member.organizationId));
+        _message('تم تحديث دور العضو وتسجيل العملية في سجل التدقيق.');
+      }
+    } catch (error) {
+      _message('تعذر تغيير الدور: $error');
+    }
+  }
+
+  Future<void> _toggleMemberSuspension(OrganizationMember member) async {
+    final suspend = member.status != 'suspended';
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(suspend ? 'تعليق عضوية الموظف' : 'إعادة تفعيل العضوية'),
+        content: Text(suspend
+            ? 'سيُمنع هذا الحساب من استخدام عضويته في المؤسسة. لن تُحذف بياناته.'
+            : 'هل تريد إعادة تفعيل عضوية هذا الحساب؟'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('رجوع'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(suspend ? 'تعليق العضوية' : 'إعادة التفعيل'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      await _repository.manageMember(
+        organizationId: member.organizationId,
+        memberUserId: member.userId,
+        newStatus: suspend ? 'suspended' : 'active',
+      );
+      if (mounted) {
+        setState(() => _members = _repository.listMembers(member.organizationId));
+        _message(suspend ? 'تم تعليق العضوية.' : 'تمت إعادة تفعيل العضوية.');
+      }
+    } catch (error) {
+      _message('تعذر تحديث حالة العضوية: $error');
+    }
   }
 
   Future<void> _createInvitation(OrganizationMembership membership) async {
@@ -432,6 +525,7 @@ class _OrganizationManagementPageState extends State<OrganizationManagementPage>
                               _selectedOrganizationId = value;
                               _branches = _repository.listBranches(value);
                               _invitations = _repository.listInvitations(value);
+                              _members = _repository.listMembers(value);
                             });
                           },
                         ),
@@ -503,6 +597,71 @@ class _OrganizationManagementPageState extends State<OrganizationManagementPage>
                     );
                   },
                 ),
+                if ({'owner', 'admin'}.contains(selected.role)) ...[
+                  const SizedBox(height: 20),
+                  const Text(
+                    'أعضاء المؤسسة',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 8),
+                  FutureBuilder<List<OrganizationMember>>(
+                    future: _members,
+                    builder: (context, memberSnapshot) {
+                      if (memberSnapshot.connectionState == ConnectionState.waiting) {
+                        return const LinearProgressIndicator();
+                      }
+                      if (memberSnapshot.hasError) {
+                        return const Text('تعذر تحميل أعضاء المؤسسة.');
+                      }
+                      final members = memberSnapshot.data ?? [];
+                      if (members.isEmpty) {
+                        return const Text('لا يوجد أعضاء مسجلون.');
+                      }
+                      return Column(
+                        children: members.map((member) {
+                          final protected = member.role == 'owner' ||
+                              (selected.role == 'admin' && member.role == 'admin');
+                          return Card(
+                            child: ListTile(
+                              leading: CircleAvatar(
+                                child: Icon(member.status == 'suspended'
+                                    ? Icons.person_off_outlined
+                                    : Icons.person_outline),
+                              ),
+                              title: Text('عضو • ${member.userId.substring(0, 8)}'),
+                              subtitle: Text(
+                                '${_roleLabel(member.role)} • ${member.status == 'suspended' ? 'معلّق' : 'نشط'}',
+                              ),
+                              trailing: protected
+                                  ? const Chip(label: Text('محمي'))
+                                  : PopupMenuButton<String>(
+                                      onSelected: (action) {
+                                        if (action == 'role') {
+                                          _manageMember(member, selected);
+                                        } else if (action == 'status') {
+                                          _toggleMemberSuspension(member);
+                                        }
+                                      },
+                                      itemBuilder: (context) => [
+                                        const PopupMenuItem(
+                                          value: 'role',
+                                          child: Text('تغيير الدور'),
+                                        ),
+                                        PopupMenuItem(
+                                          value: 'status',
+                                          child: Text(member.status == 'suspended'
+                                              ? 'إعادة التفعيل'
+                                              : 'تعليق العضوية'),
+                                        ),
+                                      ],
+                                    ),
+                            ),
+                          );
+                        }).toList(growable: false),
+                      );
+                    },
+                  ),
+                ],
                 const SizedBox(height: 20),
                 const Text(
                   'الدعوات المرسلة',
