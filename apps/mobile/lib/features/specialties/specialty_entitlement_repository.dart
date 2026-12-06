@@ -31,7 +31,10 @@ class SpecialtyEntitlementRepository {
     required String organizationId,
     required String specialtyId,
   }) async {
-    _userId;
+    final userId = _userId;
+    if (userId.isEmpty) {
+      throw const AuthException('جلسة المستخدم غير صالحة.');
+    }
     final orgId = _organizationId(organizationId);
     if (SpecialtyCatalog.byId(specialtyId) == null) {
       throw ArgumentError.value(specialtyId, 'specialtyId', 'تخصص غير معروف.');
