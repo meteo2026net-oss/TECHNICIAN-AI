@@ -370,16 +370,21 @@ class CommerceRepository {
         ? null
         : CommerceInputValidator.uuid(supplierId, 'supplierId');
     final validatedReference = _optionalText(reference, 120);
-    final ownerId = _ownerId;
-    final row = await _client.from('workshop_expenses').insert({
-      'owner_id': ownerId,
-      'category': validatedCategory,
-      'description': validatedDescription,
-      'amount_minor': amountMinor,
-      'supplier_id': validatedSupplierId,
-      'reference': validatedReference,
-      'spent_at': (spentAt ?? DateTime.now()).toUtc().toIso8601String(),
-    }).select().single();
+    _requireAuthenticated();
+    final expenseId = await _client.rpc('create_workshop_expense', params: {
+      'p_category': validatedCategory,
+      'p_description': validatedDescription,
+      'p_amount_minor': amountMinor,
+      'p_supplier_id': validatedSupplierId,
+      'p_reference': validatedReference,
+      'p_spent_at': (spentAt ?? DateTime.now()).toUtc().toIso8601String(),
+    }) as String;
+    final row = await _client
+        .from('workshop_expenses')
+        .select()
+        .eq('id', expenseId)
+        .eq('owner_id', _ownerId)
+        .single();
     return WorkshopExpense.fromJson(row);
   }
 
