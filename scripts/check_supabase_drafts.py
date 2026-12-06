@@ -357,7 +357,7 @@ def main() -> None:
         fail("commerce transactions: work-order movement link must enforce matching ownership")
 
     if not re.search(
-        r"create\\s+index\\s+if\\s+not\\s+exists\\s+inventory_movements_work_order_idx[\\s\\S]*?on\\s+public\\.inventory_movements\\s*\\(\\s*work_order_id\\s*,\\s*created_at\\s+desc\\s*\\)",
+        r"create\s+index\s+if\s+not\s+exists\s+inventory_movements_work_order_idx[\s\S]*?on\s+public\.inventory_movements\s*\(\s*work_order_id\s*,\s*created_at\s+desc\s*\)",
         transactions,
         re.I,
     ):
