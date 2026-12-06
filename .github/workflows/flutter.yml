@@ -11,9 +11,11 @@ on:
       - ".github/workflows/flutter.yml"
   workflow_dispatch:
 
+# Keep a run alive through APK/AAB creation. Rapid successive commits previously
+# cancelled builds before their artifacts could be uploaded.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   mobile:
