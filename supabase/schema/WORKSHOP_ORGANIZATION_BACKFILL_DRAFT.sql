@@ -45,7 +45,9 @@ begin
       ) owners
      where owner_id is not null
   loop
-    -- Use a dedicated mapping instead of organizations.created_by: one owner
+    -- Do not reuse organizations.created_by to select an existing shared org;
+    -- one owner may already own several shared organizations with unrelated members.
+    -- Use a dedicated mapping instead of organizations.created_by.
     -- may already own several shared organizations with unrelated members.
     if not exists (
       select 1 from private.legacy_owner_workspaces m
