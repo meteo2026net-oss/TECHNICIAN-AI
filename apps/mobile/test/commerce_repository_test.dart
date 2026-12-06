@@ -80,6 +80,28 @@ void main() {
     expect(repository.listSuppliers(), throwsA(isA<AuthException>()));
   });
 
+  test('blocks invoice creation when no authenticated session exists', () {
+    expect(
+      repository.createInvoice(
+        customerId: 'customer-1',
+        subtotalMinor: 1000,
+        taxMinor: 100,
+      ),
+      throwsA(isA<AuthException>()),
+    );
+  });
+
+  test('validates invoice totals before attempting an authenticated request', () {
+    expect(
+      repository.createInvoice(
+        customerId: 'customer-1',
+        subtotalMinor: 1000,
+        taxMinor: -1,
+      ),
+      throwsArgumentError,
+    );
+  });
+
   test('blocks invoice reads when no authenticated session exists', () {
     expect(repository.listInvoices(), throwsA(isA<AuthException>()));
   });
