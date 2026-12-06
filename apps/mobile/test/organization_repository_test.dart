@@ -133,7 +133,6 @@ void main() {
       throwsA(isA<AuthException>()),
     );
   });
-}
 
   test('blocks member branch reads without a session', () {
     expect(
@@ -166,3 +165,4 @@ void main() {
       throwsA(isA<AuthException>()),
     );
   });
+}
