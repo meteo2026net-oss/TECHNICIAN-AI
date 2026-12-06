@@ -148,6 +148,34 @@ void main() {
     expect(summary.netCashFlowMinor, 1200);
   });
 
+  test('does not count payments belonging to invoices outside the period', () {
+    final summary = WorkshopFinancialSummary.preview(
+      invoices: [
+        WorkshopInvoice(
+          id: 'old',
+          customerId: 'c-old',
+          status: 'issued',
+          subtotalMinor: 1000,
+          taxMinor: 0,
+          totalMinor: 1000,
+          issuedAt: DateTime.utc(2026, 11, 30),
+        ),
+        invoice('current', 2000),
+      ],
+      payments: [
+        payment('old-payment', 'old', 1000),
+        payment('current-payment', 'current', 500),
+      ],
+      expenses: const [],
+      fromInclusive: DateTime.utc(2026, 12, 1),
+      toExclusive: DateTime.utc(2027, 1, 1),
+    );
+
+    expect(summary.invoiceTotalMinor, 2000);
+    expect(summary.collectedMinor, 500);
+    expect(summary.outstandingMinor, 1500);
+  });
+
   test('rejects an empty or reversed reporting period', () {
     expect(
       () => WorkshopFinancialSummary.preview(
