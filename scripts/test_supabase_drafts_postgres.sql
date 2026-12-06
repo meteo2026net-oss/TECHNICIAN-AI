@@ -10,7 +10,8 @@
 
 insert into auth.users (id, email, email_confirmed_at) values
   ('10000000-0000-4000-8000-000000000001', 'owner-a@example.test', now()),
-  ('20000000-0000-4000-8000-000000000002', 'member-b@example.test', now())
+  ('20000000-0000-4000-8000-000000000002', 'member-b@example.test', now()),
+  ('60000000-0000-4000-8000-000000000006', 'owner-c@example.test', now())
 on conflict (id) do nothing;
 
 -- Existing shared organization: the owner already has a business with another
@@ -27,7 +28,9 @@ insert into public.organization_members (
   ('30000000-0000-4000-8000-000000000003',
    '10000000-0000-4000-8000-000000000001', 'owner', 'active'),
   ('30000000-0000-4000-8000-000000000003',
-   '20000000-0000-4000-8000-000000000002', 'technician', 'active');
+   '20000000-0000-4000-8000-000000000002', 'technician', 'active'),
+  ('30000000-0000-4000-8000-000000000003',
+   '60000000-0000-4000-8000-000000000006', 'owner', 'active');
 insert into public.branches (id, organization_id, name, code, is_default)
 values (
   '40000000-0000-4000-8000-000000000004',
