@@ -216,6 +216,21 @@ class WorkshopRepository {
     });
   }
 
+  Future<void> issuePartToWorkOrder({
+    required String workOrderId,
+    required String partId,
+    required int quantity,
+    String? note,
+  }) async {
+    WorkshopInputValidator.positiveQuantity(quantity, 'quantity');
+    await _client.rpc('issue_part_to_work_order', params: {
+      'p_work_order_id': workOrderId,
+      'p_part_id': partId,
+      'p_quantity': quantity,
+      'p_note': WorkshopInputValidator.optionalText(note, maxLength: 500),
+    });
+  }
+
   Future<InventoryPart> createInventoryPart({
     required String name,
     required int quantity,
