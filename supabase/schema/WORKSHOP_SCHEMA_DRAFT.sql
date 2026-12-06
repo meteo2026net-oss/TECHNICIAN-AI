@@ -291,7 +291,7 @@ create policy "customer_devices_owner_delete" on public.customer_devices
 alter table public.work_orders
   add column if not exists device_id uuid;
 
-do $
+do $$
 begin
   if not exists (
     select 1 from pg_constraint
@@ -315,7 +315,7 @@ begin
       on delete restrict;
   end if;
 end;
-$;
+$$;
 
 create index if not exists work_orders_owner_device_idx
   on public.work_orders (owner_id, device_id)
