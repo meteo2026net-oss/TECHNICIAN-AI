@@ -214,6 +214,60 @@ void main() {
     expect(repository.listExpenses(), throwsA(isA<AuthException>()));
   });
 
+  test('validates purchase order notes before authentication', () {
+    expect(
+      repository.createPurchaseOrder(
+        supplierId: 'eeeeeeee-ffff-4aaa-8bbb-cccccccccccc',
+        lines: const [
+          PurchaseOrderLine(
+            partId: 'dddddddd-eeee-4fff-8aaa-bbbbbbbbbbbb',
+            description: 'Test part',
+            quantity: 1,
+            unitCostMinor: 100,
+          ),
+        ],
+        notes: List.filled(1001, 'x').join(),
+      ),
+      throwsA(isA<ArgumentError>()),
+    );
+  });
+
+  test('validates inventory movement note before authentication', () {
+    expect(
+      repository.recordInventoryMovement(
+        partId: 'dddddddd-eeee-4fff-8aaa-bbbbbbbbbbbb',
+        movementType: 'in',
+        quantity: 1,
+        note: List.filled(501, 'x').join(),
+      ),
+      throwsA(isA<ArgumentError>()),
+    );
+  });
+
+  test('validates expense supplier ID and reference before authentication', () {
+    expect(
+      repository.createExpense(
+        category: 'parts',
+        description: 'Replacement component',
+        amountMinor: 100,
+        supplierId: 'not-a-uuid',
+      ),
+      throwsA(isA<ArgumentError>()),
+    );
+  });
+
+  test('validates invoice payment reference before authentication', () {
+    expect(
+      repository.recordInvoicePayment(
+        invoiceId: 'cccccccc-dddd-4eee-8fff-aaaaaaaaaaaa',
+        amountMinor: 100,
+        method: 'cash',
+        reference: List.filled(121, 'x').join(),
+      ),
+      throwsA(isA<ArgumentError>()),
+    );
+  });
+
   test('validates supplier data before attempting an authenticated request', () {
     expect(
       repository.createSupplier(name: '  '),
