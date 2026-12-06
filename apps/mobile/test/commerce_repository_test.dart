@@ -33,6 +33,13 @@ void main() {
     );
   });
 
+  test('blocks invoice voiding when no authenticated session exists', () {
+    expect(
+      repository.voidInvoice('invoice-1'),
+      throwsA(isA<AuthException>()),
+    );
+  });
+
   test('blocks invoice payment when no authenticated session exists', () {
     expect(
       repository.recordInvoicePayment(
