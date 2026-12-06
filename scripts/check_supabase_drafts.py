@@ -1021,7 +1021,7 @@ def main() -> None:
         fail("commerce transactions: public invoker wrapper missing for expense creation")
     if re.search(
         r"grant\s+insert[^;]*on\s+public\.workshop_expenses",
-        schema, re.I | re.S,
+        drafts["commerce"], re.I | re.S,
     ) or re.search(
         r"create\s+policy\s+\w+\s+on\s+public\.workshop_expenses\s+for\s+(?:insert|all)\b",
         schema, re.I,
@@ -1029,7 +1029,7 @@ def main() -> None:
         fail("commerce schema: direct client expense inserts must be disabled")
     if not re.search(
         r"rpc\('create_workshop_expense'",
-        (root / "apps/mobile/lib/features/commerce/commerce_repository.dart").read_text(encoding="utf-8"),
+        (ROOT / "apps/mobile/lib/features/commerce/commerce_repository.dart").read_text(encoding="utf-8"),
         re.I,
     ):
         fail("commerce client: expense creation must use the trusted RPC")
