@@ -670,3 +670,129 @@ grant execute on function public.record_invoice_payment(uuid, bigint, text, text
 -- 3. Test unauthenticated calls and cross-owner UUIDs are rejected.
 -- 4. Verify rollback leaves stock, ledger, receipt history and invoice totals unchanged.
 -- 5. Apply only to the dedicated TECHNICIAN AI Supabase project after approval.
+
+
+-- Link inventory consumption to the repair order that used the part.
+-- The ledger remains append-only to clients; only this atomic RPC may issue
+-- stock against a work order.
+alter table public.inventory_movements
+  add column if not exists work_order_id uuid;
+
+do $$
+begin
+  if not exists (
+    select 1 from pg_constraint
+     where conname = 'inventory_movements_work_order_owner_fk'
+       and conrelid = 'public.inventory_movements'::regclass
+  ) then
+    alter table public.inventory_movements
+      add constraint inventory_movements_work_order_owner_fk
+      foreign key (work_order_id, owner_id)
+      references public.work_orders (id, owner_id)
+      on delete restrict;
+  end if;
+end;
+$$;
+
+create index if not exists inventory_movements_work_order_idx
+  on public.inventory_movements (work_order_id, created_at desc)
+  where work_order_id is not null;
+
+create or replace function private.issue_part_to_work_order(
+  p_work_order_id uuid,
+  p_part_id uuid,
+  p_quantity integer,
+  p_note text default null
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_owner_id uuid := auth.uid();
+  v_order_status text;
+  v_current_quantity integer;
+  v_movement_id uuid;
+  v_note text;
+begin
+  if v_owner_id is null then
+    raise exception 'Authentication required' using errcode = '42501';
+  end if;
+  if p_quantity is null or p_quantity <= 0 then
+    raise exception 'Quantity must be greater than zero' using errcode = '22023';
+  end if;
+  if length(trim(coalesce(p_note, ''))) > 500 then
+    raise exception 'Movement note is too long' using errcode = '22023';
+  end if;
+
+  select w.status into v_order_status
+    from public.work_orders w
+   where w.id = p_work_order_id
+     and w.owner_id = v_owner_id
+   for update;
+
+  if not found then
+    raise exception 'Work order not found' using errcode = 'P0002';
+  end if;
+  if v_order_status in ('delivered', 'cancelled') then
+    raise exception 'Cannot issue parts to a closed work order' using errcode = '23514';
+  end if;
+
+  select p.quantity into v_current_quantity
+    from public.parts_inventory p
+   where p.id = p_part_id
+     and p.owner_id = v_owner_id
+   for update;
+
+  if not found then
+    raise exception 'Inventory item not found' using errcode = 'P0002';
+  end if;
+  if v_current_quantity < p_quantity then
+    raise exception 'Insufficient stock' using errcode = '23514';
+  end if;
+
+  update public.parts_inventory
+     set quantity = quantity - p_quantity
+   where id = p_part_id and owner_id = v_owner_id;
+
+  v_note := concat(
+    'Work order ', p_work_order_id::text,
+    case when nullif(trim(coalesce(p_note, '')), '') is null
+      then '' else ': ' || trim(p_note) end
+  );
+
+  insert into public.inventory_movements (
+    owner_id, part_id, movement_type, quantity, note, created_by, work_order_id
+  ) values (
+    v_owner_id, p_part_id, 'out', p_quantity, v_note, v_owner_id, p_work_order_id
+  ) returning id into v_movement_id;
+
+  return v_movement_id;
+end;
+$$;
+revoke all on function private.issue_part_to_work_order(uuid, uuid, integer, text)
+  from public, anon;
+grant execute on function private.issue_part_to_work_order(uuid, uuid, integer, text)
+  to authenticated;
+
+create or replace function public.issue_part_to_work_order(
+  p_work_order_id uuid,
+  p_part_id uuid,
+  p_quantity integer,
+  p_note text default null
+)
+returns uuid
+language sql
+security invoker
+set search_path = ''
+as $$
+  select private.issue_part_to_work_order(
+    p_work_order_id, p_part_id, p_quantity, p_note
+  );
+$$;
+revoke all on function public.issue_part_to_work_order(uuid, uuid, integer, text)
+  from public, anon;
+grant execute on function public.issue_part_to_work_order(uuid, uuid, integer, text)
+  to authenticated;
+
