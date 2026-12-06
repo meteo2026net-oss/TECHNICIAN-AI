@@ -96,6 +96,19 @@ void main() {
     );
   });
 
+  test('rejects blank device brand before update authentication', () {
+    expect(
+      repository.updateDevice(
+        deviceId: '11111111-2222-4333-8444-555555555555',
+        customerId: 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee',
+        deviceType: 'Laptop',
+        brand: '   ',
+        model: 'Model X',
+      ),
+      throwsArgumentError,
+    );
+  });
+
   test('validates history and inventory identifiers before requiring a session', () {
     expect(
       repository.listWorkOrderStatusHistory('invalid-order-id'),
