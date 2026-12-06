@@ -76,16 +76,45 @@ class PurchaseOrderLine {
   final int unitCostMinor;
   final int receivedQuantity;
 
-  int get lineTotalMinor => quantity * unitCostMinor;
-  int get remainingQuantity =>
-      (quantity - receivedQuantity).clamp(0, quantity).toInt();
-  bool get isFullyReceived => quantity > 0 && receivedQuantity >= quantity;
-  bool get isPartiallyReceived =>
-      receivedQuantity > 0 && receivedQuantity < quantity;
+  static const int _maxSafeMinor = 0x7FFFFFFFFFFFFFFF;
+
+  void validate() {
+    if (quantity <= 0 ||
+        unitCostMinor < 0 ||
+        receivedQuantity < 0 ||
+        receivedQuantity > quantity) {
+      throw ArgumentError(
+        'يجب أن تكون الكمية موجبة والتكلفة غير سالبة والكمية المستلمة ضمن الكمية المطلوبة.',
+      );
+    }
+    if (unitCostMinor != 0 && quantity > _maxSafeMinor ~/ unitCostMinor) {
+      throw ArgumentError('قيمة بند الشراء تتجاوز الحد العددي المسموح.');
+    }
+  }
+
+  int get lineTotalMinor {
+    validate();
+    return quantity * unitCostMinor;
+  }
+
+  int get remainingQuantity {
+    validate();
+    return quantity - receivedQuantity;
+  }
+  bool get isFullyReceived {
+    validate();
+    return receivedQuantity == quantity;
+  }
+
+  bool get isPartiallyReceived {
+    validate();
+    return receivedQuantity > 0 && receivedQuantity < quantity;
+  }
 
   /// Applies an additional receipt without mutating this line.
   /// The backend must enforce the same bound atomically when persisting stock.
   PurchaseOrderLine receive(int quantityToReceive) {
+    validate();
     if (quantity <= 0 ||
         receivedQuantity < 0 ||
         receivedQuantity > quantity ||
@@ -147,8 +176,18 @@ class PurchaseOrder {
   final String? reference;
   final String? notes;
 
-  int get totalMinor =>
-      lines.fold(0, (total, line) => total + line.lineTotalMinor);
+  int get totalMinor {
+    const maxSafeMinor = 0x7FFFFFFFFFFFFFFF;
+    var total = 0;
+    for (final line in lines) {
+      final amount = line.lineTotalMinor;
+      if (total > maxSafeMinor - amount) {
+        throw ArgumentError('إجمالي طلب الشراء يتجاوز الحد العددي المسموح.');
+      }
+      total += amount;
+    }
+    return total;
+  }
   int get totalOrderedUnits =>
       lines.fold(0, (total, line) => total + line.quantity);
   int get totalReceivedUnits =>
@@ -166,6 +205,10 @@ class PurchaseOrder {
     required String partId,
     required int quantity,
   }) {
+    // Validate every line before deriving a new order state.
+    for (final line in lines) {
+      line.validate();
+    }
     if (status != PurchaseOrderStatus.submitted &&
         status != PurchaseOrderStatus.partiallyReceived) {
       throw StateError('لا يمكن استلام أصناف في حالة طلب الشراء الحالية.');
