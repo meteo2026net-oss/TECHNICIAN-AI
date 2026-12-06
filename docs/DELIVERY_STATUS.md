@@ -509,3 +509,10 @@
 - كشف التدقيق أيضاً أن PostgreSQL يتحقق من وجود العمود عند تنفيذ GRANT؛ لذلك نُقل إنشاء العمود الاختياري إلى ما قبل GRANT بدلاً من تركه بعده. بقي إنشاء المفتاح الأجنبي المركب في موضعه اللاحق بعد إنشاء جدول الأجهزة.
 - commits: [تضمين العمود في GRANT](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/467738f6d973492e81f4a9e199f59a88fc7cad90)، [حارس الصلاحية](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/01220e097a166f8a05c39f4ca6353f5a0e899f26)، [تصحيح ترتيب ALTER وGRANT](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/da2f065aad7c1eeb950ce4642cc6f970165d37ef).
 - لم تُطبق هذه المسودة على قاعدة فعلية؛ يجب أن يجتاز التشغيل السحابي حارس SQL، ثم يلزم اختبار إنشاء أمر مرتبط بجهاز على PostgreSQL/Supabase مخصص قبل اعتمادها.
+
+
+## منع تكرار أصناف طلب الشراء باختلاف حالة أحرف UUID — 2026-12-06
+- كشف التدقيق أن حارس تكرار `part_id` في تطبيق Flutter كان يقارن النص كما أدخله المستخدم؛ ومع أن UUID غير حساس لحالة الأحرف في PostgreSQL، كان يمكن تمثيل المعرّف نفسه بحروف كبيرة وصغيرة مختلفة وتجاوز فحص التكرار على العميل.
+- أصبح `validatePurchaseOrderLines` يمرر كل معرّف عبر مدقق UUID الذي يعيده بصيغة lowercase قبل المقارنة، وأضيف اختبار يثبت رفض الصنف المكرر حتى عند اختلاف حالة الأحرف.
+- commits: [توحيد UUID قبل فحص التكرار](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/d42c0b7ed6c7d04b2c355928663e693e48bd2ab6)، [اختبار اختلاف حالة الأحرف](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/a134f3f3937238051a93410cfa97f070cde536a1).
+- ينتظر هذا التغيير نتيجة GitHub Actions على رأس المستودع؛ لم يُشغّل Flutter محلياً.
