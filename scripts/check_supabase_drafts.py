@@ -12,6 +12,7 @@ FILES = {
     "commerce": SCHEMA / "COMMERCE_SCHEMA_DRAFT.sql",
     "commerce_transactions": SCHEMA / "COMMERCE_TRANSACTIONS_RPC_DRAFT.sql",
     "commerce_hardening": SCHEMA / "COMMERCE_PRIVILEGE_HARDENING_DRAFT.sql",
+    "organization_access": SCHEMA / "ORGANIZATION_DATA_ACCESS_DRAFT.sql",
 }
 EXPECTED_TABLES = {
     "workshop": (
@@ -29,6 +30,7 @@ EXPECTED_TABLES = {
     ),
     "commerce_transactions": (),
     "commerce_hardening": (),
+    "organization_access": (),
 }
 
 def fail(message: str) -> None:
@@ -519,6 +521,39 @@ def main() -> None:
         re.I | re.S,
     ):
         fail("commerce transactions: financial summary public invoker wrapper missing")
+
+    org_access = drafts["organization_access"]
+    for function_name, required_patterns in {
+        "is_active_org_member": (
+            r"security\s+definer", r"set\s+search_path\s*=\s*''",
+            r"auth\.uid\(\)", r"membership_status\s*=\s*'active'",
+        ),
+        "can_access_org_branch": (
+            r"security\s+definer", r"set\s+search_path\s*=\s*''",
+            r"auth\.uid\(\)", r"membership_status\s*=\s*'active'",
+            r"branch_members", r"role\s+in\s*\('owner',\s*'admin'\)",
+        ),
+        "can_manage_org_branch": (
+            r"security\s+definer", r"set\s+search_path\s*=\s*''",
+            r"auth\.uid\(\)", r"role\s+in\s*\('owner',\s*'admin'\)",
+            r"role\s*=\s*'manager'", r"branch_members",
+        ),
+    }.items():
+        function = re.search(
+            rf"create\s+or\s+replace\s+function\s+private\.{function_name}\b[\s\S]*?\$\$;",
+            org_access, re.I,
+        )
+        if not function:
+            fail(f"organization access draft: {function_name} body missing")
+        for pattern in required_patterns:
+            if not re.search(pattern, function.group(0), re.I | re.S):
+                fail(f"organization access draft: {function_name} missing {pattern}")
+    if not re.search(r"revoke\s+all\s+on\s+function\s+private\.can_access_org_branch", org_access, re.I):
+        fail("organization access draft: public execution must be revoked")
+    if not re.search(r"grant\s+execute\s+on\s+function\s+private\.can_access_org_branch[\s\S]*?to\s+authenticated", org_access, re.I):
+        fail("organization access draft: authenticated execute grant missing")
+    if not re.search(r"permissive\s+policies\s+are\s+OR-ed", org_access, re.I):
+        fail("organization access draft: legacy permissive policy warning missing")
 
     print("PASS: SQL draft guardrails verified, including atomic commerce RPC invariants (static checks only; not a PostgreSQL, concurrency, or live RLS test).")
 
