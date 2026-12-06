@@ -61,3 +61,29 @@ class OrganizationInvitation {
         branchId: json['branch_id'] as String?,
       );
 }
+
+
+class OrganizationMember {
+  const OrganizationMember({
+    required this.organizationId,
+    required this.userId,
+    required this.role,
+    required this.status,
+    required this.createdAt,
+  });
+
+  final String organizationId;
+  final String userId;
+  final String role;
+  final String status;
+  final DateTime createdAt;
+
+  factory OrganizationMember.fromJson(Map<String, dynamic> json) =>
+      OrganizationMember(
+        organizationId: json['organization_id'] as String,
+        userId: json['user_id'] as String,
+        role: json['role'] as String,
+        status: json['membership_status'] as String,
+        createdAt: DateTime.parse(json['created_at'] as String),
+      );
+}
