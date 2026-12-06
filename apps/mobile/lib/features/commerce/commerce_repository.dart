@@ -117,7 +117,8 @@ class CommerceRepository {
         .from('parts_inventory')
         .select('id, owner_id, name, quantity, reorder_level, sku')
         .eq('owner_id', _ownerId)
-        .order('name', ascending: true);
+        .order('name', ascending: true)
+        .limit(500);
     return rows.map(InventoryPart.fromJson).toList(growable: false);
   }
 
@@ -152,7 +153,8 @@ class CommerceRepository {
         .from('purchase_orders')
         .select('id, supplier_id, reference, status, notes, created_at, lines:purchase_order_lines(id, part_id, description, quantity, received_quantity, unit_cost_minor)')
         .eq('owner_id', _ownerId)
-        .order('created_at', ascending: false);
+        .order('created_at', ascending: false)
+        .limit(300);
     return rows.map((row) => PurchaseOrder.fromJson(
       Map<String, dynamic>.from(row),
     )).toList(growable: false);
@@ -194,8 +196,9 @@ class CommerceRepository {
         )
         .eq('owner_id', _ownerId)
         .eq('purchase_order_id', validatedOrderId)
-        .order('received_at', ascending: false);
-    return rows.map((row) => Map<String, dynamic>.from(row)).toList();
+        .order('received_at', ascending: false)
+        .limit(200);
+    return rows.map((row) => Map<String, dynamic>.from(row)).toList(growable: false);
   }
 
   Future<String> recordInvoicePayment({
@@ -232,7 +235,8 @@ class CommerceRepository {
         .select()
         .eq('owner_id', _ownerId)
         .eq('invoice_id', validatedInvoiceId)
-        .order('paid_at', ascending: false);
+        .order('paid_at', ascending: false)
+        .limit(200);
     return rows.map(InvoicePayment.fromJson).toList(growable: false);
   }
   Future<List<WorkshopSupplier>> listSuppliers() async {
@@ -240,7 +244,8 @@ class CommerceRepository {
         .from('workshop_suppliers')
         .select()
         .eq('owner_id', _ownerId)
-        .order('name', ascending: true);
+        .order('name', ascending: true)
+        .limit(500);
     return rows.map(WorkshopSupplier.fromJson).toList(growable: false);
   }
 
@@ -303,7 +308,8 @@ class CommerceRepository {
         .from('workshop_invoices')
         .select()
         .eq('owner_id', _ownerId)
-        .order('issued_at', ascending: false);
+        .order('issued_at', ascending: false)
+        .limit(300);
     return rows.map(WorkshopInvoice.fromJson).toList(growable: false);
   }
 
@@ -348,7 +354,7 @@ class CommerceRepository {
     if (toExclusive != null) {
       query = query.lt('spent_at', toExclusive.toUtc().toIso8601String());
     }
-    final rows = await query.order('spent_at', ascending: false);
+    final rows = await query.order('spent_at', ascending: false).limit(500);
     return rows.map(WorkshopExpense.fromJson).toList(growable: false);
   }
 
