@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../organizations/organization_management_page.dart';
 import '../commerce/commerce_management_page.dart';
+import '../commerce/commerce_repository.dart';
 import '../specialties/specialty_catalog_page.dart';
 import 'workshop_models.dart';
 import 'workshop_repository.dart';
@@ -157,6 +158,11 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
                           '${WorkOrderStatus.labelAr(order.status)}'
                           '${device == null ? '' : ' • ${device.brand} ${device.model}'}',
                         ),
+                        trailing: IconButton(
+                          tooltip: 'سجل القطع المصروفة',
+                          icon: const Icon(Icons.inventory_2_outlined),
+                          onPressed: () => _showWorkOrderParts(order),
+                        ),
                         dense: true,
                       );
                     }),
@@ -174,6 +180,64 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
       );
     } catch (_) {
       if (mounted) _showError('تعذر تحميل تفاصيل العميل.');
+    }
+  }
+
+  Future<void> _showWorkOrderParts(WorkOrder order) async {
+    try {
+      final values = await Future.wait<Object>([
+        _inventory,
+        CommerceRepository(Supabase.instance.client)
+            .listWorkOrderInventoryMovements(order.id),
+      ]);
+      if (!mounted) return;
+      final parts = {
+        for (final part in values[0] as List<InventoryPart>) part.id: part.name,
+      };
+      final movements = values[1] as List<InventoryMovement>;
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text('القطع المصروفة — ${order.title}'),
+          content: SizedBox(
+            width: 520,
+            child: movements.isEmpty
+                ? const Text('لا توجد قطع مسجلة لهذا الأمر.')
+                : ListView.separated(
+                    shrinkWrap: true,
+                    itemCount: movements.length,
+                    separatorBuilder: (_, __) => const Divider(height: 1),
+                    itemBuilder: (context, index) {
+                      final movement = movements[index];
+                      final name = parts[movement.partId] ?? 'قطعة غير معروفة';
+                      return ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: const Icon(Icons.inventory_2_outlined),
+                        title: Text(name),
+                        subtitle: Text(
+                          '${movement.movementType == 'out' ? 'صرف' : 'إضافة'}'
+                          ' • الكمية: ${movement.quantity}'
+                          '${(movement.note ?? '').trim().isEmpty ? '' : '\\n${movement.note}'}',
+                        ),
+                        trailing: Text(
+                          MaterialLocalizations.of(context).formatShortDate(
+                            movement.createdAt.toLocal(),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('إغلاق'),
+            ),
+          ],
+        ),
+      );
+    } catch (_) {
+      if (mounted) _showError('تعذر تحميل سجل القطع المصروفة لهذا الأمر.');
     }
   }
 
