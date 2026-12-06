@@ -1,6 +1,8 @@
 class WorkshopInputValidator {
   const WorkshopInputValidator._();
 
+  static const int maxDatabaseInteger = 2147483647;
+
   static String requiredText(
     String value,
     String field, {
@@ -42,15 +44,23 @@ class WorkshopInputValidator {
   }
 
   static int positiveQuantity(int value, String field) {
-    if (value <= 0) {
-      throw ArgumentError.value(value, field, 'يجب أن تكون الكمية أكبر من صفر.');
+    if (value <= 0 || value > maxDatabaseInteger) {
+      throw ArgumentError.value(
+        value,
+        field,
+        'يجب أن تكون الكمية بين 1 و $maxDatabaseInteger.',
+      );
     }
     return value;
   }
 
   static int nonNegativeQuantity(int value, String field) {
-    if (value < 0) {
-      throw ArgumentError.value(value, field, 'لا يمكن أن تكون الكمية سالبة.');
+    if (value < 0 || value > maxDatabaseInteger) {
+      throw ArgumentError.value(
+        value,
+        field,
+        'يجب أن تكون الكمية بين 0 و $maxDatabaseInteger.',
+      );
     }
     return value;
   }
