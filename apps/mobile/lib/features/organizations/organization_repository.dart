@@ -1,5 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'organization_models.dart';
+import 'organization_scope.dart';
 import 'organization_input_validator.dart';
 import '../specialties/specialty_catalog.dart';
 
@@ -21,6 +22,84 @@ class OrganizationRepository {
         .eq('membership_status', 'active')
         .order('created_at', ascending: false);
     return rows.map(OrganizationMembership.fromJson).toList();
+  }
+
+  /// Lists organization branches explicitly assigned to the signed-in member.
+  ///
+  /// Unassigned branches are intentionally omitted. The result is only the
+  /// active UI context; backend RLS/RPC authorization remains authoritative.
+  Future<List<OrganizationOperationalScope>> listMyOperationalScopes() async {
+    final memberships = await listMyOrganizations();
+    if (memberships.isEmpty) return const [];
+
+    final userId = _userId;
+    final organizationIds =
+        memberships.map((membership) => membership.organizationId).toList();
+    final assignmentRows = await _client
+        .from('branch_members')
+        .select('organization_id, branch_id')
+        .eq('user_id', userId)
+        .inFilter('organization_id', organizationIds);
+
+    final assignedByOrganization = <String, Set<String>>{};
+    final allBranchIds = <String>{};
+    for (final row in assignmentRows) {
+      final organizationId = OrganizationInputValidator.uuid(
+        row['organization_id'] as String? ?? '',
+        field: 'organizationId',
+      );
+      final branchId = OrganizationInputValidator.uuid(
+        row['branch_id'] as String? ?? '',
+        field: 'branchId',
+      );
+      assignedByOrganization.putIfAbsent(organizationId, () => <String>{})
+        .add(branchId);
+      allBranchIds.add(branchId);
+    }
+    if (allBranchIds.isEmpty) return const [];
+
+    final branchRows = await _client
+        .from('branches')
+        .select('id, organization_id, name, is_default')
+        .inFilter('id', allBranchIds.toList())
+        .inFilter('organization_id', organizationIds);
+
+    final membershipByOrganization = {
+      for (final membership in memberships)
+        membership.organizationId: membership,
+    };
+    final scopes = <OrganizationOperationalScope>[];
+    for (final row in branchRows) {
+      final branchId = row['id'] as String?;
+      final organizationId = row['organization_id'] as String?;
+      if (branchId == null || organizationId == null) continue;
+      if (!(assignedByOrganization[organizationId]?.contains(branchId) ??
+          false)) {
+        continue;
+      }
+      final membership = membershipByOrganization[organizationId];
+      if (membership == null) continue;
+
+      scopes.add(OrganizationOperationalScope.fromJson({
+        'organization_id': membership.organizationId,
+        'branch_organization_id': organizationId,
+        'organization_name': membership.organizationName,
+        'role': membership.role,
+        'branch_id': branchId,
+        'branch_name': row['name'],
+        'is_default': row['is_default'],
+      }));
+    }
+    scopes.sort((a, b) {
+      final organizationOrder =
+          a.organizationName.compareTo(b.organizationName);
+      if (organizationOrder != 0) return organizationOrder;
+      if (a.isDefaultBranch != b.isDefaultBranch) {
+        return a.isDefaultBranch ? -1 : 1;
+      }
+      return a.branchName.compareTo(b.branchName);
+    });
+    return scopes;
   }
 
   /// Lists only the signed-in technician's subscription records in one organization.
