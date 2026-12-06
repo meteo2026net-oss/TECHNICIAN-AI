@@ -37,6 +37,27 @@ void main() {
     );
   });
 
+  test('rejects malformed optional device identifiers before authentication', () {
+    expect(
+      repository.createWorkOrder(
+        customerId: 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee',
+        deviceId: 'not-a-uuid',
+        title: 'Repair request',
+      ),
+      throwsArgumentError,
+    );
+  });
+
+  test('accepts an omitted device identifier as an optional repair-order link', () {
+    expect(
+      repository.createWorkOrder(
+        customerId: 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee',
+        title: 'Repair request',
+      ),
+      throwsA(isA<AuthException>()),
+    );
+  });
+
 
   test('validates history and inventory identifiers before requiring a session', () {
     expect(
