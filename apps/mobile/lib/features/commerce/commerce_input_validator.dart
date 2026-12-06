@@ -82,7 +82,7 @@ abstract final class CommerceInputValidator {
     if (email != null && email.trim().isNotEmpty) {
       final normalized = email.trim();
       if (normalized.length > 254 ||
-          !RegExp(r'^[^\\s@]+@[^\\s@]+\\.[^\\s@]+) {
+          !RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(normalized)) {
         throw ArgumentError.value(email, 'email', 'صيغة البريد الإلكتروني غير صحيحة.');
       }
     }
