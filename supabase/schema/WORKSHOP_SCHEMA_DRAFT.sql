@@ -361,6 +361,11 @@ begin
   if p_movement_type = 'out' and v_current_quantity < p_quantity then
     raise exception 'Insufficient stock' using errcode = '23514';
   end if;
+  if p_movement_type = 'in'
+     and v_current_quantity > 2147483647 - p_quantity then
+    raise exception 'Inventory quantity exceeds supported integer range'
+      using errcode = '22003';
+  end if;
 
   update public.parts_inventory
      set quantity = case
