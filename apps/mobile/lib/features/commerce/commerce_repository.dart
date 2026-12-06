@@ -33,12 +33,12 @@ class CommerceRepository {
     required String purchaseOrderLineId,
     required int quantity,
   }) async {
-    _requireAuthenticated();
     final lineId = CommerceInputValidator.uuid(
       purchaseOrderLineId, 'purchaseOrderLineId');
     if (quantity <= 0) {
       throw ArgumentError.value(quantity, 'quantity');
     }
+    _requireAuthenticated();
     return await _client.rpc('receive_purchase_order_line', params: {
       'p_purchase_order_line_id': lineId,
       'p_quantity': quantity,
@@ -51,7 +51,6 @@ class CommerceRepository {
     required int quantity,
     String? note,
   }) async {
-    _requireAuthenticated();
     final validatedPartId = CommerceInputValidator.uuid(partId, 'partId');
     if (movementType != 'in' && movementType != 'out') {
       throw ArgumentError.value(movementType, 'movementType');
@@ -59,6 +58,7 @@ class CommerceRepository {
     if (quantity <= 0) {
       throw ArgumentError.value(quantity, 'quantity');
     }
+    _requireAuthenticated();
     return await _client.rpc('record_inventory_movement', params: {
       'p_part_id': validatedPartId,
       'p_movement_type': movementType,
@@ -70,8 +70,8 @@ class CommerceRepository {
   Future<List<Map<String, dynamic>>> listInventoryMovements(
     String partId,
   ) async {
-    _requireAuthenticated();
     final validatedPartId = CommerceInputValidator.uuid(partId, 'partId');
+    _requireAuthenticated();
     final rows = await _client
         .from('inventory_movements')
         .select('id, movement_type, quantity, note, created_at')
@@ -100,9 +100,9 @@ class CommerceRepository {
     String? reference,
     String? notes,
   }) async {
-    _requireAuthenticated();
     final validatedSupplierId = CommerceInputValidator.uuid(supplierId, 'supplierId');
     CommerceInputValidator.validatePurchaseOrderLines(lines);
+    _requireAuthenticated();
     final id = await _client.rpc('create_purchase_order', params: {
       'p_supplier_id': validatedSupplierId,
       'p_reference': _optionalText(reference, 120),
@@ -130,24 +130,24 @@ class CommerceRepository {
   }
 
   Future<void> submitPurchaseOrder(String purchaseOrderId) async {
-    _requireAuthenticated();
     final validatedOrderId = CommerceInputValidator.uuid(purchaseOrderId, 'purchaseOrderId');
+    _requireAuthenticated();
     await _client.rpc('submit_purchase_order', params: {
       'p_purchase_order_id': validatedOrderId,
     });
   }
 
   Future<void> voidInvoice(String invoiceId) async {
-    _requireAuthenticated();
     final validatedInvoiceId = CommerceInputValidator.uuid(invoiceId, 'invoiceId');
+    _requireAuthenticated();
     await _client.rpc('void_workshop_invoice', params: {
       'p_invoice_id': validatedInvoiceId,
     });
   }
 
   Future<void> cancelPurchaseOrder(String purchaseOrderId) async {
-    _requireAuthenticated();
     final validatedOrderId = CommerceInputValidator.uuid(purchaseOrderId, 'purchaseOrderId');
+    _requireAuthenticated();
     await _client.rpc('cancel_purchase_order', params: {
       'p_purchase_order_id': validatedOrderId,
     });
@@ -156,8 +156,8 @@ class CommerceRepository {
   Future<List<Map<String, dynamic>>> listPurchaseOrderReceipts(
     String purchaseOrderId,
   ) async {
-    _requireAuthenticated();
     final validatedOrderId = CommerceInputValidator.uuid(purchaseOrderId, 'purchaseOrderId');
+    _requireAuthenticated();
     final rows = await _client
         .from('purchase_order_receipts')
         .select(
@@ -194,8 +194,8 @@ class CommerceRepository {
   Future<List<InvoicePayment>> listInvoicePayments(
     String invoiceId,
   ) async {
-    _requireAuthenticated();
     final validatedInvoiceId = CommerceInputValidator.uuid(invoiceId, 'invoiceId');
+    _requireAuthenticated();
     final rows = await _client
         .from('invoice_payments')
         .select()
