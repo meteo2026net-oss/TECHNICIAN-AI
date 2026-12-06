@@ -832,7 +832,9 @@ class _CommerceManagementPageState extends State<CommerceManagementPage> {
                       (total, payment) => total + payment.amountMinor,
                     );
                     final remainingMinor =
-                        (invoice.totalMinor - paidMinor).clamp(0, invoice.totalMinor);
+                        (invoice.totalMinor - paidMinor)
+                            .clamp(0, invoice.totalMinor)
+                            .toInt();
                     return Column(
                       children: [
                         ListTile(
