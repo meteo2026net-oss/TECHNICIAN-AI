@@ -87,4 +87,22 @@ void main() {
     });
   });
 
+
+  group('OrganizationMember', () {
+    test('parses member role and suspension status', () {
+      final member = OrganizationMember.fromJson({
+        'organization_id': 'org-1',
+        'user_id': 'user-1',
+        'role': 'technician',
+        'membership_status': 'suspended',
+        'created_at': '2026-12-01T09:30:00Z',
+      });
+      expect(member.organizationId, 'org-1');
+      expect(member.userId, 'user-1');
+      expect(member.role, 'technician');
+      expect(member.status, 'suspended');
+      expect(member.createdAt, DateTime.parse('2026-12-01T09:30:00Z'));
+    });
+  });
+
 }
