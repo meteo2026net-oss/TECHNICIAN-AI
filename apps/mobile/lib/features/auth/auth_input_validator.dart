@@ -3,7 +3,7 @@ class AuthInputValidator {
 
   static String email(String value) {
     final normalized = value.trim();
-    final valid = RegExp(r'^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$')
+    final valid = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
         .hasMatch(normalized);
     if (!valid || normalized.length > 254) {
       throw ArgumentError.value(
