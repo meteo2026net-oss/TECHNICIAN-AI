@@ -2,7 +2,7 @@
 
 ## نسبة الإنجاز الإجمالية
 - **33% تقدير إنجاز مرحلي** وفق المراحل المنفذة والمتحقق منها، وليس نسبة جاهزية إنتاجية. الواجهة الأساسية والوحدات التجارية موجودة جزئياً؛ Backend المؤسسات/الفروع ما زال غير منشور، ولوحة الإدارة والذكاء الاصطناعي والإصدار النهائي لم تكتمل.
-- آخر تحقق لطبقة Flutter: تشغيل [#591](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47711569759) اجتاز SQL guard وFlutter Analyze والاختبارات، كما اجتاز job PostgreSQL المؤقت؛ بناء Android كان جارياً عند آخر تحقق.
+- آخر تحقق لطبقة Flutter: تشغيل [#591](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47711569759) اجتاز SQL guard وFlutter Analyze والاختبارات وPostgreSQL المؤقت، وبُني APK Debug بنجاح. artifact باسم `technician-ai-debug-apk` بحجم 72.5 MB متاح من صفحة التشغيل حتى 2026-12-20؛ بناء Release test APK وAAB ما زال جارياً.
 - آخر تحقق موسع لصلاحيات الفروع: تشغيل [#585](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47711261361) اجتاز مصفوفة PostgreSQL كاملة، بما فيها حماية المالك ومنع التعيين الذاتي ورفض الفروع من مؤسسات أخرى والمعرفات المكررة. اجتاز Analyze والاختبارات في Flutter؛ بناء Android ما زال غير مؤكد في هذا التشغيل.
 - آخر تشغيل Android مكتمل بالكامل المؤكد سابقاً: [#541](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47700694048)، مع APK Debug وRelease test APK وAAB تجريبية وليست موقعة بمفتاح إنتاجي.
 
