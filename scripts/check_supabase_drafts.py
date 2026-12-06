@@ -170,7 +170,7 @@ def main() -> None:
         (r"v_owner_id\s+is\s+null", "cancellation must reject unauthenticated calls"),
         (r"for\s+update", "cancellation must lock the purchase order"),
         (r"v_status\s+not\s+in\s*\('draft'\s*,\s*'submitted'\)", "cancellation must reject received or terminal orders"),
-        (r"purchase_order_receipts[\s\S]*?exists", "cancellation must reject orders with receipt history"),
+        (r"if\s+exists\s*\([\s\S]*?from\s+public\.purchase_order_receipts", "cancellation must reject orders with receipt history"),
         (r"set\s+status\s*=\s*'cancelled'", "cancellation must persist the cancelled state"),
     ):
         if not re.search(pattern, cancellation.group(0), re.I | re.S):
