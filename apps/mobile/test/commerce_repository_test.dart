@@ -26,6 +26,13 @@ void main() {
     );
   });
 
+  test('blocks purchase order cancellation when no authenticated session exists', () {
+    expect(
+      repository.cancelPurchaseOrder('purchase-order-1'),
+      throwsA(isA<AuthException>()),
+    );
+  });
+
   test('blocks invoice payment when no authenticated session exists', () {
     expect(
       repository.recordInvoicePayment(
