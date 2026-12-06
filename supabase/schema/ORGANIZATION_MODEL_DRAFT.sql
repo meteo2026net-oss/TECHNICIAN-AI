@@ -1009,27 +1009,19 @@ begin
       using errcode = '23514';
   end if;
 
-  for v_branch_id in
-    select bm.branch_id
-      from public.branch_members bm
-     where bm.organization_id = p_organization_id
-       and bm.user_id = p_member_user_id
-       and not (bm.branch_id = any(p_branch_ids))
-     for update
-  loop
+  with removed as (
     delete from public.branch_members bm
      where bm.organization_id = p_organization_id
        and bm.user_id = p_member_user_id
-       and bm.branch_id = v_branch_id;
-    if found then
-      insert into public.branch_member_events (
-        organization_id, branch_id, member_user_id, actor_user_id, action
-      ) values (
-        p_organization_id, v_branch_id, p_member_user_id, v_actor, 'revoked'
-      );
-      v_changed := v_changed + 1;
-    end if;
-  end loop;
+       and not (bm.branch_id = any(p_branch_ids))
+    returning bm.branch_id
+  )
+  insert into public.branch_member_events (
+    organization_id, branch_id, member_user_id, actor_user_id, action
+  )
+  select p_organization_id, removed.branch_id, p_member_user_id, v_actor, 'revoked'
+    from removed;
+  get diagnostics v_changed = row_count;
 
   for v_branch_id in
     select requested.branch_id
