@@ -26,6 +26,20 @@ abstract final class CommerceInputValidator {
     return normalized;
   }
 
+  static const int maxDatabaseInteger = 2147483647;
+
+  /// Validates values persisted in PostgreSQL INTEGER columns.
+  static int positiveIntegerQuantity(int value, String field) {
+    if (value <= 0 || value > maxDatabaseInteger) {
+      throw ArgumentError.value(
+        value,
+        field,
+        'الكمية يجب أن تكون بين 1 و $maxDatabaseInteger.',
+      );
+    }
+    return value;
+  }
+
   static int positiveAmountMinor(int value, String field) {
     if (value <= 0 || value > _maxSafeMinor) {
       throw ArgumentError.value(value, field, 'يجب أن يكون المبلغ أكبر من صفر.');
@@ -74,10 +88,7 @@ abstract final class CommerceInputValidator {
   }) {
     uuid(partId, 'partId');
     requiredText(description, 'description');
-    if (quantity <= 0) {
-      throw ArgumentError.value(
-        quantity, 'quantity', 'يجب أن تكون الكمية أكبر من صفر.');
-    }
+    positiveIntegerQuantity(quantity, 'quantity');
     nonNegativeAmountMinor(unitCostMinor, 'unitCostMinor');
     validReceivedQuantity(receivedQuantity, quantity);
     if (unitCostMinor != 0 && quantity > _maxSafeMinor ~/ unitCostMinor) {
