@@ -436,7 +436,87 @@ begin
     );
   end loop;
 end;
-$$;
+$;
+
+-- Parent tables need composite unique keys so child foreign keys can enforce
+-- the same owner, organization and branch at write time (not only at backfill).
+create unique index if not exists customers_scope_ref_idx
+  on public.customers (id, owner_id, organization_id, branch_id);
+create unique index if not exists customer_devices_scope_ref_idx
+  on public.customer_devices (id, owner_id, customer_id, organization_id, branch_id);
+create unique index if not exists work_orders_scope_ref_idx
+  on public.work_orders (id, owner_id, organization_id, branch_id);
+create unique index if not exists parts_inventory_scope_ref_idx
+  on public.parts_inventory (id, owner_id, organization_id, branch_id);
+create unique index if not exists workshop_suppliers_scope_ref_idx
+  on public.workshop_suppliers (id, owner_id, organization_id, branch_id);
+create unique index if not exists purchase_orders_scope_ref_idx
+  on public.purchase_orders (id, owner_id, organization_id, branch_id);
+create unique index if not exists purchase_order_lines_scope_ref_idx
+  on public.purchase_order_lines (id, owner_id, organization_id, branch_id);
+create unique index if not exists workshop_invoices_scope_ref_idx
+  on public.workshop_invoices (id, owner_id, organization_id, branch_id);
+
+-- Enforce every operational parent-child edge with a composite foreign key.
+-- A NULL optional reference (e.g. device_id or supplier_id) remains optional.
+do $
+declare
+  v_constraint record;
+begin
+  for v_constraint in
+    select * from (values
+      ('work_orders', 'work_orders_customer_scope_fk',
+       'foreign key (customer_id, owner_id, organization_id, branch_id) references public.customers (id, owner_id, organization_id, branch_id) on delete restrict'),
+      ('customer_devices', 'customer_devices_customer_scope_fk',
+       'foreign key (customer_id, owner_id, organization_id, branch_id) references public.customers (id, owner_id, organization_id, branch_id) on delete restrict'),
+      ('work_orders', 'work_orders_device_scope_fk',
+       'foreign key (device_id, owner_id, customer_id, organization_id, branch_id) references public.customer_devices (id, owner_id, customer_id, organization_id, branch_id) on delete restrict'),
+      ('work_order_status_history', 'work_order_status_history_work_order_scope_fk',
+       'foreign key (work_order_id, owner_id, organization_id, branch_id) references public.work_orders (id, owner_id, organization_id, branch_id) on delete restrict'),
+      ('inventory_movements', 'inventory_movements_part_scope_fk',
+       'foreign key (part_id, owner_id, organization_id, branch_id) references public.parts_inventory (id, owner_id, organization_id, branch_id) on delete restrict'),
+      ('purchase_orders', 'purchase_orders_supplier_scope_fk',
+       'foreign key (supplier_id, owner_id, organization_id, branch_id) references public.workshop_suppliers (id, owner_id, organization_id, branch_id) on delete restrict'),
+      ('purchase_order_lines', 'purchase_order_lines_order_scope_fk',
+       'foreign key (purchase_order_id, owner_id, organization_id, branch_id) references public.purchase_orders (id, owner_id, organization_id, branch_id) on delete cascade'),
+      ('purchase_order_lines', 'purchase_order_lines_part_scope_fk',
+       'foreign key (part_id, owner_id, organization_id, branch_id) references public.parts_inventory (id, owner_id, organization_id, branch_id) on delete restrict'),
+      ('purchase_order_receipts', 'purchase_order_receipts_order_scope_fk',
+       'foreign key (purchase_order_id, owner_id, organization_id, branch_id) references public.purchase_orders (id, owner_id, organization_id, branch_id) on delete restrict'),
+      ('purchase_order_receipts', 'purchase_order_receipts_line_scope_fk',
+       'foreign key (purchase_order_line_id, owner_id, organization_id, branch_id) references public.purchase_order_lines (id, owner_id, organization_id, branch_id) on delete restrict'),
+      ('purchase_order_receipts', 'purchase_order_receipts_part_scope_fk',
+       'foreign key (part_id, owner_id, organization_id, branch_id) references public.parts_inventory (id, owner_id, organization_id, branch_id) on delete restrict'),
+      ('workshop_invoices', 'workshop_invoices_customer_scope_fk',
+       'foreign key (customer_id, owner_id, organization_id, branch_id) references public.customers (id, owner_id, organization_id, branch_id) on delete restrict'),
+      ('workshop_invoices', 'workshop_invoices_order_scope_fk',
+       'foreign key (work_order_id, owner_id, organization_id, branch_id) references public.work_orders (id, owner_id, organization_id, branch_id) on delete restrict'),
+      ('invoice_payments', 'invoice_payments_invoice_scope_fk',
+       'foreign key (invoice_id, owner_id, organization_id, branch_id) references public.workshop_invoices (id, owner_id, organization_id, branch_id) on delete restrict'),
+      ('workshop_expenses', 'workshop_expenses_supplier_scope_fk',
+       'foreign key (supplier_id, owner_id, organization_id, branch_id) references public.workshop_suppliers (id, owner_id, organization_id, branch_id) on delete restrict')
+    ) as definitions(table_name, constraint_name, definition)
+  loop
+    if not exists (
+      select 1 from pg_constraint c
+       where c.conname = v_constraint.constraint_name
+         and c.conrelid = format('public.%I', v_constraint.table_name)::regclass
+    ) then
+      execute format(
+        'alter table public.%I add constraint %I %s not valid',
+        v_constraint.table_name,
+        v_constraint.constraint_name,
+        v_constraint.definition
+      );
+    end if;
+    execute format(
+      'alter table public.%I validate constraint %I',
+      v_constraint.table_name,
+      v_constraint.constraint_name
+    );
+  end loop;
+end;
+$;
 
 -- Deliberately not setting NOT NULL or replacing policies here. Those are
 -- separate reviewed steps after application repositories carry explicit
