@@ -105,7 +105,7 @@ def main() -> None:
         fail("commerce transactions: receipt ledger RLS is not enabled")
     if not re.search(r"create\s+policy\s+[\w\"]+\s+on\s+public\.purchase_order_receipts\b", transactions, re.I):
         fail("commerce transactions: receipt ledger owner policy is missing")
-    for routine in ("create_purchase_order", "receive_purchase_order_line", "record_invoice_payment"):
+    for routine in ("create_purchase_order", "submit_purchase_order", "receive_purchase_order_line", "record_invoice_payment"):
         if not re.search(r"create\s+or\s+replace\s+function\s+private\." + routine, transactions, re.I):
             fail(f"commerce transactions: private implementation missing for {routine}")
         public_wrapper = re.search(r"create\s+or\s+replace\s+function\s+public\." + routine + r"[\s\S]*?as\s+\$\$", transactions, re.I)
@@ -153,6 +153,25 @@ def main() -> None:
         (r"jsonb_array_elements", "purchase creation must create every supplied line"),
     ):
         if not re.search(pattern, purchase_creation.group(0), re.I | re.S):
+            fail(message)
+
+    purchase_submission = re.search(
+        r"create\s+or\s+replace\s+function\s+private\.submit_purchase_order[\s\S]*?\$\$;",
+        transactions,
+        re.I,
+    )
+    if not purchase_submission:
+        fail("commerce transactions: purchase-order submission RPC body missing")
+    for pattern, message in (
+        (r"security\s+definer", "purchase submission must be a private SECURITY DEFINER routine"),
+        (r"set\s+search_path\s*=\s*''", "purchase submission must pin an empty search_path"),
+        (r"auth\.uid\(\)", "purchase submission must derive identity from auth.uid()"),
+        (r"owner_id\s*=\s*v_owner_id", "purchase submission must scope order access to caller"),
+        (r"for\s+update", "purchase submission must lock the order"),
+        (r"v_status\s*<>\s*'draft'", "purchase submission must only accept draft orders"),
+        (r"purchase_order_lines", "purchase submission must reject orders without lines"),
+    ):
+        if not re.search(pattern, purchase_submission.group(0), re.I | re.S):
             fail(message)
 
     receiving = re.search(
