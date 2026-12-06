@@ -34,6 +34,12 @@ values (
   '30000000-0000-4000-8000-000000000003',
   'Shared main branch', 'SHARED', true
 );
+insert into public.branches (id, organization_id, name, code, is_default)
+values (
+  '50000000-0000-4000-8000-000000000005',
+  '30000000-0000-4000-8000-000000000003',
+  'Unassigned secondary branch', 'UNASSIGNED', false
+);
 
 -- Simulate a staged rollout where some rows already carry one half of scope.
 alter table public.customers
@@ -99,13 +105,20 @@ begin
     raise exception 'Branch-only row did not derive its owning organization';
   end if;
 end;
-$$;
+$;
+
+select set_config('test.personal_org',
+  (select organization_id::text from private.legacy_owner_workspaces
+    where owner_id = '10000000-0000-4000-8000-000000000001'), false);
+select set_config('test.personal_branch',
+  (select default_branch_id::text from private.legacy_owner_workspaces
+    where owner_id = '10000000-0000-4000-8000-000000000001'), false);
 
 -- Exercise the real SECURITY DEFINER assignment routine through its public
 -- SECURITY INVOKER wrapper, under the authenticated database role.
 set role authenticated;
 select set_config('request.jwt.claim.sub',
-  '10000000-0000-4000-8000-000000000001', true);
+  '10000000-0000-4000-8000-000000000001', false);
 select public.set_organization_member_branches(
   '30000000-0000-4000-8000-000000000003',
   '20000000-0000-4000-8000-000000000002',
@@ -139,7 +152,7 @@ $$;
 -- not authorize access to another owner's personal workspace.
 set role authenticated;
 select set_config('request.jwt.claim.sub',
-  '20000000-0000-4000-8000-000000000002', true);
+  '20000000-0000-4000-8000-000000000002', false);
 do $$
 begin
   if not private.can_access_org_branch(
@@ -149,10 +162,14 @@ begin
     raise exception 'Assigned technician should access assigned branch';
   end if;
   if private.can_access_org_branch(
-    (select organization_id from private.legacy_owner_workspaces
-      where owner_id = '10000000-0000-4000-8000-000000000001'),
-    (select default_branch_id from private.legacy_owner_workspaces
-      where owner_id = '10000000-0000-4000-8000-000000000001')
+    '30000000-0000-4000-8000-000000000003',
+    '50000000-0000-4000-8000-000000000005'
+  ) then
+    raise exception 'Unassigned branch access must be denied';
+  end if;
+  if private.can_access_org_branch(
+    current_setting('test.personal_org')::uuid,
+    current_setting('test.personal_branch')::uuid
   ) then
     raise exception 'Cross-organization branch access must be denied';
   end if;
@@ -163,7 +180,7 @@ reset role;
 -- A technician must not be able to assign branches, even to themselves.
 set role authenticated;
 select set_config('request.jwt.claim.sub',
-  '20000000-0000-4000-8000-000000000002', true);
+  '20000000-0000-4000-8000-000000000002', false);
 do $$
 begin
   begin
