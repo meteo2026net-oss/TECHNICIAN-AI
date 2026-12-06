@@ -171,6 +171,31 @@ group('CustomerDevice', () {
       expect(device.serialNumber, 'SN-001');
     });
   });
+  group('InventoryPart stock warnings', () {
+    InventoryPart part(int quantity, int reorderLevel) => InventoryPart(
+          id: 'part-1',
+          ownerId: 'owner-1',
+          name: 'Part',
+          quantity: quantity,
+          reorderLevel: reorderLevel,
+        );
+
+    test('marks zero stock as both low and out of stock', () {
+      expect(part(0, 0).isLowStock, isTrue);
+      expect(part(0, 0).isOutOfStock, isTrue);
+    });
+
+    test('marks stock at reorder threshold as low', () {
+      expect(part(3, 3).isLowStock, isTrue);
+      expect(part(3, 3).isOutOfStock, isFalse);
+    });
+
+    test('does not warn when stock is above reorder threshold', () {
+      expect(part(4, 3).isLowStock, isFalse);
+      expect(part(4, 3).isOutOfStock, isFalse);
+    });
+  });
+
   group('InventoryMovement', () {
     test('parses immutable stock movement details', () {
       final movement = InventoryMovement.fromJson({
