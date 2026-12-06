@@ -31,7 +31,7 @@ void main() {
         throwsArgumentError,
       );
       expect(
-        () => CommerceInputValidator.positiveIntegerQuantity(
+        CommerceInputValidator.positiveIntegerQuantity(
           2147483647,
           'quantity',
         ),
