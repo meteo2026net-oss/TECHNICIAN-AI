@@ -378,6 +378,7 @@ def main() -> None:
         ):
             fail(f"commerce hardening: authenticated RPC execute grant missing for {routine}")
 
+    transactions = drafts["commerce_transactions"]
     payment_rpc = re.search(
         r"create\s+or\s+replace\s+function\s+private\.record_invoice_payment[\s\S]*?\$\$;",
         transactions,
@@ -401,7 +402,6 @@ def main() -> None:
         if not re.search(pattern, payment_rpc.group(0), re.I | re.S):
             fail(message)
 
-    transactions = drafts["commerce_transactions"]
     if "DESIGN DRAFT ONLY" not in transactions:
         fail("commerce transaction routines must remain clearly marked as a draft")
     if not re.search(r"alter\s+table\s+public\.purchase_order_receipts\s+enable\s+row\s+level\s+security", transactions, re.I):
