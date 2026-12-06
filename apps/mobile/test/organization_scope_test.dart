@@ -71,4 +71,58 @@ void main() {
       throwsFormatException,
     );
   });
+  group('OrganizationScopePolicy', () {
+    test('owner and admin can select any organization branch', () {
+      for (final role in ['owner', 'admin']) {
+        expect(
+          OrganizationScopePolicy.canSelectBranch(
+            role: role,
+            branchId: 'branch-b',
+            assignedBranchIds: {'branch-a'},
+          ),
+          isTrue,
+        );
+      }
+    });
+
+    test('non-admin roles require an explicit branch assignment', () {
+      for (final role in [
+        'manager',
+        'technician',
+        'accountant',
+        'viewer',
+      ]) {
+        expect(
+          OrganizationScopePolicy.canSelectBranch(
+            role: role,
+            branchId: 'branch-a',
+            assignedBranchIds: {'branch-a'},
+          ),
+          isTrue,
+          reason: '$role should see its assigned branch',
+        );
+        expect(
+          OrganizationScopePolicy.canSelectBranch(
+            role: role,
+            branchId: 'branch-b',
+            assignedBranchIds: {'branch-a'},
+          ),
+          isFalse,
+          reason: '$role must not see an unassigned branch',
+        );
+      }
+    });
+
+    test('an empty assignment set grants no branch to non-admin roles', () {
+      expect(
+        OrganizationScopePolicy.canSelectBranch(
+          role: 'technician',
+          branchId: 'branch-a',
+          assignedBranchIds: const {},
+        ),
+        isFalse,
+      );
+    });
+  });
+
 }
