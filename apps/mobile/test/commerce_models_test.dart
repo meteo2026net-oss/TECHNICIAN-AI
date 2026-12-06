@@ -385,6 +385,26 @@ void main() {
   });
 
   group('Commerce model JSON serialization', () {
+    test('round-trips supplier contact and tax details', () {
+      const supplier = WorkshopSupplier(
+        id: 'supplier-json',
+        name: 'Parts partner',
+        phone: '+44 20 1234 5678',
+        email: 'orders@example.co.uk',
+        taxNumber: 'GB123456789',
+        notes: 'Preferred supplier',
+      );
+
+      final restored = WorkshopSupplier.fromJson(supplier.toJson());
+
+      expect(restored.id, supplier.id);
+      expect(restored.name, supplier.name);
+      expect(restored.phone, supplier.phone);
+      expect(restored.email, supplier.email);
+      expect(restored.taxNumber, supplier.taxNumber);
+      expect(restored.notes, supplier.notes);
+    });
+
     test('round-trips purchase order and nested lines', () {
       final order = PurchaseOrder(
         id: 'order-json',
