@@ -137,3 +137,12 @@
 - commits: [validator](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/216f87c5b5c8c605c9aec069951972b92bf7479e)، [repository](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/611d366761c205d5f1b50b5f974b9064159c1232)، [tests](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/bf36abd9b0c9879736b8b691415840a8e6efa96a).
 - تشغيل CI رقم [47587851752](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47587851752) كشف فشل اختبار Unicode في optionalText لأن النسخة التي شُغلت كانت ما تزال تستخدم قياس UTF-16؛ تم إصلاحه في commit `216f87c`.
 - التشغيل الجديد [#47587965932](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47587965932) بدأ على commit الاختبارات الجديدة، لكنه كان في حالة pending ولم تتوفر وظائف أو نتائج نهائية عند تحديث هذه الوثيقة.
+
+
+## تحسين نموذج المصادقة — 2026-12-06
+- أضيف `AuthInputValidator` للتحقق المحلي من صيغة البريد الإلكتروني وحده الأقصى، ورفض كلمة المرور الفارغة مع الحفاظ على النص كما أدخله المستخدم.
+- رُبط التحقق بتسجيل الدخول وإنشاء الحساب واستعادة كلمة المرور.
+- أصبحت استعادة كلمة المرور تعرض حالة انشغال، وتتعامل مع أخطاء الشبكة العامة دون ترك الواجهة عالقة.
+- أضيفت اختبارات وحدات للبريد الصحيح والخاطئ وحد الطول وكلمة المرور الفارغة.
+- commits: [validator](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/d15ee295b3abebb114afce79108c0dbdbc075c4e)، [auth UI](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/43afd9b3a088c414e74d5c4585bb41e22e85b0d1)، [tests](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/24bf99609e1cde004cd0723635129b32121624e9).
+- تشغيل CI رقم [47588082182](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47588082182) مرتبط بآخر تغييرات المصادقة، وكان في قائمة الانتظار عند تحديث الحالة.
