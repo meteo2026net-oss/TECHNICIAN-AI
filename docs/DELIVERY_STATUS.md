@@ -952,3 +952,11 @@
 - Artifacts المرفوعة في #598: Debug APK بحجم 72,499,583 bytes، Release test APK بحجم 24,817,999 bytes، وRelease test AAB بحجم 43,411,855 bytes.
 - هذه ملفات اختبار موقعة بتوقيع الاختبار، وليست ملفات إنتاج موقعة بمفتاح نشر المستخدم.
 - أضيف في [#599](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47713264460) اختبار عزل جديد لمدير مؤسسة ثانية؛ التشغيل جارٍ، فلا تُعد نتيجته ناجحة حتى يكتمل.
+
+
+## توسيع عزل المؤسسات في اختبارات PostgreSQL — 2026-12-07
+- أضيفت بيانات مؤسسة ثانية مستقلة ومدير وفني لاختبار الفصل بين المستأجرين في `scripts/test_supabase_drafts_postgres.sql`.
+- [#599](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47713264460): PostgreSQL نجح في اختبار رؤية سجل التدقيق داخل المؤسسة ورفض المؤسسة الأخرى؛ Flutter Analyze والاختبارات نجحت. بناء Android كان لا يزال جارياً عند آخر تحقق.
+- [#600](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47713344116): PostgreSQL نجح في اختبارات عزل المدير بين المؤسسات على العضويات وتعيينات الفروع وسجل التدقيق. Flutter Analyze نجح، والاختبارات وبناء Android كانت قيد التنفيذ عند آخر تحقق.
+- commits الاختبار: `4be53c9eb6a2ca7604dacd317b67ce815ef11176` و`2e56e0e99f8912c4f97f047a65c0633f1c3416e4`.
+- لا تزال هذه اختبارات PostgreSQL مؤقتة؛ لم تُنشر قاعدة Supabase مخصصة ولم تُفعّل سياسات RLS لجداول التشغيل الاثني عشر.
