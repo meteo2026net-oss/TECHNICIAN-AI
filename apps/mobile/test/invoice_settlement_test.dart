@@ -82,4 +82,42 @@ void main() {
       throwsArgumentError,
     );
   });
+
+  test('rejects invoice totals outside the supported integer range', () {
+    final invalidInvoice = WorkshopInvoice(
+      id: 'inv-large',
+      customerId: 'customer-1',
+      status: 'issued',
+      subtotalMinor: 0,
+      taxMinor: 0,
+      totalMinor: 0x8000000000000000,
+      issuedAt: DateTime.utc(2026, 12, 6),
+    );
+    expect(
+      () => InvoiceSettlement.preview(invoice: invalidInvoice, payments: const []),
+      throwsArgumentError,
+    );
+  });
+
+  test('rejects payment sums that exceed signed 64-bit range', () {
+    expect(
+      () => InvoiceSettlement.preview(
+        invoice: invoice,
+        payments: [
+          payment('inv-1', 0x7FFFFFFFFFFFFFFF),
+          payment('inv-1', 1),
+        ],
+      ),
+      throwsArgumentError,
+    );
+  });
+
+  test('ignores invalid amounts attached to a different invoice', () {
+    final result = InvoiceSettlement.preview(
+      invoice: invoice,
+      payments: [payment('another-invoice', -10)],
+    );
+    expect(result.paidMinor, 0);
+  });
+
 }
