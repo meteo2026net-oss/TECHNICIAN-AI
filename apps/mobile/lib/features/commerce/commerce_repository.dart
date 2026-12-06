@@ -102,6 +102,14 @@ class CommerceRepository {
     )).toList(growable: false);
   }
 
+  Future<void> submitPurchaseOrder(String purchaseOrderId) async {
+    _requireAuthenticated();
+    CommerceInputValidator.requiredText(purchaseOrderId, 'purchaseOrderId');
+    await _client.rpc('submit_purchase_order', params: {
+      'p_purchase_order_id': purchaseOrderId,
+    });
+  }
+
   Future<List<Map<String, dynamic>>> listPurchaseOrderReceipts(
     String purchaseOrderId,
   ) async {
