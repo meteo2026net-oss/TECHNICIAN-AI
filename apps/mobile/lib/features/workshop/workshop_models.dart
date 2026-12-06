@@ -19,6 +19,8 @@ abstract final class WorkOrderStatus {
     cancelled: {},
   };
 
+  static bool isKnown(String status) => transitions.containsKey(status);
+
   static bool canTransition(String current, String next) =>
       transitions[current]?.contains(next) ?? false;
 
