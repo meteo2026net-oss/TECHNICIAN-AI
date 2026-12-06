@@ -530,13 +530,16 @@ def main() -> None:
         if not re.search(pattern, payment.group(0), re.I | re.S):
             fail(message)
 
-    issue_parts = re.search(
-        r"create\s+or\s+replace\s+function\s+private\.issue_part_to_work_order[\s\S]*?\$\$;",
-        transactions,
-        re.I,
+    issue_parts_start = transactions.lower().find(
+        "create or replace function private.issue_part_to_work_order("
     )
-    if not issue_parts:
+    issue_parts_end = (
+        transactions.find("$;", issue_parts_start)
+        if issue_parts_start >= 0 else -1
+    )
+    if issue_parts_start < 0 or issue_parts_end < 0:
         fail("commerce transactions: issue-part-to-work-order RPC body missing")
+    issue_parts_body = transactions[issue_parts_start:issue_parts_end + 3]
     for pattern, message in (
         (r"security\s+definer", "part issuing must be a private SECURITY DEFINER routine"),
         (r"set\s+search_path\s*=\s*''", "part issuing must pin an empty search_path"),
@@ -550,7 +553,7 @@ def main() -> None:
         (r"insert\s+into\s+public\.inventory_movements", "part issuing must append an inventory movement"),
         (r"work_order_id", "part issuing must link the movement to its work order"),
     ):
-        if not re.search(pattern, issue_parts.group(0), re.I | re.S):
+        if not re.search(pattern, issue_parts_body, re.I | re.S):
             fail(message)
     if not re.search(
         r"revoke\s+all\s+on\s+function\s+private\.issue_part_to_work_order\s*\(\s*uuid\s*,\s*uuid\s*,\s*integer\s*,\s*text\s*\)\s+from\s+public\s*,\s*anon",
