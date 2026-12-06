@@ -412,3 +412,9 @@
 - أضيفت اختبارات حواجز SQL للتأكد من وجود تطبيقات RPC داخل `private` وواجهات عامة بصلاحية invoker، ومنع الإدخال المباشر إلى سجل الاستلامات.
 - commits: [مستودع العمليات](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/5c6379b207ee88625aa3839bd7b9b937ff92511a)، [اختبارات حواجز SQL](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/fcf264b18c00b10b5fdfcde27723824d0b5b3e6f)، [التحقق من المصادقة](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/ca991c3286106287e09f798c58edb5582f4a127e).
 - تنبيه: هذا يجهز طبقة الوصول في التطبيق فقط؛ RPCs والجداول ما زالت مسودات غير منشورة، ولا يوجد حتى الآن اختبار تكامل على قاعدة Supabase فعلية.
+
+## متابعة التحقق السحابي — 2026-12-06 05:21 UTC
+- تمت مراجعة رأس المستودع؛ أحدث commit مرصود هو `dc3405827629cb06b2e28fa76a0b75050990a0e7`، ويصلح استخدام `const` المتداخل في بطاقة ملخص الحسابات داخل `apps/mobile/lib/features/commerce/commerce_management_page.dart`.
+- تشغيل GitHub Actions رقم [47597886934](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47597886934) على هذا commit اجتاز حتى آخر تحقق: checkout، وفحص حواجز SQL الثابتة، وإعداد Flutter وJava، وتوليد ملفات Android، وتثبيت الاعتماديات. كان Flutter Analyze قيد التنفيذ؛ الاختبارات وبناء APK/AAB لم تبدأ بعد في ذلك التحقق.
+- لا تُسجل هذه الجولة نجاحاً نهائياً للبناء قبل اكتمال Analyze والاختبارات وعمليات البناء ورفع artifacts.
+- لم تُطبق مسودات Supabase على قاعدة فعلية؛ لا يوجد دليل في هذا التشغيل على اختبار PostgreSQL/RLS حي أو نشر Backend. تبقى هذه بوابة تسليم إلزامية.
