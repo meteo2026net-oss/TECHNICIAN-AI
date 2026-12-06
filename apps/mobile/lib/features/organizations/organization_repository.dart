@@ -13,28 +13,53 @@ class OrganizationRepository {
   }
 
   Future<List<OrganizationMembership>> listMyOrganizations() async {
-    final rows = await _client.from('organization_members')
-      .select('organization_id, role, membership_status, organizations(id, name)')
-      .eq('user_id', _userId)
-      .eq('membership_status', 'active')
-      .order('created_at', ascending: false);
+    final rows = await _client
+        .from('organization_members')
+        .select('organization_id, role, membership_status, organizations(id, name)')
+        .eq('user_id', _userId)
+        .eq('membership_status', 'active')
+        .order('created_at', ascending: false);
     return rows.map(OrganizationMembership.fromJson).toList();
   }
 
   Future<String> createOrganization(String name) async {
     final normalized = OrganizationInputValidator.name(name);
-    final result = await _client.rpc('create_organization_with_owner', params: {'p_name': normalized});
-    if (result is! String || result.isEmpty) throw StateError('لم يُرجع الخادم معرّف المؤسسة.');
+    final result = await _client.rpc(
+      'create_organization_with_owner',
+      params: {'p_name': normalized},
+    );
+    if (result is! String || result.isEmpty) {
+      throw StateError('لم يُرجع الخادم معرّف المؤسسة.');
+    }
     return result;
   }
 
   Future<List<OrganizationBranch>> listBranches(String organizationId) async {
-    final rows = await _client.from('branches')
-      .select('id, organization_id, name, code, is_default')
-      .eq('organization_id', organizationId)
-      .order('is_default', ascending: false)
-      .order('name');
+    _userId;
+    final rows = await _client
+        .from('branches')
+        .select('id, organization_id, name, code, is_default')
+        .eq('organization_id', organizationId)
+        .order('is_default', ascending: false)
+        .order('name');
     return rows.map(OrganizationBranch.fromJson).toList();
+  }
+
+  Future<OrganizationBranch> createBranch({
+    required String organizationId,
+    required String name,
+    String? code,
+  }) async {
+    _userId;
+    final normalizedName =
+        OrganizationInputValidator.name(name, maxLength: 120);
+    final normalizedCode = OrganizationInputValidator.branchCode(code);
+    final row = await _client.from('branches').insert({
+      'organization_id': organizationId,
+      'name': normalizedName,
+      'code': normalizedCode,
+    }).select('id, organization_id, name, code, is_default').single();
+    return OrganizationBranch.fromJson(row);
   }
 
   Future<List<OrganizationInvitation>> listInvitations(
@@ -43,11 +68,15 @@ class OrganizationRepository {
     _userId;
     final rows = await _client
         .from('organization_invitations')
-        .select('id, organization_id, invited_email, role, status, expires_at, branch_id')
+        .select(
+          'id, organization_id, invited_email, role, status, expires_at, branch_id',
+        )
         .eq('organization_id', organizationId)
         .order('created_at', ascending: false)
         .limit(100);
-    return rows.map(OrganizationInvitation.fromJson).toList(growable: false);
+    return rows
+        .map(OrganizationInvitation.fromJson)
+        .toList(growable: false);
   }
 
   Future<String> createInvitation({
@@ -58,31 +87,24 @@ class OrganizationRepository {
   }) async {
     _userId;
     final normalizedEmail = email.trim().toLowerCase();
-    if (!RegExp(r'^[^@\\s]+@[^@\\s]+\\.[^@\\s]+required String organizationId, required String name, String? code}) async {
-    final normalizedName = OrganizationInputValidator.name(name, maxLength: 120);
-    final normalizedCode = OrganizationInputValidator.branchCode(code);
-    final row = await _client.from('branches').insert({
-      'organization_id': organizationId,
-      'name': normalizedName,
-      'code': normalizedCode,
-    }).select('id, organization_id, name, code, is_default').single();
-    return OrganizationBranch.fromJson(row);
-  }
-}
-)
-        .hasMatch(normalizedEmail) || normalizedEmail.length > 320) {
+    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
+            .hasMatch(normalizedEmail) ||
+        normalizedEmail.length > 320) {
       throw const FormatException('أدخل بريداً إلكترونياً صحيحاً.');
     }
     const roles = {'admin', 'manager', 'technician', 'accountant', 'viewer'};
     if (!roles.contains(role)) {
       throw ArgumentError.value(role, 'role');
     }
-    final result = await _client.rpc('create_organization_invitation', params: {
-      'p_organization_id': organizationId,
-      'p_invited_email': normalizedEmail,
-      'p_role': role,
-      'p_branch_id': branchId,
-    });
+    final result = await _client.rpc(
+      'create_organization_invitation',
+      params: {
+        'p_organization_id': organizationId,
+        'p_invited_email': normalizedEmail,
+        'p_role': role,
+        'p_branch_id': branchId,
+      },
+    );
     if (result is! String || result.isEmpty) {
       throw StateError('لم يُرجع الخادم معرّف الدعوة.');
     }
@@ -95,23 +117,13 @@ class OrganizationRepository {
     if (normalizedId.isEmpty) {
       throw const FormatException('أدخل معرّف الدعوة.');
     }
-    final result = await _client.rpc('accept_organization_invitation', params: {
-      'p_invitation_id': normalizedId,
-    });
+    final result = await _client.rpc(
+      'accept_organization_invitation',
+      params: {'p_invitation_id': normalizedId},
+    );
     if (result is! String || result.isEmpty) {
       throw StateError('تعذر قبول الدعوة.');
     }
     return result;
-  }
-
-  Future<OrganizationBranch> createBranch({required String organizationId, required String name, String? code}) async {
-    final normalizedName = OrganizationInputValidator.name(name, maxLength: 120);
-    final normalizedCode = OrganizationInputValidator.branchCode(code);
-    final row = await _client.from('branches').insert({
-      'organization_id': organizationId,
-      'name': normalizedName,
-      'code': normalizedCode,
-    }).select('id, organization_id, name, code, is_default').single();
-    return OrganizationBranch.fromJson(row);
   }
 }
