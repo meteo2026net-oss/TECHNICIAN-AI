@@ -596,7 +596,7 @@ def main() -> None:
     for pattern, message in (
         (r"p_amount_minor\s+is\s+null\s+or\s+p_amount_minor\s*<=\s*0", "invoice payment must reject null/non-positive amounts"),
         (r"select\s+i\.total_minor\s*,\s*i\.status[\s\S]*?for\s+update", "invoice payment must lock the caller-owned invoice before reading its ledger"),
-        (r"v_status\s+in\s*\('draft'\s*,\s*'void'\)", "invoice payment must reject draft and void invoices"),
+        (r"v_status\s+not\s+in\s*\('issued'\s*,\s*'overdue'\s*,\s*'partially_paid'\s*\)", "invoice payment must fail closed to explicitly payable statuses"),
         (r"sum\(p\.amount_minor\)", "invoice payment must aggregate the existing payment ledger"),
         (r"v_paid\s*\+\s*p_amount_minor::numeric\s*>\s*v_total::numeric", "invoice payment must prevent overpayment without bigint addition overflow"),
         (r"insert\s+into\s+public\.invoice_payments", "invoice payment must append a ledger row"),
