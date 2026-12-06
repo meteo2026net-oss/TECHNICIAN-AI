@@ -114,6 +114,19 @@ def main() -> None:
             re.I,
         ):
             fail(f"commerce hardening: authenticated read access missing for {table}")
+    for table, columns in (
+        ("purchase_orders", r"owner_id\s*,\s*supplier_id\s*,\s*reference\s*,\s*notes"),
+        ("purchase_order_lines", r"owner_id\s*,\s*purchase_order_id\s*,\s*part_id\s*,\s*description\s*,\s*quantity\s*,\s*unit_cost_minor"),
+        ("workshop_invoices", r"owner_id\s*,\s*customer_id\s*,\s*work_order_id\s*,\s*subtotal_minor\s*,\s*tax_minor\s*,\s*total_minor\s*,\s*due_at"),
+        ("invoice_payments", r"owner_id\s*,\s*invoice_id\s*,\s*amount_minor\s*,\s*method\s*,\s*reference"),
+    ):
+        if not re.search(
+            rf"revoke\s+insert\s*\(\s*{columns}\s*\)\s+on\s+public\.{table}\s+from\s+authenticated",
+            hardening,
+            re.I | re.S,
+        ):
+            fail(f"commerce hardening: column-level INSERT privilege not revoked for {table}")
+
     for routine in (
         "create_purchase_order", "submit_purchase_order",
         "receive_purchase_order_line", "create_workshop_invoice",
