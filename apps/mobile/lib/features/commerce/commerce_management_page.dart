@@ -75,9 +75,9 @@ class _CommerceManagementPageState extends State<CommerceManagementPage> {
           if (snapshot.hasError) {
             return const Card(
               child: ListTile(
-                leading: const Icon(Icons.analytics_outlined),
-                title: const Text('ملخص الحسابات غير متاح'),
-                subtitle: const Text(
+                leading: Icon(Icons.analytics_outlined),
+                title: Text('ملخص الحسابات غير متاح'),
+                subtitle: Text(
                   'يتطلب نشر إجراء التقرير الخادمي في Supabase.',
                 ),
               ),
