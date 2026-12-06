@@ -10,13 +10,14 @@
 - انتقال حالات أوامر الصيانة أصبح مصمماً عبر RPC يتحقق من تسلسل الحالات ويسجل سجل انتقالات غير قابل للكتابة المباشرة من العميل؛ أضيفت واجهة لعرض التاريخ مع أسماء الحالات بالعربية.
 - كتالوج التخصصات الـ17، وشاشة تفاعلية تسمح بتحديد تخصصات متعددة، مرتبطة من لوحة الورشة.
 - مسودة تصميم SQL للمؤسسات والعضويات والفروع والاشتراكات المستقلة لكل فني وتخصص في `supabase/schema/ORGANIZATION_MODEL_DRAFT.sql`؛ ليست migration مطبقة.
-- اختبارات وحدات وواجهة أولية وGitHub Actions لتحليل Flutter وتشغيل الاختبارات وبناء APK تجريبي.
+- اختبارات وحدات وواجهة أولية وGitHub Actions لتحليل Flutter وتشغيل الاختبارات وبناء APK تجريبي؛ أضيفت خطوة بناء AAB تجريبي وما زال تحققها جارياً.
 
 ## أدلة البناء
-- [Run #47583536068](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47583536068): **success**؛ اجتاز تحليل Flutter والاختبارات وبناء Debug ورفع artifact.
-- Artifact Debug: [technician-ai-debug-apk](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47583536068) (72,311,614 bytes وفق سجل GitHub).
-- [Run #47582370747](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47582370747): **success**؛ تحقق سابق كامل من تحليل واختبارات وبناء Debug.
-- البناء Release test-signing ليس إصداراً إنتاجياً موقعاً بمفتاح نشر خاص.
+- [Run #47584811088](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47584811088): **success** على commit `a520725`؛ نجح Flutter analyze والاختبارات وبناء APK Debug وRelease test-signing ورفع الملفين.
+- Artifact [technician-ai-release-test-apk](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47584811088): 24,169,374 bytes، صالح حتى 2026-12-19 وفق GitHub.
+- Artifact [technician-ai-debug-apk](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47584811088): 72,327,094 bytes، صالح حتى 2026-12-19 وفق GitHub.
+- [Run #47585379165](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47585379165): بدأ على commit `43752b8` لإضافة بناء Android App Bundle (AAB) ورفعه كـ artifact؛ النتيجة لم تكن قد ظهرت عند تحديث هذا الملف.
+- البناء Release test-signing ليس إصداراً إنتاجياً موقعاً بمفتاح نشر خاص، كما أن AAB التجريبي لا يعد جاهزاً للنشر في المتجر.
 
 ## أحدث تغييرات واجهة التخصصات
 - `apps/mobile/lib/features/specialties/specialty_catalog.dart`: بيانات 17 تخصصاً ومعرّفات ثابتة والتحقق من الاختيار المتعدد.
@@ -26,6 +27,7 @@
 - هذه الشاشة لا تحفظ اشتراكاً ولا تمنح استحقاقاً تجارياً؛ ذلك يتطلب تحققاً وتخزيناً على الخادم.
 
 ## تشغيلات CI الأحدث
+- [#47585379165](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47585379165): تشغيل جديد لاختبار خطوة بناء App Bundle ورفع artifact، قيد التنفيذ عند آخر تحديث.
 - [#47584604781](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47584604781): نجح `flutter analyze` و`flutter test`، وبناء Debug كان جارياً عند آخر تحقق.
 - [#47584756743](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47584756743): تشغيل اختبارات نموذج سجل الحالات والواجهة الجديدة، قيد التنفيذ عند آخر تحقق.
 - [#47584093026](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47584093026): فشل التحليل بسبب API غير متاحة في اختبار الواجهة؛ تم إصلاح الاستدعاء في commit `719a07b`.
