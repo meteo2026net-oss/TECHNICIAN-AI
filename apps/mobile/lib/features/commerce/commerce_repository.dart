@@ -110,6 +110,14 @@ class CommerceRepository {
     });
   }
 
+  Future<void> cancelPurchaseOrder(String purchaseOrderId) async {
+    _requireAuthenticated();
+    CommerceInputValidator.requiredText(purchaseOrderId, 'purchaseOrderId');
+    await _client.rpc('cancel_purchase_order', params: {
+      'p_purchase_order_id': purchaseOrderId,
+    });
+  }
+
   Future<List<Map<String, dynamic>>> listPurchaseOrderReceipts(
     String purchaseOrderId,
   ) async {
