@@ -595,3 +595,12 @@
 - القراءة تتم عبر CommerceRepository مع تحقق UUID واشتراط جلسة، إضافة إلى مرشح المالك وRLS على الخادم.
 - هذا يعرض سجل الاستخدام التشغيلي، ولا يحسب تكلفة تاريخية للقطع لأن سجل الحركة لا يحفظ تكلفة الوحدة وقت الصرف.
 - commit: [9600e9f](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/9600e9fdcc9049ce7a04fd449955805095f513e4).
+
+
+## تحقق حديث من التطبيق وبناء Android — 2026-12-06
+- اكتمل التشغيل [#47628206157](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47628206157) على commit `874bcb70` بنجاح: فحص SQL الثابت، Flutter Analyze، **237 اختبار Flutter ناجحاً**، وبناء ورفع Debug APK وRelease test APK وRelease test AAB.
+- الملفات التجريبية المرفوعة: [Debug APK](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47628206157)، [Release test APK](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47628206157)، [Release test AAB](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47628206157). هذه ليست نسخة إنتاجية موقعة بمفتاح النشر الخاص.
+- اكتمل أيضاً التشغيل [#47628201479](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47628201479) على commit `6f4660e7` بنجاح، بما في ذلك بناء Android.
+- فشل التشغيل الأقدم [#47628095405](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47628095405) بسبب HTTP 429 من Maven Central أثناء تنزيل Kotlin Gradle plugin؛ لا يمثل فشل تحليل أو اختبارات Flutter. تشغيل أحدث نجح بعد ذلك.
+- **توضيح اعتماد مخطط سجل القطع:** العمود `inventory_movements.work_order_id` والقيد المركب الذي يضمن تطابق مالك أمر الصيانة موجودان في `COMMERCE_TRANSACTIONS_RPC_DRAFT.sql` كإضافة لاحقة إلى جدول دفتر الحركات الأساسي في `WORKSHOP_SCHEMA_DRAFT.sql`. لذلك يجب تطبيق مخطط الورشة أولاً ثم مسودة معاملات التجارة بعد تحويلهما إلى migrations ومراجعتهما. أضيف حاجز ثابت يتحقق أيضاً من وجود فهرس سجل الحركات حسب أمر الصيانة وتاريخه.
+- لا تزال كل ملفات SQL مسودات، ولم تُطبق على مشروع Supabase مخصص، ولم تُختبر سياسات RLS أو معاملات PostgreSQL فعلياً. نجاح CI لا يغير هذا القيد.
