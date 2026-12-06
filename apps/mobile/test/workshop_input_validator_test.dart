@@ -28,6 +28,13 @@ void main() {
       );
     });
 
+    test('counts an emoji as one Unicode character', () {
+      expect(
+        WorkshopInputValidator.requiredText('😀😀', 'name', maxLength: 2),
+        '😀😀',
+      );
+    });
+
     test('accepts a value exactly at the configured limit', () {
       expect(
         WorkshopInputValidator.requiredText('abc', 'name', maxLength: 3),
@@ -53,6 +60,13 @@ void main() {
       expect(
         () => WorkshopInputValidator.optionalText('abcd', maxLength: 3),
         throwsArgumentError,
+      );
+    });
+
+    test('counts an emoji as one Unicode character', () {
+      expect(
+        WorkshopInputValidator.optionalText('😀😀', maxLength: 2),
+        '😀😀',
       );
     });
 
