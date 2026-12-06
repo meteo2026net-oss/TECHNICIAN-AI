@@ -162,9 +162,11 @@ class _CommerceManagementPageState extends State<CommerceManagementPage> {
                                     if (lineEntries.length > 1)
                                       IconButton(
                                         tooltip: 'حذف البند',
-                                        onPressed: () => setDialogState(
-                                          () => lineEntries.removeAt(index),
-                                        ),
+                                        onPressed: () => setDialogState(() {
+                                          final removed = lineEntries.removeAt(index);
+                                          (removed['quantity'] as TextEditingController).dispose();
+                                          (removed['unitCost'] as TextEditingController).dispose();
+                                        }),
                                         icon: const Icon(Icons.delete_outline),
                                       ),
                                   ],
