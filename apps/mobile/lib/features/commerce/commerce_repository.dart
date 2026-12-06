@@ -187,6 +187,29 @@ class CommerceRepository {
     return WorkshopSupplier.fromJson(row);
   }
 
+  Future<String> createInvoice({
+    required String customerId,
+    String? workOrderId,
+    required int subtotalMinor,
+    required int taxMinor,
+    DateTime? dueAt,
+  }) async {
+    _requireAuthenticated();
+    CommerceInputValidator.requiredText(customerId, 'customerId');
+    CommerceInputValidator.validateInvoiceTotals(
+      subtotalMinor: subtotalMinor,
+      taxMinor: taxMinor,
+      totalMinor: subtotalMinor + taxMinor,
+    );
+    return await _client.rpc('create_workshop_invoice', params: {
+      'p_customer_id': customerId,
+      'p_work_order_id': _optionalText(workOrderId, 80),
+      'p_subtotal_minor': subtotalMinor,
+      'p_tax_minor': taxMinor,
+      'p_due_at': dueAt?.toUtc().toIso8601String(),
+    }) as String;
+  }
+
   Future<List<WorkshopInvoice>> listInvoices() async {
     final rows = await _client
         .from('workshop_invoices')
