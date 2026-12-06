@@ -73,7 +73,7 @@ class _CommerceManagementPageState extends State<CommerceManagementPage> {
             );
           }
           if (snapshot.hasError) {
-            return Card(
+            return const Card(
               child: ListTile(
                 leading: const Icon(Icons.analytics_outlined),
                 title: const Text('ملخص الحسابات غير متاح'),
