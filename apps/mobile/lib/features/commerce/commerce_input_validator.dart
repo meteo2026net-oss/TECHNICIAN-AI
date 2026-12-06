@@ -51,4 +51,43 @@ abstract final class CommerceInputValidator {
       throw ArgumentError('إجمالي الفاتورة لا يساوي المجموع مع الضريبة.');
     }
   }
+  static void validatePurchaseOrderLine({
+    required String partId,
+    required String description,
+    required int quantity,
+    required int unitCostMinor,
+    int receivedQuantity = 0,
+  }) {
+    requiredText(partId, 'partId');
+    requiredText(description, 'description');
+    if (quantity <= 0) {
+      throw ArgumentError.value(quantity, 'quantity', 'يجب أن تكون الكمية أكبر من صفر.');
+    }
+    nonNegativeAmountMinor(unitCostMinor, 'unitCostMinor');
+    if (receivedQuantity < 0 || receivedQuantity > quantity) {
+      throw ArgumentError.value(
+        receivedQuantity,
+        'receivedQuantity',
+        'الكمية المستلمة يجب أن تكون بين صفر والكمية المطلوبة.',
+      );
+    }
+  }
+
+  static void validateSupplier({
+    required String name,
+    String? email,
+    String? phone,
+  }) {
+    requiredText(name, 'name', maxLength: 180);
+    if (email != null && email.trim().isNotEmpty) {
+      final normalized = email.trim();
+      if (normalized.length > 254 ||
+          !RegExp(r'^[^\\s@]+@[^\\s@]+\\.[^\\s@]+).hasMatch(normalized)) {
+        throw ArgumentError.value(email, 'email', 'صيغة البريد الإلكتروني غير صحيحة.');
+      }
+    }
+    if (phone != null && phone.trim().length > 40) {
+      throw ArgumentError.value(phone, 'phone', 'رقم الهاتف طويل جداً.');
+    }
+  }
 }
