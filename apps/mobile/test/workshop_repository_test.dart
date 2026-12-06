@@ -59,6 +59,43 @@ void main() {
   });
 
 
+  test('rejects malformed customer id before device creation authentication', () {
+    expect(
+      repository.createDevice(
+        customerId: 'invalid-customer',
+        deviceType: 'Laptop',
+        brand: 'Example',
+        model: 'Model X',
+      ),
+      throwsArgumentError,
+    );
+  });
+
+  test('rejects invalid device fields before authentication', () {
+    expect(
+      repository.createDevice(
+        customerId: 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee',
+        deviceType: '   ',
+        brand: 'Example',
+        model: 'Model X',
+      ),
+      throwsArgumentError,
+    );
+  });
+
+  test('rejects malformed device identifiers before update authentication', () {
+    expect(
+      repository.updateDevice(
+        deviceId: 'invalid-device',
+        customerId: 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee',
+        deviceType: 'Laptop',
+        brand: 'Example',
+        model: 'Model X',
+      ),
+      throwsArgumentError,
+    );
+  });
+
   test('validates history and inventory identifiers before requiring a session', () {
     expect(
       repository.listWorkOrderStatusHistory('invalid-order-id'),
