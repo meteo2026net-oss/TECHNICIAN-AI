@@ -27,11 +27,16 @@ class InvoiceSettlement {
     required WorkshopInvoice invoice,
     required Iterable<InvoicePayment> payments,
   }) {
-    if (invoice.totalMinor < 0 || invoice.totalMinor > _maxSafeMinor) {
-      throw ArgumentError.value(
-        invoice.totalMinor,
-        'invoice.totalMinor',
-        'إجمالي الفاتورة خارج النطاق العددي المسموح.',
+    if (invoice.subtotalMinor < 0 ||
+        invoice.subtotalMinor > _maxSafeMinor ||
+        invoice.taxMinor < 0 ||
+        invoice.taxMinor > _maxSafeMinor ||
+        invoice.totalMinor < 0 ||
+        invoice.totalMinor > _maxSafeMinor ||
+        invoice.subtotalMinor > _maxSafeMinor - invoice.taxMinor ||
+        invoice.subtotalMinor + invoice.taxMinor != invoice.totalMinor) {
+      throw ArgumentError(
+        'قيم المجموع والضريبة وإجمالي الفاتورة غير متسقة أو خارج النطاق العددي المسموح.',
       );
     }
 
