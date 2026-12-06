@@ -16,6 +16,28 @@ void main() {
 
   tearDown(() => client.dispose());
 
+
+  test('rejects unknown work-order status before requiring a session', () {
+    expect(
+      repository.updateWorkOrderStatus(
+        workOrderId: 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee',
+        status: 'unknown_status',
+      ),
+      throwsArgumentError,
+    );
+  });
+
+  test('rejects malformed work-order identifiers before network access', () {
+    expect(
+      repository.updateWorkOrderStatus(
+        workOrderId: 'not-a-uuid',
+        status: 'diagnosing',
+      ),
+      throwsArgumentError,
+    );
+  });
+
+
   test('blocks work-order parts history when no authenticated session exists', () {
     expect(
       repository.listWorkOrderInventoryMovements('work-order-1'),
