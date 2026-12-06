@@ -24,8 +24,8 @@ void main() {
   });
 
 
-  test('rejects malformed organization before entitlement lookup', () {
-    expect(
+  test('rejects malformed organization before entitlement lookup', () async {
+    await expectLater(
       repository.hasSpecialtyEntitlement(
         organizationId: 'not-a-uuid',
         specialtyId: 'hvac',
@@ -34,7 +34,7 @@ void main() {
     );
   });
 
-  test('rejects unknown specialty before entitlement lookup', () {
+  test('rejects unknown specialty before entitlement lookup', () async {
     expect(
       repository.hasSpecialtyEntitlement(
         organizationId: '00000000-0000-4000-8000-000000000001',
@@ -44,7 +44,7 @@ void main() {
     );
   });
 
-  test('requires an authenticated user for entitlement lookup', () {
+  test('requires an authenticated user for entitlement lookup', () async {
     expect(
       repository.hasSpecialtyEntitlement(
         organizationId: '00000000-0000-4000-8000-000000000001',
