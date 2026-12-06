@@ -168,15 +168,34 @@ class InventoryPart {
   bool get isLowStock => quantity <= reorderLevel;
   bool get isOutOfStock => quantity == 0;
 
-  factory InventoryPart.fromJson(Map<String, dynamic> json) =>
-      InventoryPart(
-        id: json['id'] as String,
-        ownerId: json['owner_id'] as String,
-        name: json['name'] as String,
-        quantity: json['quantity'] as int,
-        reorderLevel: json['reorder_level'] as int,
-        sku: json['sku'] as String?,
-      );
+  factory InventoryPart.fromJson(Map<String, dynamic> json) {
+    final quantity = json['quantity'];
+    final reorderLevel = json['reorder_level'];
+    final name = json['name'];
+    final sku = json['sku'];
+    if (quantity is! int || quantity < 0 || quantity > 2147483647) {
+      throw const FormatException('رصيد المخزون خارج النطاق المسموح.');
+    }
+    if (reorderLevel is! int ||
+        reorderLevel < 0 ||
+        reorderLevel > 2147483647) {
+      throw const FormatException('حد إعادة الطلب خارج النطاق المسموح.');
+    }
+    if (name is! String || name.trim().isEmpty || name.length > 180) {
+      throw const FormatException('اسم صنف المخزون غير صالح.');
+    }
+    if (sku != null && sku is! String) {
+      throw const FormatException('رمز الصنف غير صالح.');
+    }
+    return InventoryPart(
+      id: json['id'] as String,
+      ownerId: json['owner_id'] as String,
+      name: name,
+      quantity: quantity,
+      reorderLevel: reorderLevel,
+      sku: sku as String?,
+    );
+  }
 }
 
 class CustomerDevice {
