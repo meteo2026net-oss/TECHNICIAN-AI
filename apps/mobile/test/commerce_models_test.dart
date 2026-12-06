@@ -228,6 +228,75 @@ void main() {
     });
   });
 
+  group('WorkshopFinancialReport response validation', () {
+    Map<String, dynamic> report({
+      Object invoiced = 1000,
+      Object received = 400,
+      Object outstanding = 600,
+      Object expenses = 100,
+      String from = '2026-12-01T00:00:00.000Z',
+      String to = '2027-01-01T00:00:00.000Z',
+    }) => {
+      'invoiced_minor': invoiced,
+      'received_minor': received,
+      'outstanding_minor': outstanding,
+      'expenses_minor': expenses,
+      'period_from': from,
+      'period_to': to,
+    };
+
+    test('parses a valid bounded financial summary', () {
+      final result = WorkshopFinancialReport.fromJson(report());
+      expect(result.invoicedMinor, 1000);
+      expect(result.receivedMinor, 400);
+      expect(result.outstandingMinor, 600);
+      expect(result.expensesMinor, 100);
+      expect(result.netCashMinor, 300);
+    });
+
+    test('rejects negative, fractional, and over-limit financial values', () {
+      for (final value in <Object>[
+        -1,
+        1.5,
+        0x7FFFFFFFFFFFFFFF + 1,
+      ]) {
+        expect(
+          () => WorkshopFinancialReport.fromJson(report(received: value)),
+          throwsFormatException,
+        );
+      }
+    });
+
+    test('rejects missing or non-numeric aggregate values', () {
+      expect(
+        () => WorkshopFinancialReport.fromJson(report(expenses: '100')),
+        throwsFormatException,
+      );
+      final missing = report()..remove('outstanding_minor');
+      expect(
+        () => WorkshopFinancialReport.fromJson(missing),
+        throwsFormatException,
+      );
+    });
+
+    test('rejects reversed and overlong report periods', () {
+      expect(
+        () => WorkshopFinancialReport.fromJson(report(
+          from: '2027-01-02T00:00:00.000Z',
+          to: '2027-01-01T00:00:00.000Z',
+        )),
+        throwsFormatException,
+      );
+      expect(
+        () => WorkshopFinancialReport.fromJson(report(
+          from: '2025-01-01T00:00:00.000Z',
+          to: '2026-03-01T00:00:00.000Z',
+        )),
+        throwsFormatException,
+      );
+    });
+  });
+
   group('PurchaseOrderStatus', () {
     test('allows only defined transitions', () {
       expect(PurchaseOrderStatus.canTransition(
