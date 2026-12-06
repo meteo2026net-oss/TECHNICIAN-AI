@@ -159,7 +159,7 @@ class _CommerceManagementPageState extends State<CommerceManagementPage> {
                               children: [
                                 Row(
                                   children: [
-                                    Expanded(child: Text('بند ' + (index + 1).toString())),
+                                    Expanded(child: Text('بند ${index + 1}')),
                                     if (lineEntries.length > 1)
                                       IconButton(
                                         tooltip: 'حذف البند',
@@ -178,7 +178,7 @@ class _CommerceManagementPageState extends State<CommerceManagementPage> {
                                   decoration: const InputDecoration(labelText: 'الصنف *'),
                                   items: inventory.map((part) => DropdownMenuItem(
                                     value: part.id,
-                                    child: Text(part.name + ' • المتوفر: ' + part.quantity.toString()),
+                                    child: Text('${part.name} • المتوفر: ${part.quantity}'),
                                   )).toList(growable: false),
                                   onChanged: (value) => setDialogState(
                                     () => line['partId'] = value,
@@ -276,7 +276,7 @@ class _CommerceManagementPageState extends State<CommerceManagementPage> {
         if (mounted) {
           _refresh();
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('تم إنشاء طلب الشراء (' + requestedLines.length.toString() + ' بند).')),
+            SnackBar(content: Text('تم إنشاء طلب الشراء (${requestedLines.length} بند).')),
           );
         }
       } finally {
