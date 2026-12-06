@@ -96,6 +96,137 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
 
   void _refresh() => setState(_reload);
 
+  Future<void> _editCustomer(WorkshopCustomer customer) async {
+    final name = TextEditingController(text: customer.name);
+    final phone = TextEditingController(text: customer.phone ?? '');
+    final email = TextEditingController(text: customer.email ?? '');
+    final notes = TextEditingController(text: customer.notes ?? '');
+    try {
+      final saved = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('تعديل بيانات العميل'),
+          content: SingleChildScrollView(child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(controller: name, decoration: const InputDecoration(labelText: 'اسم العميل')),
+              TextField(controller: phone, keyboardType: TextInputType.phone,
+                decoration: const InputDecoration(labelText: 'رقم الهاتف')),
+              TextField(controller: email, keyboardType: TextInputType.emailAddress,
+                decoration: const InputDecoration(labelText: 'البريد الإلكتروني')),
+              TextField(controller: notes, maxLines: 2,
+                decoration: const InputDecoration(labelText: 'ملاحظات')),
+            ],
+          )),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('إلغاء')),
+            FilledButton(onPressed: () => Navigator.pop(
+              dialogContext, name.text.trim().isNotEmpty),
+              child: const Text('حفظ التعديلات')),
+          ],
+        ),
+      );
+      if (saved == true) {
+        await _repository.updateCustomer(
+          customerId: customer.id, name: name.text,
+          phone: phone.text, email: email.text, notes: notes.text);
+        if (mounted) _refresh();
+      }
+    } catch (_) {
+      if (mounted) _showError('تعذر تحديث بيانات العميل.');
+    } finally {
+      name.dispose(); phone.dispose(); email.dispose(); notes.dispose();
+    }
+  }
+
+  Future<void> _editDevice(CustomerDevice device) async {
+    final customers = await _repository.listCustomers();
+    if (!mounted) return;
+    if (customers.isEmpty) {
+      _showError('لا يوجد عميل لربط الجهاز به.');
+      return;
+    }
+    final type = TextEditingController(text: device.deviceType);
+    final brand = TextEditingController(text: device.brand);
+    final model = TextEditingController(text: device.model);
+    final serial = TextEditingController(text: device.serialNumber ?? '');
+    final notes = TextEditingController(text: device.notes ?? '');
+    var customerId = customers.any((c) => c.id == device.customerId)
+        ? device.customerId : customers.first.id;
+    try {
+      final saved = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => StatefulBuilder(
+          builder: (context, setDialogState) => AlertDialog(
+            title: const Text('تعديل بيانات الجهاز'),
+            content: SingleChildScrollView(child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                DropdownButtonFormField<String>(
+                  initialValue: customerId,
+                  decoration: const InputDecoration(labelText: 'العميل'),
+                  items: customers.map((c) => DropdownMenuItem(
+                    value: c.id, child: Text(c.name))).toList(),
+                  onChanged: (value) {
+                    if (value != null) setDialogState(() => customerId = value);
+                  },
+                ),
+                TextField(controller: type, decoration: const InputDecoration(labelText: 'نوع الجهاز')),
+                TextField(controller: brand, decoration: const InputDecoration(labelText: 'الشركة')),
+                TextField(controller: model, decoration: const InputDecoration(labelText: 'الطراز')),
+                TextField(controller: serial, decoration: const InputDecoration(labelText: 'الرقم التسلسلي')),
+                TextField(controller: notes, decoration: const InputDecoration(labelText: 'ملاحظات')),
+              ],
+            )),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(dialogContext, false),
+                child: const Text('إلغاء')),
+              FilledButton(onPressed: () => Navigator.pop(
+                dialogContext, type.text.trim().isNotEmpty &&
+                brand.text.trim().isNotEmpty && model.text.trim().isNotEmpty),
+                child: const Text('حفظ التعديلات')),
+            ],
+          ),
+        ),
+      );
+      if (saved == true) {
+        await _repository.updateDevice(
+          deviceId: device.id, customerId: customerId,
+          deviceType: type.text, brand: brand.text, model: model.text,
+          serialNumber: serial.text, notes: notes.text);
+        if (mounted) _refresh();
+      }
+    } catch (_) {
+      if (mounted) _showError('تعذر تحديث بيانات الجهاز.');
+    } finally {
+      type.dispose(); brand.dispose(); model.dispose(); serial.dispose(); notes.dispose();
+    }
+  }
+
+  Future<void> _deleteDevice(CustomerDevice device) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('حذف الجهاز'),
+        content: Text('هل تريد حذف ${device.brand} ${device.model} من سجل العميل؟'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('إلغاء')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('حذف')),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      await _repository.deleteDevice(device.id);
+      if (mounted) _refresh();
+    } catch (_) {
+      if (mounted) _showError('تعذر حذف الجهاز.');
+    }
+  }
+
   Future<void> _addCustomer() async {
     final name = TextEditingController();
     final phone = TextEditingController();
@@ -532,7 +663,16 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
           itemBuilder: (c) => Card(child: ListTile(
             leading: const CircleAvatar(child: Icon(Icons.person_outline)),
             title: Text(c.name),
-            subtitle: Text(c.phone ?? c.email ?? 'لا توجد بيانات اتصال')))),
+            subtitle: Text(c.phone ?? c.email ?? 'لا توجد بيانات اتصال'),
+            trailing: PopupMenuButton<String>(
+              tooltip: 'إجراءات العميل',
+              onSelected: (action) {
+                if (action == 'edit') _editCustomer(c);
+              },
+              itemBuilder: (_) => const [
+                PopupMenuItem(value: 'edit', child: Text('تعديل البيانات')),
+              ],
+            )))),
 
         _asyncList<CustomerDevice>(
           future: _devices, emptyText: 'لا توجد أجهزة مسجلة بعد.',
@@ -541,7 +681,18 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
           itemBuilder: (d) => Card(child: ListTile(
             leading: const CircleAvatar(child: Icon(Icons.devices_other)),
             title: Text('${d.brand} ${d.model}'),
-            subtitle: Text('${d.deviceType} • ${d.serialNumber ?? 'دون رقم تسلسلي'}')))),
+            subtitle: Text('${d.deviceType} • ${d.serialNumber ?? 'دون رقم تسلسلي'}'),
+            trailing: PopupMenuButton<String>(
+              tooltip: 'إجراءات الجهاز',
+              onSelected: (action) {
+                if (action == 'edit') _editDevice(d);
+                if (action == 'delete') _deleteDevice(d);
+              },
+              itemBuilder: (_) => const [
+                PopupMenuItem(value: 'edit', child: Text('تعديل الجهاز')),
+                PopupMenuItem(value: 'delete', child: Text('حذف الجهاز')),
+              ],
+            )))),
         _asyncList<WorkOrder>(
           future: _orders, emptyText: 'لا توجد أوامر صيانة بعد.',
           matches: (o, q) => [o.title, o.description ?? '',
