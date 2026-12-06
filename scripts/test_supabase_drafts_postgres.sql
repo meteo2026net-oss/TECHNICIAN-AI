@@ -11,7 +11,8 @@
 insert into auth.users (id, email, email_confirmed_at) values
   ('10000000-0000-4000-8000-000000000001', 'owner-a@example.test', now()),
   ('20000000-0000-4000-8000-000000000002', 'member-b@example.test', now()),
-  ('60000000-0000-4000-8000-000000000006', 'owner-c@example.test', now())
+  ('60000000-0000-4000-8000-000000000006', 'owner-c@example.test', now()),
+  ('70000000-0000-4000-8000-000000000007', 'manager-d@example.test', now())
 on conflict (id) do nothing;
 
 -- Existing shared organization: the owner already has a business with another
@@ -30,7 +31,9 @@ insert into public.organization_members (
   ('30000000-0000-4000-8000-000000000003',
    '20000000-0000-4000-8000-000000000002', 'technician', 'active'),
   ('30000000-0000-4000-8000-000000000003',
-   '60000000-0000-4000-8000-000000000006', 'owner', 'active');
+   '60000000-0000-4000-8000-000000000006', 'owner', 'active'),
+  ('30000000-0000-4000-8000-000000000003',
+   '70000000-0000-4000-8000-000000000007', 'manager', 'active');
 insert into public.branches (id, organization_id, name, code, is_default)
 values (
   '40000000-0000-4000-8000-000000000004',
@@ -152,6 +155,11 @@ select public.set_organization_member_branches(
   '20000000-0000-4000-8000-000000000002',
   array['40000000-0000-4000-8000-000000000004']::uuid[]
 );
+select public.set_organization_member_branches(
+  '30000000-0000-4000-8000-000000000003',
+  '70000000-0000-4000-8000-000000000007',
+  array['40000000-0000-4000-8000-000000000004']::uuid[]
+);
 reset role;
 
 select exists (
@@ -211,6 +219,18 @@ select not private.can_access_org_branch(
   \quit 1
 \endif
 
+select not private.can_manage_org_branch(
+  '30000000-0000-4000-8000-000000000003',
+  '40000000-0000-4000-8000-000000000004'
+) as technician_cannot_manage_assigned_branch
+\gset
+\if :technician_cannot_manage_assigned_branch
+  \echo "PASS: technician cannot manage branch"
+\else
+  \echo "FAIL: technician unexpectedly manages branch"
+  \quit 1
+\endif
+
 select not private.can_access_org_branch(
   current_setting('test.personal_org')::uuid,
   current_setting('test.personal_branch')::uuid
@@ -220,6 +240,47 @@ select not private.can_access_org_branch(
   \echo "PASS: cross-organization branch denied"
 \else
   \echo "FAIL: cross-organization branch access was allowed"
+  \quit 1
+\endif
+reset role;
+
+-- A manager may manage only the branch explicitly assigned to them.
+set role authenticated;
+select set_config('request.jwt.claim.sub',
+  '70000000-0000-4000-8000-000000000007', false);
+select private.can_manage_org_branch(
+  '30000000-0000-4000-8000-000000000003',
+  '40000000-0000-4000-8000-000000000004'
+) as assigned_manager_can_manage
+\gset
+\if :assigned_manager_can_manage
+  \echo "PASS: assigned manager can manage assigned branch"
+\else
+  \echo "FAIL: assigned manager cannot manage assigned branch"
+  \quit 1
+\endif
+
+select not private.can_manage_org_branch(
+  '30000000-0000-4000-8000-000000000003',
+  '50000000-0000-4000-8000-000000000005'
+) as manager_cannot_manage_unassigned
+\gset
+\if :manager_cannot_manage_unassigned
+  \echo "PASS: manager cannot manage unassigned branch"
+\else
+  \echo "FAIL: manager managed an unassigned branch"
+  \quit 1
+\endif
+
+select not private.can_manage_org_branch(
+  '30000000-0000-4000-8000-000000000003',
+  null
+) as manager_cannot_manage_org_wide
+\gset
+\if :manager_cannot_manage_org_wide
+  \echo "PASS: manager cannot manage organization-wide records"
+\else
+  \echo "FAIL: manager managed organization-wide records"
   \quit 1
 \endif
 reset role;
