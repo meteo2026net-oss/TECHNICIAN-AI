@@ -224,8 +224,9 @@ class WorkshopRepository {
         .select('id, old_status, new_status, changed_at, changed_by')
         .eq('work_order_id', validatedWorkOrderId)
         .eq('owner_id', ownerId)
-        .order('changed_at', ascending: false);
-    return rows.map(WorkOrderStatusEvent.fromJson).toList();
+        .order('changed_at', ascending: false)
+        .limit(200);
+    return rows.map(WorkOrderStatusEvent.fromJson).toList(growable: false);
   }
 
   Future<List<InventoryPart>> listInventory() async {
