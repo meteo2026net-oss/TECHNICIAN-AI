@@ -1,0 +1,326 @@
+import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import 'commerce_models.dart';
+import 'commerce_repository.dart';
+
+/// Supplier, invoice collection, and expense workspace.
+///
+/// Financial values are shown in generic currency units because the workshop
+/// currency is not yet configured per organization.
+class CommerceManagementPage extends StatefulWidget {
+  const CommerceManagementPage({super.key});
+
+  @override
+  State<CommerceManagementPage> createState() => _CommerceManagementPageState();
+}
+
+class _CommerceManagementPageState extends State<CommerceManagementPage> {
+  late final CommerceRepository _repository;
+  late Future<List<WorkshopSupplier>> _suppliers;
+  late Future<List<WorkshopInvoice>> _invoices;
+  late Future<List<WorkshopExpense>> _expenses;
+
+  @override
+  void initState() {
+    super.initState();
+    _repository = CommerceRepository(Supabase.instance.client);
+    _reload();
+  }
+
+  void _reload() {
+    _suppliers = _repository.listSuppliers();
+    _invoices = _repository.listInvoices();
+    _expenses = _repository.listExpenses();
+  }
+
+  void _refresh() => setState(_reload);
+
+  String _money(int minor) => (minor / 100).toStringAsFixed(2);
+
+  Future<void> _addSupplier() async {
+    final name = TextEditingController();
+    final phone = TextEditingController();
+    final email = TextEditingController();
+    final tax = TextEditingController();
+    final notes = TextEditingController();
+    try {
+      final values = await showDialog<Map<String, String>>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('إضافة مورد'),
+          content: SizedBox(
+            width: 460,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextField(controller: name, autofocus: true,
+                    decoration: const InputDecoration(labelText: 'اسم المورد *')),
+                  TextField(controller: phone,
+                    decoration: const InputDecoration(labelText: 'الهاتف')),
+                  TextField(controller: email, keyboardType: TextInputType.emailAddress,
+                    decoration: const InputDecoration(labelText: 'البريد الإلكتروني')),
+                  TextField(controller: tax,
+                    decoration: const InputDecoration(labelText: 'الرقم الضريبي')),
+                  TextField(controller: notes, maxLines: 2,
+                    decoration: const InputDecoration(labelText: 'ملاحظات')),
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('إلغاء')),
+            FilledButton(onPressed: () => Navigator.pop(dialogContext, {
+              'name': name.text, 'phone': phone.text, 'email': email.text,
+              'tax': tax.text, 'notes': notes.text,
+            }), child: const Text('حفظ')),
+          ],
+        ),
+      );
+      if (values == null) return;
+      await _repository.createSupplier(
+        name: values['name'] ?? '',
+        phone: values['phone'],
+        email: values['email'],
+        taxNumber: values['tax'],
+        notes: values['notes'],
+      );
+      if (mounted) {
+        _refresh();
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('تمت إضافة المورد.')));
+      }
+    } catch (error) {
+      _showError(error);
+    } finally {
+      name.dispose(); phone.dispose(); email.dispose(); tax.dispose(); notes.dispose();
+    }
+  }
+
+  Future<void> _addExpense() async {
+    final category = TextEditingController();
+    final description = TextEditingController();
+    final amount = TextEditingController();
+    final reference = TextEditingController();
+    try {
+      final values = await showDialog<Map<String, String>>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('تسجيل مصروف'),
+          content: SizedBox(
+            width: 460,
+            child: SingleChildScrollView(
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                TextField(controller: category,
+                  decoration: const InputDecoration(labelText: 'التصنيف *')),
+                TextField(controller: description, maxLines: 2,
+                  decoration: const InputDecoration(labelText: 'الوصف *')),
+                TextField(controller: amount, keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  decoration: const InputDecoration(labelText: 'المبلغ *', helperText: 'مثال: 125.50')),
+                TextField(controller: reference,
+                  decoration: const InputDecoration(labelText: 'المرجع')),
+              ]),
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('إلغاء')),
+            FilledButton(onPressed: () => Navigator.pop(dialogContext, {
+              'category': category.text, 'description': description.text,
+              'amount': amount.text, 'reference': reference.text,
+            }), child: const Text('حفظ')),
+          ],
+        ),
+      );
+      if (values == null) return;
+      final minor = _parseMinor(values['amount'] ?? '');
+      await _repository.createExpense(
+        category: values['category'] ?? '',
+        description: values['description'] ?? '',
+        amountMinor: minor,
+        reference: values['reference'],
+      );
+      if (mounted) {
+        _refresh();
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('تم تسجيل المصروف.')));
+      }
+    } catch (error) {
+      _showError(error);
+    } finally {
+      category.dispose(); description.dispose(); amount.dispose(); reference.dispose();
+    }
+  }
+
+  int _parseMinor(String value) {
+    final normalized = value.trim();
+    if (!RegExp(r'^\\d+(?:\\.\\d{1,2})?$').hasMatch(normalized)) {
+      throw const FormatException('أدخل مبلغاً صحيحاً حتى منزلتين عشريتين.');
+    }
+    final pieces = normalized.split('.');
+    final whole = int.parse(pieces[0]);
+    final fraction = pieces.length == 1 ? 0 : int.parse(pieces[1].padRight(2, '0'));
+    return whole * 100 + fraction;
+  }
+
+  Future<void> _recordPayment(WorkshopInvoice invoice) async {
+    final amount = TextEditingController();
+    final method = TextEditingController(text: 'cash');
+    final reference = TextEditingController();
+    try {
+      final values = await showDialog<Map<String, String>>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('تسجيل دفعة على الفاتورة'),
+          content: SizedBox(
+            width: 420,
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Text('إجمالي الفاتورة: ${_money(invoice.totalMinor)}'),
+              TextField(controller: amount,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                decoration: const InputDecoration(labelText: 'مبلغ الدفعة *')),
+              TextField(controller: method,
+                decoration: const InputDecoration(labelText: 'طريقة الدفع *')),
+              TextField(controller: reference,
+                decoration: const InputDecoration(labelText: 'مرجع العملية')),
+            ]),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('إلغاء')),
+            FilledButton(onPressed: () => Navigator.pop(dialogContext, {
+              'amount': amount.text, 'method': method.text, 'reference': reference.text,
+            }), child: const Text('تسجيل الدفعة')),
+          ],
+        ),
+      );
+      if (values == null) return;
+      await _repository.recordInvoicePayment(
+        invoiceId: invoice.id,
+        amountMinor: _parseMinor(values['amount'] ?? ''),
+        method: values['method'] ?? '',
+        reference: values['reference'],
+      );
+      if (mounted) {
+        _refresh();
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('تم تسجيل الدفعة وتحديث حالة الفاتورة.')));
+      }
+    } catch (error) {
+      _showError(error);
+    } finally {
+      amount.dispose(); method.dispose(); reference.dispose();
+    }
+  }
+
+  void _showError(Object error) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('تعذر إتمام العملية: $error')));
+  }
+
+  Widget _section<T>({
+    required String title,
+    required IconData icon,
+    required Future<List<T>> future,
+    required String emptyText,
+    required Widget Function(T item) builder,
+    Widget? action,
+  }) => Card(
+    margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+    child: Padding(
+      padding: const EdgeInsets.all(12),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Icon(icon), const SizedBox(width: 8),
+          Expanded(child: Text(title, style: Theme.of(context).textTheme.titleMedium)),
+          if (action != null) action,
+        ]),
+        const SizedBox(height: 8),
+        FutureBuilder<List<T>>(
+          future: future,
+          builder: (context, snapshot) {
+            if (snapshot.hasError) return Text('تعذر التحميل: ${snapshot.error}');
+            if (!snapshot.hasData) {
+              return const Padding(
+                padding: EdgeInsets.all(12),
+                child: Center(child: CircularProgressIndicator()));
+            }
+            if (snapshot.data!.isEmpty) return Text(emptyText);
+            return Column(children: snapshot.data!.map(builder).toList(growable: false));
+          },
+        ),
+      ]),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(
+      title: const Text('المشتريات والمحاسبة'),
+      actions: [
+        IconButton(tooltip: 'تحديث', onPressed: _refresh,
+          icon: const Icon(Icons.refresh)),
+      ],
+    ),
+    body: RefreshIndicator(
+      onRefresh: () async => _refresh(),
+      child: ListView(
+        children: [
+          _section<WorkshopSupplier>(
+            title: 'الموردون', icon: Icons.local_shipping_outlined,
+            future: _suppliers, emptyText: 'لا يوجد موردون مسجلون.',
+            action: IconButton(tooltip: 'إضافة مورد', onPressed: _addSupplier,
+              icon: const Icon(Icons.add)),
+            builder: (supplier) => ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.business_outlined),
+              title: Text(supplier.name),
+              subtitle: Text(supplier.phone ?? supplier.email ?? 'لا توجد بيانات اتصال'),
+              dense: true,
+            ),
+          ),
+          _section<WorkshopInvoice>(
+            title: 'فواتير العملاء', icon: Icons.receipt_long_outlined,
+            future: _invoices, emptyText: 'لا توجد فواتير مسجلة.',
+            builder: (invoice) => ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.receipt_outlined),
+              title: Text('فاتورة ${invoice.id.substring(0, invoice.id.length > 8 ? 8 : invoice.id.length)}'),
+              subtitle: Text('الإجمالي: ${_money(invoice.totalMinor)} • الحالة: ${invoice.status}'),
+              trailing: invoice.status == 'draft' || invoice.status == 'void'
+                  ? null
+                  : IconButton(tooltip: 'تسجيل دفعة',
+                      onPressed: () => _recordPayment(invoice),
+                      icon: const Icon(Icons.payments_outlined)),
+              dense: true,
+            ),
+          ),
+          _section<WorkshopExpense>(
+            title: 'المصروفات', icon: Icons.money_off_csred_outlined,
+            future: _expenses, emptyText: 'لا توجد مصروفات مسجلة.',
+            action: IconButton(tooltip: 'إضافة مصروف', onPressed: _addExpense,
+              icon: const Icon(Icons.add)),
+            builder: (expense) => ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.receipt_outlined),
+              title: Text(expense.description),
+              subtitle: Text('${expense.category} • ${expense.spentAt.toLocal()}'),
+              trailing: Text(_money(expense.amountMinor)),
+              dense: true,
+            ),
+          ),
+          const Padding(
+            padding: EdgeInsets.fromLTRB(16, 4, 16, 20),
+            child: Text(
+              'القيم معروضة بوحدة نقدية عامة. إعداد العملة وتقارير المحاسبة المعتمدة يتطلبان إعدادات المؤسسة وحسابات خادمية موثوقة.',
+              style: TextStyle(fontSize: 12),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
