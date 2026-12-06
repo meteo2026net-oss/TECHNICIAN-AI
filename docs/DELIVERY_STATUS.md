@@ -107,3 +107,10 @@
 - رُبطت الوثيقة بخارطة الطريق في [commit 25865d3](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/25865d3a6ee33be61ff0e7843234cadd410d05c9).
 - هذا عقد تصميم فقط؛ لا توجد Edge Functions أو REST API منشورة بعد، ولا تعتبر المسارات المذكورة متاحة للتطبيق.
 - تشغيل CI رقم [47587520818](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47587520818): نجح Analyze وTest؛ كان بناء Debug APK جارياً عند آخر تحقق ولم يظهر Artifact بعد.
+
+
+## تحسين التحقق من النصوص متعددة اللغات — 2026-12-06
+- تم تعديل `WorkshopInputValidator` لاحتساب عدد محارف Unicode (code points) بدلاً من وحدات UTF-16 عند تطبيق حدود طول النص، لتفادي احتساب بعض الرموز التعبيرية كمحرفين في Flutter بينما تُحتسب كمحرف واحد في قواعد البيانات.
+- أضيفت اختبارات حدية للنصوص التي تحتوي رموزاً تعبيرية في الحقول المطلوبة والاختيارية.
+- commits: [validator](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/8a6ef618d62d5377dd99543fc45c2f071cde8f48) و[tests](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/e79b3a30dfe9ca692fa15a8204babfe09457273f).
+- تشغيل CI [#47587851752](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47587851752) بدأ على تحديث الاختبارات؛ لم تكن نتائجه النهائية متاحة عند كتابة هذا السطر.
