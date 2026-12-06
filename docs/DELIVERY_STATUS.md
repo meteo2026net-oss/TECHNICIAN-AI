@@ -222,3 +222,12 @@
 - commits: [صفحة التخصصات](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/bae8b765901df91fe8acba0cc6c79be25c4ecf36)، [ربط لوحة الورشة](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/85fe6dcd8e96e6de258b823f711a6d6875a2f205)، [اختبار نتيجة التنقل](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/d8d88ae5ad6a6a0af130921f3f25bd66c2c72c87).
 - هذا حفظ داخل حالة الواجهة/الجلسة فقط؛ لا يتم حفظ التفضيلات بعد تسجيل الخروج أو على جهاز آخر، ولا يمنح اشتراكاً أو صلاحية مدفوعة. يلزم backend موثوق لحفظ الاختيارات والتحقق من الاستحقاقات.
 - تشغيل CI رقم [47589264882](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47589264882) بدأ على commit الاختبار الأخير؛ كانت حالته pending ولم تتوفر نتيجة نهائية أو artifacts عند آخر تحقق.
+
+
+## تحسين اختيار حالات أوامر الصيانة — 2026-12-06
+- أضيفت `choicesFrom` إلى نموذج حالات أوامر الصيانة لإرجاع الحالة الحالية مع الانتقالات المسموحة فقط.
+- أصبحت قائمة الحالة في لوحة الورشة تعرض الانتقالات المسموحة بدلاً من جميع الحالات، لتقليل محاولات الانتقال غير الصحيح من الواجهة.
+- أضيفت اختبارات لحالات `received` والحالات النهائية والحالة غير المعروفة، وللتأكد من عدم قابلية تعديل قائمة الخيارات.
+- commits: [النموذج](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/0638095868ca8df843980c673ec3084d75edb447)، [واجهة الورشة](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/659984ee0676abd3a0f5fc2c495388177fe3a568)، [الاختبارات](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/c60bd66e2da3d73bf60006a41cd35de3db928e8f).
+- هذا تحسين واجهة/منطق عميل؛ تبقى قاعدة البيانات مسؤولة عن فرض الانتقال الذري والتحقق الأمني.
+- لم يظهر تشغيل CI مرتبط بآخر commit عند التحقق؛ لا تُعد هذه التغييرات مجتازة للاختبارات حتى ظهور نتيجة Actions ناجحة.
