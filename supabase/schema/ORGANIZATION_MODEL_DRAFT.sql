@@ -521,3 +521,76 @@ create policy organization_invitations_read_managed_org
   on public.organization_invitations for select to authenticated
   using (private.is_active_org_manager(organization_id));
 
+
+
+create or replace function private.revoke_organization_invitation(
+  p_invitation_id uuid
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_actor uuid := auth.uid();
+  v_org_id uuid;
+  v_invited_by uuid;
+  v_status text;
+  v_role text;
+begin
+  if v_actor is null then
+    raise exception 'Authentication required' using errcode = '42501';
+  end if;
+
+  select i.organization_id, i.invited_by, i.status
+    into v_org_id, v_invited_by, v_status
+    from public.organization_invitations i
+   where i.id = p_invitation_id
+   for update;
+
+  if not found then
+    raise exception 'Invitation not found' using errcode = 'P0002';
+  end if;
+
+  select m.role into v_role
+    from public.organization_members m
+   where m.organization_id = v_org_id
+     and m.user_id = v_actor
+     and m.membership_status = 'active';
+
+  if v_role not in ('owner', 'admin')
+     and not (v_role = 'manager' and v_invited_by = v_actor) then
+    raise exception 'Insufficient organization role' using errcode = '42501';
+  end if;
+  if v_status <> 'pending' then
+    raise exception 'Only pending invitations can be revoked'
+      using errcode = '22023';
+  end if;
+
+  update public.organization_invitations
+     set status = 'revoked'
+   where id = p_invitation_id;
+
+  return p_invitation_id;
+end;
+$$;
+revoke all on function private.revoke_organization_invitation(uuid)
+  from public, anon;
+grant execute on function private.revoke_organization_invitation(uuid)
+  to authenticated;
+
+create or replace function public.revoke_organization_invitation(
+  p_invitation_id uuid
+)
+returns uuid
+language sql
+security invoker
+set search_path = ''
+as $$
+  select private.revoke_organization_invitation(p_invitation_id);
+$$;
+revoke all on function public.revoke_organization_invitation(uuid)
+  from public, anon;
+grant execute on function public.revoke_organization_invitation(uuid)
+  to authenticated;
+
