@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'organization_models.dart';
 import 'organization_repository.dart';
+import '../specialties/specialty_catalog.dart';
 
 class OrganizationManagementPage extends StatefulWidget {
   const OrganizationManagementPage({super.key});
@@ -17,6 +18,7 @@ class _OrganizationManagementPageState extends State<OrganizationManagementPage>
   Future<List<OrganizationInvitation>>? _invitations;
   Future<List<OrganizationMember>>? _members;
   Future<List<OrganizationMemberEvent>>? _memberEvents;
+  Future<List<SpecialtySubscription>>? _specialtySubscriptions;
   String? _selectedOrganizationId;
 
   @override
@@ -34,6 +36,8 @@ class _OrganizationManagementPageState extends State<OrganizationManagementPage>
       _invitations = _repository.listInvitations(_selectedOrganizationId!);
       _members = _repository.listMembers(_selectedOrganizationId!);
       _memberEvents = _repository.listMemberEvents(_selectedOrganizationId!);
+      _specialtySubscriptions =
+          _repository.listMySpecialtySubscriptions(_selectedOrganizationId!);
     }
     return memberships;
   }
@@ -55,6 +59,9 @@ class _OrganizationManagementPageState extends State<OrganizationManagementPage>
       _invitations = selected == null ? null : _repository.listInvitations(selected);
       _members = selected == null ? null : _repository.listMembers(selected);
       _memberEvents = selected == null ? null : _repository.listMemberEvents(selected);
+      _specialtySubscriptions = selected == null
+          ? null
+          : _repository.listMySpecialtySubscriptions(selected);
     });
   }
 
@@ -448,6 +455,67 @@ class _OrganizationManagementPageState extends State<OrganizationManagementPage>
     }
   }
 
+  Widget _specialtySubscriptionsCard(String organizationId) => Card(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'اشتراكات التخصصات المسجلة لحسابك',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'عرض معلومات فقط؛ صلاحية استخدام كل تخصص يتحقق منها الخادم عند تنفيذ العمليات.',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+              const SizedBox(height: 8),
+              FutureBuilder<List<SpecialtySubscription>>(
+                future: _specialtySubscriptions ??
+                    _repository.listMySpecialtySubscriptions(organizationId),
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState == ConnectionState.waiting) {
+                    return const LinearProgressIndicator(minHeight: 2);
+                  }
+                  if (snapshot.hasError) {
+                    return const Text(
+                      'تعذر تحميل الاشتراكات. تحقق من إعداد قاعدة البيانات الخلفية.',
+                    );
+                  }
+                  final subscriptions = snapshot.data ?? const [];
+                  if (subscriptions.isEmpty) {
+                    return const Text(
+                      'لا توجد اشتراكات تخصصات مسجلة لهذا الحساب في هذه المؤسسة.',
+                    );
+                  }
+                  return Column(
+                    children: subscriptions.map((subscription) {
+                      final specialty =
+                          SpecialtyCatalog.byId(subscription.specialtyId);
+                      final expiry =
+                          subscription.graceEndsAt ?? subscription.endsAt;
+                      final expiryText = expiry == null
+                          ? 'دون تاريخ انتهاء محدد'
+                          : 'حتى \${MaterialLocalizations.of(context).formatMediumDate(expiry.toLocal())}';
+                      return ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: const Icon(Icons.workspace_premium_outlined),
+                        title: Text(specialty?.nameAr ?? subscription.specialtyId),
+                        subtitle: Text(
+                          '\${subscription.statusLabelAr} • $expiryText',
+                        ),
+                        dense: true,
+                      );
+                    }).toList(growable: false),
+                  );
+                },
+              ),
+            ],
+          ),
+        ),
+      );
+
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(
@@ -530,6 +598,8 @@ class _OrganizationManagementPageState extends State<OrganizationManagementPage>
                               _invitations = _repository.listInvitations(value);
                               _members = _repository.listMembers(value);
                               _memberEvents = _repository.listMemberEvents(value);
+                              _specialtySubscriptions =
+                                  _repository.listMySpecialtySubscriptions(value);
                             });
                           },
                         ),
@@ -539,6 +609,7 @@ class _OrganizationManagementPageState extends State<OrganizationManagementPage>
                     ),
                   ),
                 ),
+                _specialtySubscriptionsCard(selectedId!),
                 if ({'owner', 'admin', 'manager'}.contains(selected.role))
                   Align(
                     alignment: AlignmentDirectional.centerStart,
