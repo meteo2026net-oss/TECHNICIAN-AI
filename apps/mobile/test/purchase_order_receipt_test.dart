@@ -92,4 +92,87 @@ void main() {
       expect(order.totalRemainingUnits, 0);
     });
   });
+
+  group('PurchaseOrder.recordReceipt', () {
+    PurchaseOrder order({
+      String status = PurchaseOrderStatus.submitted,
+      int received = 0,
+    }) =>
+        PurchaseOrder(
+          id: 'po-receive',
+          supplierId: 'supplier-1',
+          status: status,
+          createdAt: DateTime.utc(2026, 12, 6),
+          lines: [
+            PurchaseOrderLine(
+              partId: 'screen',
+              description: 'Screen',
+              quantity: 5,
+              unitCostMinor: 2000,
+              receivedQuantity: received,
+            ),
+            const PurchaseOrderLine(
+              partId: 'battery',
+              description: 'Battery',
+              quantity: 2,
+              unitCostMinor: 1000,
+            ),
+          ],
+        );
+
+    test('records partial receipt and advances order status', () {
+      final updated = order().recordReceipt(partId: 'screen', quantity: 2);
+      expect(updated.status, PurchaseOrderStatus.partiallyReceived);
+      expect(updated.lines.first.receivedQuantity, 2);
+      expect(updated.totalRemainingUnits, 5);
+      expect(order().lines.first.receivedQuantity, 0);
+    });
+
+    test('marks order received only after every line is complete', () {
+      final partially = order().recordReceipt(partId: 'screen', quantity: 5);
+      expect(partially.status, PurchaseOrderStatus.partiallyReceived);
+      final complete = partially.recordReceipt(partId: 'battery', quantity: 2);
+      expect(complete.status, PurchaseOrderStatus.received);
+      expect(complete.isFullyReceived, isTrue);
+    });
+
+    test('rejects unknown and ambiguous part identifiers', () {
+      expect(
+        () => order().recordReceipt(partId: 'missing', quantity: 1),
+        throwsArgumentError,
+      );
+      final ambiguous = PurchaseOrder(
+        id: 'po-ambiguous',
+        supplierId: 'supplier-1',
+        status: PurchaseOrderStatus.submitted,
+        createdAt: DateTime.utc(2026, 12, 6),
+        lines: const [
+          PurchaseOrderLine(partId: 'same', description: 'A', quantity: 1, unitCostMinor: 1),
+          PurchaseOrderLine(partId: 'same', description: 'B', quantity: 1, unitCostMinor: 1),
+        ],
+      );
+      expect(
+        () => ambiguous.recordReceipt(partId: 'same', quantity: 1),
+        throwsArgumentError,
+      );
+    });
+
+    test('rejects receipt beyond remaining quantity and invalid order states', () {
+      expect(
+        () => order(received: 4).recordReceipt(partId: 'screen', quantity: 2),
+        throwsArgumentError,
+      );
+      expect(
+        () => order(status: PurchaseOrderStatus.draft)
+            .recordReceipt(partId: 'screen', quantity: 1),
+        throwsStateError,
+      );
+      expect(
+        () => order(status: PurchaseOrderStatus.cancelled)
+            .recordReceipt(partId: 'screen', quantity: 1),
+        throwsStateError,
+      );
+    });
+  });
+
 }
