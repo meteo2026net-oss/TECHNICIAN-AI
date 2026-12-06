@@ -3,7 +3,6 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'commerce_models.dart';
 import 'commerce_repository.dart';
-import '../workshop/workshop_models.dart';
 
 /// Supplier, invoice collection, and expense workspace.
 ///
@@ -135,7 +134,7 @@ class _CommerceManagementPageState extends State<CommerceManagementPage> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       DropdownButtonFormField<String>(
-                        value: supplierId,
+                        initialValue: supplierId,
                         isExpanded: true,
                         decoration: const InputDecoration(labelText: 'المورد *'),
                         items: suppliers.map((supplier) => DropdownMenuItem(
@@ -145,7 +144,7 @@ class _CommerceManagementPageState extends State<CommerceManagementPage> {
                       ),
                       const SizedBox(height: 12),
                       DropdownButtonFormField<String>(
-                        value: partId,
+                        initialValue: partId,
                         isExpanded: true,
                         decoration: const InputDecoration(labelText: 'الصنف *'),
                         items: inventory.map((part) => DropdownMenuItem(
