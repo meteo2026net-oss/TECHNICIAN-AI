@@ -45,6 +45,22 @@ class WorkshopRepository {
     return WorkshopCustomer.fromJson(row);
   }
 
+  Future<WorkshopCustomer> updateCustomer({
+    required String customerId,
+    required String name,
+    String? phone,
+    String? email,
+    String? notes,
+  }) async {
+    final row = await _client.from('customers').update({
+      'name': WorkshopInputValidator.requiredText(name, 'name', maxLength: 160),
+      'phone': WorkshopInputValidator.optionalText(phone, maxLength: 40),
+      'email': WorkshopInputValidator.optionalEmail(email),
+      'notes': WorkshopInputValidator.optionalText(notes),
+    }).eq('id', customerId).eq('owner_id', _ownerId).select().single();
+    return WorkshopCustomer.fromJson(row);
+  }
+
   Future<List<CustomerDevice>> listDevices() async {
     final rows = await _client
         .from('customer_devices')
@@ -76,6 +92,31 @@ class WorkshopRepository {
         .select()
         .single();
     return CustomerDevice.fromJson(row);
+  }
+
+  Future<CustomerDevice> updateDevice({
+    required String deviceId,
+    required String customerId,
+    required String deviceType,
+    required String brand,
+    required String model,
+    String? serialNumber,
+    String? notes,
+  }) async {
+    final row = await _client.from('customer_devices').update({
+      'customer_id': customerId,
+      'device_type': WorkshopInputValidator.requiredText(deviceType, 'deviceType', maxLength: 100),
+      'brand': WorkshopInputValidator.requiredText(brand, 'brand', maxLength: 100),
+      'model': WorkshopInputValidator.requiredText(model, 'model', maxLength: 120),
+      'serial_number': WorkshopInputValidator.optionalText(serialNumber, maxLength: 160),
+      'notes': WorkshopInputValidator.optionalText(notes),
+    }).eq('id', deviceId).eq('owner_id', _ownerId).select().single();
+    return CustomerDevice.fromJson(row);
+  }
+
+  Future<void> deleteDevice(String deviceId) async {
+    await _client.from('customer_devices').delete()
+        .eq('id', deviceId).eq('owner_id', _ownerId);
   }
 
   Future<List<WorkOrder>> listWorkOrders() async {
