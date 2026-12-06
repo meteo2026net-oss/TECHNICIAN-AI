@@ -20,7 +20,7 @@ EXPECTED_TABLES = {
     ),
     "organizations": (
         "organizations", "organization_members", "branches",
-        "branch_members", "specialty_subscriptions",
+        "branch_members", "specialty_subscriptions", "organization_invitations",
     ),
     "commerce": (
         "workshop_suppliers", "purchase_orders", "purchase_order_lines",
@@ -99,6 +99,50 @@ def main() -> None:
                 fail(f"{name}: SECURITY DEFINER must not be exposed in public")
         if "create schema if not exists private" not in sql.lower():
             fail(f"{name}: private schema declaration missing")
+
+    organizations = drafts["organizations"]
+    invitation_table = re.search(
+        r"create\s+table\s+if\s+not\s+exists\s+public\.organization_invitations\s*\([\s\S]*?\);",
+        organizations,
+        re.I,
+    )
+    if not invitation_table:
+        fail("organizations: invitation table definition missing")
+    for pattern, message in (
+        (r"invited_email\s+text\s+not\s+null", "invitations must bind to an email"),
+        (r"role\s+in\s*\('admin',\s*'manager',\s*'technician',\s*'accountant',\s*'viewer'\)", "invitations must not grant owner role"),
+        (r"expires_at\s+timestamptz\s+not\s+null", "invitations must expire"),
+    ):
+        if not re.search(pattern, invitation_table.group(0), re.I | re.S):
+            fail(message)
+
+    invite_accept = re.search(
+        r"create\s+or\s+replace\s+function\s+private\.accept_organization_invitation[\s\S]*?\$\$;",
+        organizations,
+        re.I,
+    )
+    if not invite_accept:
+        fail("organizations: invitation acceptance RPC missing")
+    for pattern, message in (
+        (r"security\s+definer", "invitation acceptance must be private SECURITY DEFINER"),
+        (r"set\s+search_path\s*=\s*''", "invitation acceptance must pin empty search_path"),
+        (r"auth\.uid\(\)", "invitation acceptance must derive caller identity"),
+        (r"email_confirmed_at\s+is\s+not\s+null", "invitation acceptance must require verified email"),
+        (r"invited_email\s*=\s*v_email", "invitation acceptance must match the verified email"),
+        (r"for\s+update", "invitation acceptance must lock the invitation"),
+        (r"expires_at\s*<=\s*now\(\)", "invitation acceptance must enforce expiry"),
+        (r"insert\s+into\s+public\.organization_members", "invitation acceptance must create membership"),
+        (r"update\s+public\.organization_invitations[\s\S]*?status\s*=\s*'accepted'", "invitation acceptance must consume the invitation"),
+    ):
+        if not re.search(pattern, invite_accept.group(0), re.I | re.S):
+            fail(message)
+
+    if not re.search(
+        r"create\s+or\s+replace\s+function\s+private\.is_active_org_manager[\s\S]*?security\s+definer[\s\S]*?set\s+search_path\s*=\s*''",
+        organizations,
+        re.I | re.S,
+    ):
+        fail("organizations: non-recursive manager RLS helper missing")
 
     hardening = drafts["commerce_hardening"]
     for table in ("purchase_orders", "purchase_order_lines", "workshop_invoices", "invoice_payments"):
