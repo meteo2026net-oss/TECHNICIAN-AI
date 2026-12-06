@@ -10,6 +10,18 @@ revoke insert, update, delete on public.purchase_order_lines from authenticated;
 revoke insert, update, delete on public.workshop_invoices from authenticated;
 revoke insert, update, delete on public.invoice_payments from authenticated;
 
+-- Column-level INSERT grants from the base design must also be revoked explicitly.
+revoke insert (owner_id, supplier_id, reference, notes)
+  on public.purchase_orders from authenticated;
+revoke insert (
+  owner_id, purchase_order_id, part_id, description, quantity, unit_cost_minor
+) on public.purchase_order_lines from authenticated;
+revoke insert (
+  owner_id, customer_id, work_order_id, subtotal_minor, tax_minor, total_minor, due_at
+) on public.workshop_invoices from authenticated;
+revoke insert (owner_id, invoice_id, amount_minor, method, reference)
+  on public.invoice_payments from authenticated;
+
 -- Read access remains governed by table grants and owner RLS policies.
 grant select on public.purchase_orders to authenticated;
 grant select on public.purchase_order_lines to authenticated;
