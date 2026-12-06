@@ -21,6 +21,7 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
   late Future<List<WorkOrder>> _orders;
   late Future<List<CustomerDevice>> _devices;
   late Future<List<InventoryPart>> _inventory;
+  final Set<String> _selectedSpecialtyIds = <String>{};
 
   @override
   void initState() {
@@ -353,6 +354,25 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
       SnackBar(content: Text(message)));
   }
 
+  Future<void> _openSpecialties() async {
+    final selectedIds = await Navigator.of(context).push<List<String>>(
+      MaterialPageRoute<List<String>>(
+        builder: (_) => SpecialtyCatalogPage(
+          initialSelectedIds: _selectedSpecialtyIds.toList(),
+        ),
+      ),
+    );
+    if (!mounted || selectedIds == null) return;
+    setState(() {
+      _selectedSpecialtyIds
+        ..clear()
+        ..addAll(selectedIds);
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('تم اعتماد ${selectedIds.length} تخصص في الجلسة الحالية. الحفظ الدائم يحتاج ربط الخادم.')),
+    );
+  }
+
   Future<void> _signOut() => Supabase.instance.client.auth.signOut();
 
   Widget _asyncList<T>({
@@ -402,10 +422,8 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
             icon: const Icon(Icons.business_outlined),
           ),
           IconButton(
-            tooltip: 'التخصصات الفنية',
-            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
-              builder: (_) => const SpecialtyCatalogPage(),
-            )),
+            tooltip: 'التخصصات الفنية (${_selectedSpecialtyIds.length} محدد)',
+            onPressed: _openSpecialties,
             icon: const Icon(Icons.category_outlined),
           ),
           IconButton(tooltip: 'تسجيل الخروج',
