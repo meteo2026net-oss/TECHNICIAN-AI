@@ -11,6 +11,7 @@ FILES = {
     "organizations": SCHEMA / "ORGANIZATION_MODEL_DRAFT.sql",
     "commerce": SCHEMA / "COMMERCE_SCHEMA_DRAFT.sql",
     "commerce_transactions": SCHEMA / "COMMERCE_TRANSACTIONS_RPC_DRAFT.sql",
+    "commerce_hardening": SCHEMA / "COMMERCE_PRIVILEGE_HARDENING_DRAFT.sql",
 }
 EXPECTED_TABLES = {
     "workshop": (
@@ -26,6 +27,7 @@ EXPECTED_TABLES = {
         "workshop_invoices", "invoice_payments", "workshop_expenses",
     ),
     "commerce_transactions": (),
+    "commerce_hardening": (),
 }
 
 def fail(message: str) -> None:
@@ -97,6 +99,32 @@ def main() -> None:
                 fail(f"{name}: SECURITY DEFINER must not be exposed in public")
         if "create schema if not exists private" not in sql.lower():
             fail(f"{name}: private schema declaration missing")
+
+    hardening = drafts["commerce_hardening"]
+    for table in ("purchase_orders", "purchase_order_lines", "workshop_invoices", "invoice_payments"):
+        if not re.search(
+            rf"revoke\s+insert\s*,\s*update\s*,\s*delete\s+on\s+public\.{table}\s+from\s+authenticated",
+            hardening,
+            re.I,
+        ):
+            fail(f"commerce hardening: direct authenticated writes remain enabled for {table}")
+        if not re.search(
+            rf"grant\s+select\s+on\s+public\.{table}\s+to\s+authenticated",
+            hardening,
+            re.I,
+        ):
+            fail(f"commerce hardening: authenticated read access missing for {table}")
+    for routine in (
+        "create_purchase_order", "submit_purchase_order",
+        "receive_purchase_order_line", "create_workshop_invoice",
+        "record_invoice_payment",
+    ):
+        if not re.search(
+            rf"grant\s+execute\s+on\s+function\s+public\.{routine}\s*\(",
+            hardening,
+            re.I,
+        ):
+            fail(f"commerce hardening: authenticated RPC execute grant missing for {routine}")
 
     transactions = drafts["commerce_transactions"]
     if "DESIGN DRAFT ONLY" not in transactions:
