@@ -274,6 +274,42 @@ class _OrganizationManagementPageState extends State<OrganizationManagementPage>
     }
   }
 
+  Future<void> _revokeInvitation(
+    OrganizationInvitation invitation,
+    OrganizationMembership membership,
+  ) async {
+    if (invitation.status != 'pending') return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('إلغاء الدعوة'),
+        content: Text('هل تريد إلغاء الدعوة المرسلة إلى ${invitation.email}؟'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('رجوع'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('إلغاء الدعوة'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      await _repository.revokeInvitation(invitation.id);
+      if (mounted) {
+        setState(() {
+          _invitations = _repository.listInvitations(membership.organizationId);
+        });
+        _message('تم إلغاء الدعوة.');
+      }
+    } catch (error) {
+      _message('تعذر إلغاء الدعوة: $error');
+    }
+  }
+
   Future<void> _acceptInvitation() async {
     final invitationId = TextEditingController();
     try {
@@ -491,15 +527,27 @@ class _OrganizationManagementPageState extends State<OrganizationManagementPage>
                           subtitle: Text(
                             '${_roleLabel(invitation.role)} • ${invitation.status} • تنتهي: ${invitation.expiresAt.toLocal().toString().split(' ').first}',
                           ),
-                          trailing: IconButton(
-                            tooltip: 'نسخ معرّف الدعوة',
-                            onPressed: () async {
-                              await Clipboard.setData(
-                                ClipboardData(text: invitation.id),
-                              );
-                              _message('تم نسخ معرّف الدعوة.');
-                            },
-                            icon: const Icon(Icons.copy),
+                          trailing: Wrap(
+                            spacing: 0,
+                            children: [
+                              IconButton(
+                                tooltip: 'نسخ معرّف الدعوة',
+                                onPressed: () async {
+                                  await Clipboard.setData(
+                                    ClipboardData(text: invitation.id),
+                                  );
+                                  _message('تم نسخ معرّف الدعوة.');
+                                },
+                                icon: const Icon(Icons.copy),
+                              ),
+                              if (invitation.status == 'pending' &&
+                                  {'owner', 'admin', 'manager'}.contains(selected.role))
+                                IconButton(
+                                  tooltip: 'إلغاء الدعوة',
+                                  onPressed: () => _revokeInvitation(invitation, selected),
+                                  icon: const Icon(Icons.cancel_outlined),
+                                ),
+                            ],
                           ),
                         ),
                       )).toList(growable: false),
