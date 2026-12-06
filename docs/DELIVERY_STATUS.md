@@ -164,3 +164,15 @@
 - commits: [validator](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/d454b9c20f7b5cf3ac5deb38c436fe4e38053a7c) و[repository integration](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/a847990119a76f9df70685d24c2bb1c80fda6c72).
 - الاختبارات أضيفت في commit منفصل؛ لا تعتبر ناجحة قبل اكتمال CI.
 - ما تزال هذه واجهة ومستودع أوليين مرتبطين بمخطط SQL غير مطبق؛ لا يوجد عزل فعلي للمؤسسات حتى تشغيل migrations واختبار RLS على قاعدة مستقلة.
+
+
+## تحقق CI إضافي — 2026-12-06
+- اكتمل التشغيل [#47587965932](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47587965932) على commit `bf36abd9b0c9879736b8b691415840a8e6efa96a` بنتيجة **success**.
+- نجح Flutter analyze والاختبارات، وبناء Debug APK وRelease test APK وAAB التجريبي ورفع الملفات الثلاثة.
+- artifacts المتاحة مؤقتاً حتى 2026-12-20:
+  - [Debug APK](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47587965932)
+  - [Release test APK](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47587965932)
+  - [Release test AAB](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47587965932)
+- هذا التشغيل أقدم من تغييرات AuthService والتحقق من المؤسسات والفروع اللاحقة؛ لا يُعد دليلاً على اختبار تلك التغييرات.
+- بدأ تشغيل [#47588579670](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47588579670) على commit اختبارات OrganizationInputValidator، وما يزال قيد التنفيذ؛ لم تظهر بعد نتيجة Analyze أو Test أو البناء.
+- لا يوجد تشغيل CI مرتبط حالياً بالـ commit الأحدث لتحديث حالة التسليم؛ لذلك لا تُعلن اختبارات أحدث التغييرات ناجحة حتى ظهور تشغيل مناسب.
