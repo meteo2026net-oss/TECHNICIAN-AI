@@ -249,6 +249,10 @@ class InventoryMovement {
 class WorkshopDashboardMetrics {
   const WorkshopDashboardMetrics({
     required this.openWorkOrders,
+    required this.receivedWorkOrders,
+    required this.diagnosingWorkOrders,
+    required this.awaitingApprovalWorkOrders,
+    required this.inProgressWorkOrders,
     required this.waitingForParts,
     required this.readyForDelivery,
     required this.lowStockParts,
@@ -256,6 +260,10 @@ class WorkshopDashboardMetrics {
   });
 
   final int openWorkOrders;
+  final int receivedWorkOrders;
+  final int diagnosingWorkOrders;
+  final int awaitingApprovalWorkOrders;
+  final int inProgressWorkOrders;
   final int waitingForParts;
   final int readyForDelivery;
   final int lowStockParts;
@@ -270,6 +278,18 @@ class WorkshopDashboardMetrics {
     return WorkshopDashboardMetrics(
       openWorkOrders: orders.where((order) =>
           !WorkOrderStatus.isTerminal(order.status)).length,
+      receivedWorkOrders: orders
+          .where((order) => order.status == WorkOrderStatus.received)
+          .length,
+      diagnosingWorkOrders: orders
+          .where((order) => order.status == WorkOrderStatus.diagnosing)
+          .length,
+      awaitingApprovalWorkOrders: orders
+          .where((order) => order.status == WorkOrderStatus.awaitingApproval)
+          .length,
+      inProgressWorkOrders: orders
+          .where((order) => order.status == WorkOrderStatus.inProgress)
+          .length,
       waitingForParts: orders
           .where((order) => order.status == WorkOrderStatus.awaitingPart)
           .length,
