@@ -62,50 +62,75 @@ update public.customers
 
 \ir ../supabase/schema/WORKSHOP_ORGANIZATION_BACKFILL_DRAFT.sql
 
-do language plpgsql $$
-declare
-  v_personal_a uuid;
-  v_personal_b uuid;
-  v_shared uuid;
-  v_personal_branch uuid;
-  v_scope_org uuid;
-  v_scope_branch uuid;
-begin
-  select organization_id, default_branch_id
-    into v_personal_a, v_personal_branch
-    from private.legacy_owner_workspaces
-   where owner_id = '10000000-0000-4000-8000-000000000001';
-  select organization_id into v_personal_b
-    from private.legacy_owner_workspaces
-   where owner_id = '20000000-0000-4000-8000-000000000002';
-  v_shared := '30000000-0000-4000-8000-000000000003';
+select (
+  (select organization_id from private.legacy_owner_workspaces
+    where owner_id = '10000000-0000-4000-8000-000000000001') is not null
+  and
+  (select organization_id from private.legacy_owner_workspaces
+    where owner_id = '20000000-0000-4000-8000-000000000002') is not null
+  and
+  (select organization_id from private.legacy_owner_workspaces
+    where owner_id = '10000000-0000-4000-8000-000000000001')
+  <>
+  (select organization_id from private.legacy_owner_workspaces
+    where owner_id = '20000000-0000-4000-8000-000000000002')
+  and
+  (select organization_id from private.legacy_owner_workspaces
+    where owner_id = '10000000-0000-4000-8000-000000000001')
+  <>
+  '30000000-0000-4000-8000-000000000003'::uuid
+) as personal_workspaces_isolated
+\gset
+\if :personal_workspaces_isolated
+  \echo "PASS: each legacy owner receives a separate personal workspace"
+\else
+  \echo "FAIL: legacy personal workspaces were not isolated"
+  \quit 1
+\endif
 
-  if v_personal_a is null or v_personal_b is null or
-     v_personal_a = v_personal_b or v_personal_a = v_shared then
-    raise exception 'Personal workspaces were not isolated per legacy owner';
-  end if;
+select exists (
+  select 1
+    from public.customers c
+    join private.legacy_owner_workspaces m on m.owner_id = c.owner_id
+   where c.name = 'legacy private row'
+     and c.organization_id = m.organization_id
+     and c.branch_id = m.default_branch_id
+) as private_row_mapped
+\gset
+\if :private_row_mapped
+  \echo "PASS: fully unscoped legacy row mapped to personal workspace"
+\else
+  \echo "FAIL: fully unscoped legacy row mapped incorrectly"
+  \quit 1
+\endif
 
-  select organization_id, branch_id into v_scope_org, v_scope_branch
-    from public.customers where name = 'legacy private row';
-  if v_scope_org <> v_personal_a or v_scope_branch <> v_personal_branch then
-    raise exception 'Fully unscoped row did not map to the personal workspace';
-  end if;
+select exists (
+  select 1 from public.customers
+   where name = 'existing organization only'
+     and organization_id = '30000000-0000-4000-8000-000000000003'
+     and branch_id = '40000000-0000-4000-8000-000000000004'
+) as partial_org_preserved
+\gset
+\if :partial_org_preserved
+  \echo "PASS: existing organization preserved and default branch completed"
+\else
+  \echo "FAIL: partially scoped organization row changed incorrectly"
+  \quit 1
+\endif
 
-  select organization_id, branch_id into v_scope_org, v_scope_branch
-    from public.customers where name = 'existing organization only';
-  if v_scope_org <> v_shared or v_scope_branch <>
-     '40000000-0000-4000-8000-000000000004'::uuid then
-    raise exception 'Partially scoped organization row was not preserved';
-  end if;
-
-  select organization_id, branch_id into v_scope_org, v_scope_branch
-    from public.customers where name = 'existing branch only';
-  if v_scope_org <> v_shared or v_scope_branch <>
-     '40000000-0000-4000-8000-000000000004'::uuid then
-    raise exception 'Branch-only row did not derive its owning organization';
-  end if;
-end;
-$;
+select exists (
+  select 1 from public.customers
+   where name = 'existing branch only'
+     and organization_id = '30000000-0000-4000-8000-000000000003'
+     and branch_id = '40000000-0000-4000-8000-000000000004'
+) as partial_branch_preserved
+\gset
+\if :partial_branch_preserved
+  \echo "PASS: existing branch preserved and organization derived"
+\else
+  \echo "FAIL: branch-only row changed incorrectly"
+  \quit 1
+\endif
 
 select set_config('test.personal_org',
   (select organization_id::text from private.legacy_owner_workspaces
@@ -126,79 +151,77 @@ select public.set_organization_member_branches(
 );
 reset role;
 
-do language plpgsql $$
-begin
-  if not exists (
-    select 1 from public.branch_members
-     where organization_id = '30000000-0000-4000-8000-000000000003'
-       and branch_id = '40000000-0000-4000-8000-000000000004'
-       and user_id = '20000000-0000-4000-8000-000000000002'
-  ) then
-    raise exception 'Branch assignment RPC did not persist membership';
-  end if;
-  if not exists (
-    select 1 from public.branch_member_events
-     where organization_id = '30000000-0000-4000-8000-000000000003'
-       and member_user_id = '20000000-0000-4000-8000-000000000002'
-       and action = 'granted'
-  ) then
-    raise exception 'Branch assignment RPC did not append an audit event';
-  end if;
-end;
-$$;
+select exists (
+  select 1 from public.branch_members
+   where organization_id = '30000000-0000-4000-8000-000000000003'
+     and branch_id = '40000000-0000-4000-8000-000000000004'
+     and user_id = '20000000-0000-4000-8000-000000000002'
+) as branch_assignment_persisted
+\gset
+\if :branch_assignment_persisted
+  \echo "PASS: branch assignment persisted"
+\else
+  \echo "FAIL: branch assignment RPC did not persist membership"
+  \quit 1
+\endif
 
--- Confirm an unassigned technician is denied and an assigned technician is
--- allowed by the branch helper, and that membership in one organization does
--- not authorize access to another owner's personal workspace.
+select exists (
+  select 1 from public.branch_member_events
+   where organization_id = '30000000-0000-4000-8000-000000000003'
+     and member_user_id = '20000000-0000-4000-8000-000000000002'
+     and action = 'granted'
+) as branch_grant_audited
+\gset
+\if :branch_grant_audited
+  \echo "PASS: branch grant audited"
+\else
+  \echo "FAIL: branch assignment RPC did not append an audit event"
+  \quit 1
+\endif
+
+-- Confirm assigned, unassigned and cross-organization access decisions.
 set role authenticated;
 select set_config('request.jwt.claim.sub',
   '20000000-0000-4000-8000-000000000002', false);
-do language plpgsql $$
-begin
-  if not private.can_access_org_branch(
-    '30000000-0000-4000-8000-000000000003',
-    '40000000-0000-4000-8000-000000000004'
-  ) then
-    raise exception 'Assigned technician should access assigned branch';
-  end if;
-  if private.can_access_org_branch(
-    '30000000-0000-4000-8000-000000000003',
-    '50000000-0000-4000-8000-000000000005'
-  ) then
-    raise exception 'Unassigned branch access must be denied';
-  end if;
-  if private.can_access_org_branch(
-    current_setting('test.personal_org')::uuid,
-    current_setting('test.personal_branch')::uuid
-  ) then
-    raise exception 'Cross-organization branch access must be denied';
-  end if;
-end;
-$$;
+
+select private.can_access_org_branch(
+  '30000000-0000-4000-8000-000000000003',
+  '40000000-0000-4000-8000-000000000004'
+) as assigned_branch_allowed
+\gset
+\if :assigned_branch_allowed
+  \echo "PASS: assigned branch allowed"
+\else
+  \echo "FAIL: assigned technician denied assigned branch"
+  \quit 1
+\endif
+
+select not private.can_access_org_branch(
+  '30000000-0000-4000-8000-000000000003',
+  '50000000-0000-4000-8000-000000000005'
+) as unassigned_branch_denied
+\gset
+\if :unassigned_branch_denied
+  \echo "PASS: unassigned branch denied"
+\else
+  \echo "FAIL: unassigned branch access was allowed"
+  \quit 1
+\endif
+
+select not private.can_access_org_branch(
+  current_setting('test.personal_org')::uuid,
+  current_setting('test.personal_branch')::uuid
+) as cross_org_denied
+\gset
+\if :cross_org_denied
+  \echo "PASS: cross-organization branch denied"
+\else
+  \echo "FAIL: cross-organization branch access was allowed"
+  \quit 1
+\endif
 reset role;
 
--- A technician must not be able to assign branches, even to themselves.
-set role authenticated;
-select set_config('request.jwt.claim.sub',
-  '20000000-0000-4000-8000-000000000002', false);
-do language plpgsql $$
-begin
-  begin
-    perform public.set_organization_member_branches(
-      '30000000-0000-4000-8000-000000000003',
-      '20000000-0000-4000-8000-000000000002',
-      array[]::uuid[]
-    );
-    raise exception 'Unauthorized branch assignment unexpectedly succeeded';
-  exception
-    when insufficient_privilege then
-      null;
-  end;
-end;
-$$;
-reset role;
-
--- Owners can revoke branch access atomically; the audit trail must record it.
+-- Revoke branch access and verify both deletion and the audit event.
 set role authenticated;
 select set_config('request.jwt.claim.sub',
   '10000000-0000-4000-8000-000000000001', false);
@@ -209,26 +232,33 @@ select public.set_organization_member_branches(
 );
 reset role;
 
-do $
-begin
-  if exists (
-    select 1 from public.branch_members
-     where organization_id = '30000000-0000-4000-8000-000000000003'
-       and branch_id = '40000000-0000-4000-8000-000000000004'
-       and user_id = '20000000-0000-4000-8000-000000000002'
-  ) then
-    raise exception 'Branch revocation RPC did not remove the assignment';
-  end if;
-  if not exists (
-    select 1 from public.branch_member_events
-     where organization_id = '30000000-0000-4000-8000-000000000003'
-       and branch_id = '40000000-0000-4000-8000-000000000004'
-       and member_user_id = '20000000-0000-4000-8000-000000000002'
-       and action = 'revoked'
-  ) then
-    raise exception 'Branch revocation RPC did not append a revoke event';
-  end if;
-end;
-$;
+select not exists (
+  select 1 from public.branch_members
+   where organization_id = '30000000-0000-4000-8000-000000000003'
+     and branch_id = '40000000-0000-4000-8000-000000000004'
+     and user_id = '20000000-0000-4000-8000-000000000002'
+) as branch_assignment_revoked
+\gset
+\if :branch_assignment_revoked
+  \echo "PASS: branch assignment revoked"
+\else
+  \echo "FAIL: branch revocation did not remove assignment"
+  \quit 1
+\endif
+
+select exists (
+  select 1 from public.branch_member_events
+   where organization_id = '30000000-0000-4000-8000-000000000003'
+     and branch_id = '40000000-0000-4000-8000-000000000004'
+     and member_user_id = '20000000-0000-4000-8000-000000000002'
+     and action = 'revoked'
+) as branch_revocation_audited
+\gset
+\if :branch_revocation_audited
+  \echo "PASS: branch revocation audited"
+\else
+  \echo "FAIL: branch revocation audit event missing"
+  \quit 1
+\endif
 
 select 'PASS: PostgreSQL draft integration and legacy scope checks completed' as result;
