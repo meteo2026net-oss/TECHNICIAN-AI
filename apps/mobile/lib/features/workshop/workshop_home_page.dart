@@ -505,6 +505,55 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
     }
   }
 
+  Future<void> _showInventoryHistory(InventoryPart part) async {
+    try {
+      final movements = await _repository.listInventoryMovements(part.id);
+      if (!mounted) return;
+      await showModalBottomSheet<void>(
+        context: context,
+        showDragHandle: true,
+        isScrollControlled: true,
+        builder: (sheetContext) => SafeArea(
+          child: SizedBox(
+            height: MediaQuery.sizeOf(sheetContext).height * 0.65,
+            child: movements.isEmpty
+                ? const Center(child: Text('لا توجد حركات مسجلة لهذا الصنف.'))
+                : ListView.separated(
+                    padding: const EdgeInsets.all(16),
+                    itemCount: movements.length,
+                    separatorBuilder: (_, __) => const Divider(),
+                    itemBuilder: (context, index) {
+                      final movement = movements[index];
+                      final date = movement.createdAt.toLocal();
+                      final timestamp =
+                          '${date.year}/${date.month.toString().padLeft(2, '0')}/${date.day.toString().padLeft(2, '0')} '
+                          '${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
+                      final isIncoming = movement.movementType == 'in';
+                      return ListTile(
+                        leading: Icon(
+                          isIncoming ? Icons.south_west : Icons.north_east,
+                          color: isIncoming
+                              ? Theme.of(context).colorScheme.primary
+                              : Theme.of(context).colorScheme.error,
+                        ),
+                        title: Text('${isIncoming ? 'إدخال' : 'صرف'} • ${movement.quantity}'),
+                        subtitle: Text([
+                          timestamp,
+                          if (movement.workOrderId != null)
+                            'أمر الصيانة: ${movement.workOrderId}',
+                          if ((movement.note ?? '').isNotEmpty) movement.note!,
+                        ].join(' • ')),
+                      );
+                    },
+                  ),
+          ),
+        ),
+      );
+    } catch (error) {
+      _showError('تعذر تحميل سجل المخزون: $error');
+    }
+  }
+
   Future<void> _issuePartToOrder(WorkOrder order) async {
     if (WorkOrderStatus.isTerminal(order.status)) {
       _showError('لا يمكن صرف قطع لأمر صيانة مغلق.');
@@ -949,12 +998,23 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
               'الرصيد: ${p.quantity} • حد إعادة الطلب: ${p.reorderLevel}'
               '${p.isOutOfStock ? ' • نفد المخزون' : p.isLowStock ? ' • مخزون منخفض' : ''}',
             ),
-            trailing: p.isLowStock
-              ? Icon(
-                  p.isOutOfStock ? Icons.remove_shopping_cart_outlined : Icons.warning_amber_rounded,
-                  color: Theme.of(context).colorScheme.error,
-                )
-              : null))),
+            trailing: Wrap(
+              spacing: 0,
+              children: [
+                IconButton(
+                  tooltip: 'سجل حركات المخزون',
+                  onPressed: () => _showInventoryHistory(p),
+                  icon: const Icon(Icons.history),
+                ),
+                if (p.isLowStock)
+                  Icon(
+                    p.isOutOfStock
+                        ? Icons.remove_shopping_cart_outlined
+                        : Icons.warning_amber_rounded,
+                    color: Theme.of(context).colorScheme.error,
+                  ),
+              ],
+            )))),
       ])),
       ]),
     );
