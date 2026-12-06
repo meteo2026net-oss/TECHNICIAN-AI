@@ -161,4 +161,15 @@ void main() {
       throwsArgumentError,
     );
   });
+
+  test('rejects issue quantity above PostgreSQL integer range before backend access', () {
+    expect(
+      repository.issuePartToWorkOrder(
+        workOrderId: 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee',
+        partId: '11111111-2222-4333-8444-555555555555',
+        quantity: 2147483648,
+      ),
+      throwsArgumentError,
+    );
+  });
 }
