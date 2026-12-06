@@ -50,7 +50,7 @@ class OrganizationInputValidator {
   static String email(String value) {
     final normalized = value.trim().toLowerCase();
     if (normalized.length > 320 ||
-        !RegExp(r'^[^@\\s]+@[^@\\s]+\\.[^@\\s]+).hasMatch(normalized)) {
+        !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(normalized)) {
       throw const FormatException('أدخل بريداً إلكترونياً صحيحاً.');
     }
     return normalized;
