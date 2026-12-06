@@ -89,4 +89,48 @@ void main() {
       throwsA(isA<AuthException>()),
     );
   });
+
+  test('rejects malformed invitation email before authentication', () async {
+    await expectLater(
+      repository.createInvitation(
+        organizationId: 'org-1',
+        email: 'not-an-email',
+        role: 'technician',
+      ),
+      throwsFormatException,
+    );
+  });
+
+  test('rejects owner role in invitation before authentication', () async {
+    await expectLater(
+      repository.createInvitation(
+        organizationId: 'org-1',
+        email: 'tech@example.com',
+        role: 'owner',
+      ),
+      throwsArgumentError,
+    );
+  });
+
+  test('rejects unsupported membership role before authentication', () async {
+    await expectLater(
+      repository.manageMember(
+        organizationId: 'org-1',
+        memberUserId: 'user-2',
+        newRole: 'superuser',
+      ),
+      throwsArgumentError,
+    );
+  });
+
+  test('still requires authentication for a valid invitation', () {
+    expect(
+      repository.createInvitation(
+        organizationId: 'org-1',
+        email: 'tech@example.com',
+        role: 'technician',
+      ),
+      throwsA(isA<AuthException>()),
+    );
+  });
 }
