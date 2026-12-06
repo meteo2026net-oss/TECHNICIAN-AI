@@ -564,3 +564,10 @@
 - أضيفت اختبارات لرفض ملاحظات طلب الشراء الطويلة، وملاحظات حركة المخزون الطويلة، ومعرّف المورد غير الصحيح في المصروف، ومرجع الدفع الطويل قبل المصادقة.
 - commits: [تعديل المستودع](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/fb1ee8596c023b98b0b9b342758992ec1c2f41e9) و[الاختبارات](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/6625eb0c7108c05913eff6ca8b0cdb9ffe94c75d).
 - التغييرات مرفوعة إلى main؛ لم تكتمل بعد اختبارات GitHub Actions لهذه الدفعة.
+
+
+## توحيد مطابقة أخطاء التحقق في اختبارات المستودعات — 2026-12-06
+- أظهرت مراجعة الاختبارات أن `WorkshopRepository` و`CommerceRepository` يعيدان `Future`، لذلك لا يجوز استخدام `throwsArgumentError` المتزامن عند توقع خطأ من استدعاء غير متزامن.
+- تم تحويل جميع توقعات `ArgumentError` في اختبارات مستودع الورشة والتجارة إلى `throwsA(isA<ArgumentError>())` حتى ينتظر الاختبار خطأ Future.
+- commits: [commerce tests](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/709f5361bdf7b37dfa384269cd5fe4d19aa092b1) و[workshop tests](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/2ed86808f249de0cd282810c28ca5a257fa4d934).
+- هذا تصحيح لطريقة الاختبار، ولا يثبت نجاحها قبل اكتمال CI.
