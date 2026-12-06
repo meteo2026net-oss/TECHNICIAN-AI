@@ -204,18 +204,10 @@ class WorkshopRepository {
     if (!WorkOrderStatus.isKnown(status)) {
       throw ArgumentError.value(status, 'status', 'حالة أمر الصيانة غير معروفة.');
     }
-    final ownerId = _ownerId;
-    final currentRows = await _client
-        .from('work_orders')
-        .select('status')
-        .eq('id', validatedWorkOrderId)
-        .eq('owner_id', ownerId)
-        .single();
-    final currentStatus = currentRows['status'] as String;
-    if (!WorkOrderStatus.canTransition(currentStatus, status)) {
-      throw ArgumentError.value(
-        status, 'status', 'انتقال حالة أمر الصيانة غير مسموح');
-    }
+    // The RPC locks the owned work order and validates the transition against
+    // its current status atomically. A client-side pre-read would introduce a
+    // time-of-check/time-of-use race and is not an authorization boundary.
+    _ownerId;
     await _client.rpc('transition_work_order_status', params: {
       'p_work_order_id': validatedWorkOrderId,
       'p_new_status': status,
