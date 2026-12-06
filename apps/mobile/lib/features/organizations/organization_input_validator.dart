@@ -46,4 +46,21 @@ class OrganizationInputValidator {
     }
     return normalized;
   }
+
+  static String email(String value) {
+    final normalized = value.trim().toLowerCase();
+    if (normalized.length > 320 ||
+        !RegExp(r'^[^@\\s]+@[^@\\s]+\\.[^@\\s]+).hasMatch(normalized)) {
+      throw const FormatException('أدخل بريداً إلكترونياً صحيحاً.');
+    }
+    return normalized;
+  }
+
+  static String role(String value, {bool allowOwner = false}) {
+    const roles = {'admin', 'manager', 'technician', 'accountant', 'viewer'};
+    if (!roles.contains(value) && !(allowOwner && value == 'owner')) {
+      throw ArgumentError.value(value, 'role', 'الدور غير مسموح.');
+    }
+    return value;
+  }
 }
