@@ -1,16 +1,31 @@
 -- DESIGN DRAFT ONLY — NOT A MIGRATION; NOT APPLIED TO SUPABASE.
 -- Safe staged backfill for legacy owner_id-based workshop/commerce records.
--- This file intentionally does not replace RLS policies or make columns NOT NULL.
--- It must be reviewed against a disposable database before becoming migrations.
+-- Each legacy owner receives a dedicated personal workspace, separate from
+-- any organization they may already own or participate in. This prevents
+-- silently moving private legacy data into an existing shared organization.
+-- This draft does not replace RLS policies or make scope columns NOT NULL.
+-- Review against a disposable PostgreSQL database before creating migrations.
 
 begin;
+
+create table if not exists private.legacy_owner_workspaces (
+  owner_id uuid primary key references auth.users(id) on delete restrict,
+  organization_id uuid not null unique,
+  default_branch_id uuid not null unique,
+  created_at timestamptz not null default now(),
+  foreign key (organization_id)
+    references public.organizations(id) on delete restrict,
+  foreign key (default_branch_id, organization_id)
+    references public.branches(id, organization_id) on delete restrict
+);
+revoke all on table private.legacy_owner_workspaces from public, anon, authenticated;
 
 do $$
 declare
   v_owner uuid;
+  v_organization_id uuid;
+  v_branch_id uuid;
 begin
-  -- Preserve every existing owner_id dataset by assigning it to a personal
-  -- organization only when the user has no organization they created.
   for v_owner in
     select distinct owner_id
       from (
@@ -30,57 +45,33 @@ begin
       ) owners
      where owner_id is not null
   loop
+    -- Use a dedicated mapping instead of organizations.created_by: one owner
+    -- may already own several shared organizations with unrelated members.
     if not exists (
-      select 1 from public.organizations o where o.created_by = v_owner
+      select 1 from private.legacy_owner_workspaces m
+       where m.owner_id = v_owner
     ) then
       insert into public.organizations (name, created_by)
-      values ('ورشة شخصية', v_owner);
+      values ('مساحة شخصية للبيانات السابقة', v_owner)
+      returning id into v_organization_id;
+
+      insert into public.organization_members (
+        organization_id, user_id, role, membership_status
+      ) values (
+        v_organization_id, v_owner, 'owner', 'active'
+      );
+
+      insert into public.branches (organization_id, name, code, is_default)
+      values (v_organization_id, 'الفرع الرئيسي', 'LEGACY-MAIN', true)
+      returning id into v_branch_id;
+
+      insert into private.legacy_owner_workspaces (
+        owner_id, organization_id, default_branch_id
+      ) values (
+        v_owner, v_organization_id, v_branch_id
+      );
     end if;
   end loop;
-
-  -- Ensure the creator's membership is represented without overwriting any
-  -- existing role or status assigned by organization administration.
-  insert into public.organization_members (
-    organization_id, user_id, role, membership_status
-  )
-  select o.id, o.created_by, 'owner', 'active'
-    from public.organizations o
-   where exists (
-     select 1
-       from (
-         select owner_id from public.customers
-         union select owner_id from public.work_orders
-         union select owner_id from public.work_order_status_history
-         union select owner_id from public.parts_inventory
-         union select owner_id from public.customer_devices
-         union select owner_id from public.inventory_movements
-         union select owner_id from public.workshop_suppliers
-         union select owner_id from public.purchase_orders
-         union select owner_id from public.purchase_order_lines
-         union select owner_id from public.purchase_order_receipts
-         union select owner_id from public.workshop_invoices
-         union select owner_id from public.invoice_payments
-         union select owner_id from public.workshop_expenses
-       ) owners
-      where owners.owner_id = o.created_by
-   )
-  on conflict (organization_id, user_id) do nothing;
-
-  -- Every legacy organization receives a default branch if it does not
-  -- already have one. Existing branches and assignments are left untouched.
-  insert into public.branches (organization_id, name, code, is_default)
-  select o.id, 'الفرع الرئيسي', null, true
-    from public.organizations o
-   where exists (
-     select 1 from public.organization_members m
-      where m.organization_id = o.id
-        and m.user_id = o.created_by
-        and m.role = 'owner'
-   )
-     and not exists (
-       select 1 from public.branches b
-        where b.organization_id = o.id and b.is_default
-     );
 end;
 $$;
 
@@ -88,17 +79,11 @@ do $$
 declare
   v_table text;
   v_owner_map text := $map$
-    select distinct on (o.created_by)
-      o.created_by as owner_id, o.id as organization_id, b.id as branch_id
-    from public.organizations o
-    join public.organization_members m
-      on m.organization_id = o.id
-     and m.user_id = o.created_by
-     and m.role = 'owner'
-     and m.membership_status = 'active'
-    join public.branches b
-      on b.organization_id = o.id and b.is_default
-    order by o.created_by, o.created_at, o.id
+    select
+      m.owner_id,
+      m.organization_id,
+      m.default_branch_id as branch_id
+    from private.legacy_owner_workspaces m
   $map$;
   v_tables text[] := array[
     'customers', 'work_orders', 'work_order_status_history',
