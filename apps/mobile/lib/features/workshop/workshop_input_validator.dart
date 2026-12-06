@@ -7,7 +7,7 @@ class WorkshopInputValidator {
     int maxLength = 180,
   }) {
     final normalized = value.trim();
-    if (normalized.isEmpty || normalized.length > maxLength) {
+    if (normalized.isEmpty || normalized.runes.length > maxLength) {
       throw ArgumentError.value(
         value,
         field,
