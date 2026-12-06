@@ -46,6 +46,64 @@ void main() {
     });
   });
 
+  group('CommerceInputValidator', () {
+    test('validates purchase order line fields and receipt bounds', () {
+      CommerceInputValidator.validatePurchaseOrderLine(
+        partId: 'part-1',
+        description: 'Screen',
+        quantity: 4,
+        unitCostMinor: 1200,
+        receivedQuantity: 2,
+      );
+      expect(
+        () => CommerceInputValidator.validatePurchaseOrderLine(
+          partId: 'part-1',
+          description: 'Screen',
+          quantity: 0,
+          unitCostMinor: 1200,
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        () => CommerceInputValidator.validatePurchaseOrderLine(
+          partId: 'part-1',
+          description: 'Screen',
+          quantity: 4,
+          unitCostMinor: -1,
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        () => CommerceInputValidator.validatePurchaseOrderLine(
+          partId: 'part-1',
+          description: 'Screen',
+          quantity: 4,
+          unitCostMinor: 1200,
+          receivedQuantity: 5,
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    test('validates supplier name and optional email', () {
+      CommerceInputValidator.validateSupplier(
+        name: '  Parts supplier ',
+        email: 'parts@example.com',
+      );
+      expect(
+        () => CommerceInputValidator.validateSupplier(name: ' '),
+        throwsArgumentError,
+      );
+      expect(
+        () => CommerceInputValidator.validateSupplier(
+          name: 'Supplier',
+          email: 'not-an-email',
+        ),
+        throwsArgumentError,
+      );
+    });
+  });
+
   group('PurchaseOrderStatus', () {
     test('allows only defined transitions', () {
       expect(PurchaseOrderStatus.canTransition(
