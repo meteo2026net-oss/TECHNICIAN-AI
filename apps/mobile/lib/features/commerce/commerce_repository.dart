@@ -104,17 +104,7 @@ class CommerceRepository {
   }) async {
     _requireAuthenticated();
     CommerceInputValidator.requiredText(supplierId, 'supplierId');
-    if (lines.isEmpty) {
-      throw ArgumentError.value(lines, 'lines', 'يجب إضافة بند واحد على الأقل.');
-    }
-    for (final line in lines) {
-      CommerceInputValidator.validatePurchaseOrderLine(
-        partId: line.partId,
-        description: line.description,
-        quantity: line.quantity,
-        unitCostMinor: line.unitCostMinor,
-      );
-    }
+    CommerceInputValidator.validatePurchaseOrderLines(lines);
     final id = await _client.rpc('create_purchase_order', params: {
       'p_supplier_id': supplierId,
       'p_reference': _optionalText(reference, 120),
