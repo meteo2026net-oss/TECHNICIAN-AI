@@ -360,8 +360,8 @@ class WorkshopExpense {
 
 /// Server-aggregated month-to-date workshop financial summary.
 /// Values are minor currency units; this is not a client-side ledger preview.
-class WorkshopFinancialSummary {
-  const WorkshopFinancialSummary({
+class WorkshopFinancialReport {
+  const WorkshopFinancialReport({
     required this.invoicedMinor,
     required this.receivedMinor,
     required this.outstandingMinor,
@@ -379,8 +379,8 @@ class WorkshopFinancialSummary {
 
   int get netCashMinor => receivedMinor - expensesMinor;
 
-  factory WorkshopFinancialSummary.fromJson(Map<String, dynamic> json) =>
-      WorkshopFinancialSummary(
+  factory WorkshopFinancialReport.fromJson(Map<String, dynamic> json) =>
+      WorkshopFinancialReport(
         invoicedMinor: (json['invoiced_minor'] as num).toInt(),
         receivedMinor: (json['received_minor'] as num).toInt(),
         outstandingMinor: (json['outstanding_minor'] as num).toInt(),
