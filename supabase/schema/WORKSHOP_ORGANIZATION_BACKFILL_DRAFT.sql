@@ -405,7 +405,7 @@ $$;
 -- The data gate above ensures all existing rows are complete before validation.
 -- NOT VALID avoids an immediate table scan during ADD; VALIDATE below confirms
 -- the complete backfilled data set. The constraint protects subsequent writes.
-do $
+do $$
 declare
   v_table text;
   v_constraint text;
@@ -436,7 +436,7 @@ begin
     );
   end loop;
 end;
-$;
+$$;
 
 -- Deliberately not setting NOT NULL or replacing policies here. Those are
 -- separate reviewed steps after application repositories carry explicit
