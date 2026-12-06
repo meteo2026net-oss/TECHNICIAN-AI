@@ -51,6 +51,13 @@ void main() {
     );
   });
 
+  test('blocks purchase order submission when no authenticated session exists', () {
+    expect(
+      repository.submitPurchaseOrder('order-1'),
+      throwsA(isA<AuthException>()),
+    );
+  });
+
   test('blocks purchase order reads when no authenticated session exists', () {
     expect(repository.listPurchaseOrders(), throwsA(isA<AuthException>()));
   });
