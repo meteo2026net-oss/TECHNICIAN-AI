@@ -202,6 +202,16 @@ class CustomerDevice {
         serialNumber: json['serial_number'] as String?,
         notes: json['notes'] as String?,
       );
+
+  /// Only client-editable fields. Owner and row identifiers are server-owned.
+  Map<String, dynamic> toInsertJson() => {
+        'customer_id': customerId,
+        'device_type': deviceType,
+        'brand': brand,
+        'model': model,
+        'serial_number': serialNumber,
+        'notes': notes,
+      };
 }
 
 class InventoryMovement {
