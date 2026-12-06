@@ -77,4 +77,37 @@ void main() {
       );
     });
   });
+  group('WorkshopInputValidator.optionalEmail', () {
+    test('normalizes blank optional email to null', () {
+      expect(WorkshopInputValidator.optionalEmail(null), isNull);
+      expect(WorkshopInputValidator.optionalEmail('   '), isNull);
+    });
+
+    test('trims a valid email address', () {
+      expect(
+        WorkshopInputValidator.optionalEmail('  customer@example.com  '),
+        'customer@example.com',
+      );
+    });
+
+    test('rejects malformed email addresses', () {
+      expect(
+        () => WorkshopInputValidator.optionalEmail('not-an-email'),
+        throwsArgumentError,
+      );
+      expect(
+        () => WorkshopInputValidator.optionalEmail('customer@invalid'),
+        throwsArgumentError,
+      );
+    });
+
+    test('rejects email addresses longer than 254 characters', () {
+      final localPart = List.filled(250, 'a').join();
+      expect(
+        () => WorkshopInputValidator.optionalEmail('$localPart@example.com'),
+        throwsArgumentError,
+      );
+    });
+  });
+
 }
