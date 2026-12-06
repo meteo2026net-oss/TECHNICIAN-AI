@@ -10,6 +10,8 @@ class InvoiceSettlement {
     required this.paidMinor,
   });
 
+  static const int _maxSafeMinor = 0x7FFFFFFFFFFFFFFF;
+
   final int invoiceTotalMinor;
   final int paidMinor;
 
@@ -25,18 +27,27 @@ class InvoiceSettlement {
     required WorkshopInvoice invoice,
     required Iterable<InvoicePayment> payments,
   }) {
-    if (invoice.totalMinor < 0) {
-      throw ArgumentError.value(invoice.totalMinor, 'invoice.totalMinor');
+    if (invoice.totalMinor < 0 || invoice.totalMinor > _maxSafeMinor) {
+      throw ArgumentError.value(
+        invoice.totalMinor,
+        'invoice.totalMinor',
+        'إجمالي الفاتورة خارج النطاق العددي المسموح.',
+      );
     }
 
     var paid = 0;
     for (final payment in payments) {
       if (payment.invoiceId != invoice.id) continue;
-      if (payment.amountMinor <= 0) {
+      if (payment.amountMinor <= 0 || payment.amountMinor > _maxSafeMinor) {
         throw ArgumentError.value(
           payment.amountMinor,
           'payment.amountMinor',
-          'يجب أن تكون قيمة الدفعة أكبر من صفر.',
+          'يجب أن تكون قيمة الدفعة موجبة وضمن النطاق العددي المسموح.',
+        );
+      }
+      if (paid > _maxSafeMinor - payment.amountMinor) {
+        throw ArgumentError(
+          'مجموع الدفعات يتجاوز الحد العددي المسموح.',
         );
       }
       paid += payment.amountMinor;
