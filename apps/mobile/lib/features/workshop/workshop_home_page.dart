@@ -108,6 +108,9 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
       final orders = (values[1] as List<WorkOrder>)
           .where((order) => order.customerId == customer.id)
           .toList(growable: false);
+      final devicesById = {
+        for (final device in devices) device.id: device,
+      };
       await showDialog<void>(
         context: context,
         builder: (dialogContext) => AlertDialog(
@@ -142,13 +145,21 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
                   if (orders.isEmpty)
                     const Text('لا توجد أوامر صيانة لهذا العميل.')
                   else
-                    ...orders.map((order) => ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: const Icon(Icons.build_outlined),
-                      title: Text(order.title),
-                      subtitle: Text(WorkOrderStatus.labelAr(order.status)),
-                      dense: true,
-                    )),
+                    ...orders.map((order) {
+                      final device = order.deviceId == null
+                          ? null
+                          : devicesById[order.deviceId];
+                      return ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: const Icon(Icons.build_outlined),
+                        title: Text(order.title),
+                        subtitle: Text(
+                          '${WorkOrderStatus.labelAr(order.status)}'
+                          '${device == null ? '' : ' • ${device.brand} ${device.model}'}',
+                        ),
+                        dense: true,
+                      );
+                    }),
                 ],
               ),
             ),
