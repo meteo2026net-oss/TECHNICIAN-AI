@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Static guardrails for SQL design drafts; this is not a PostgreSQL test."""
+"""Static SQL draft and atomic commerce RPC guardrails; not a PostgreSQL test."""
 from pathlib import Path
 import re
 import sys
