@@ -579,3 +579,11 @@
 - التشغيل [#47626965898](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47626965898) اجتاز Analyze وTest (235 اختباراً ناجحاً) وفشل فقط في تنزيل تبعيات Gradle أثناء بناء Debug بسبب استجابة Maven Central HTTP 429 (Too Many Requests)، وليس بسبب فشل Dart أو الاختبارات.
 - أضيفت إعادة محاولة حتى ثلاث مرات مع فواصل انتظار متزايدة لبناء Debug وRelease APK وAAB لمعالجة throttling المؤقت في تنزيل التبعيات: [commit 84d1097](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/84d109792b0a899710428e9fb0d930b7b7d31956). ننتظر تحقق CI بعد هذا التعديل.
 - لا تزال قاعدة البيانات الخلفية غير منشورة؛ فحص SQL في CI ثابت/نصي فقط ولا يعادل تشغيل PostgreSQL أو اختبار RLS فعلي.
+
+ 
+## سجل القطع المصروفة لكل أمر صيانة — 2026-12-06
+- أضيف إلى `CommerceRepository` استعلام `listWorkOrderInventoryMovements(workOrderId)` لقراءة حركات المخزون المرتبطة بأمر صيانة محدد.
+- يعيد السجل نماذج `InventoryMovement` typed مع معرف القطعة، الأمر، نوع الحركة، الكمية، الملاحظة والتاريخ؛ يفرض نطاق المالك صراحة ويترك العزل النهائي لـRLS على الخادم.
+- أضيف اختبار لرفض UUID غير صالح قبل المصادقة واختبار لمنع القراءة دون جلسة.
+- التغيير يتيح عرض سجل القطع المستهلكة لكل أمر، لكنه لا يحسب تكلفة الإصلاح؛ مخطط المخزون الحالي لا يحفظ تكلفة وحدة/تكلفة صرف تاريخية، ويجب تصميمها قبل ربطها بالمحاسبة حتى لا تُستنتج تكلفة غير موثوقة.
+- commits: [repository](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/6f4660e783dd0149cc07e82e7c84b342b002f564) و[tests](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/874bcb70cc145b8086cbe5893a1a9275f3e6c4f1).
