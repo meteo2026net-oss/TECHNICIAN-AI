@@ -1,38 +1,26 @@
 /// Client-side validation for purchasing and accounting inputs.
-///
 /// Server-side validation remains mandatory for persisted transactions.
 abstract final class CommerceInputValidator {
   static String requiredText(String value, String field,
       {int maxLength = 180}) {
     final normalized = value.trim();
     if (normalized.isEmpty || normalized.runes.length > maxLength) {
-      throw ArgumentError.value(
-        value,
-        field,
-        'القيمة مطلوبة ويجب ألا تتجاوز $maxLength محرفاً.',
-      );
+      throw ArgumentError.value(value, field,
+          'القيمة مطلوبة ويجب ألا تتجاوز $maxLength محرفاً.');
     }
     return normalized;
   }
 
   static int positiveAmountMinor(int value, String field) {
     if (value <= 0) {
-      throw ArgumentError.value(
-        value,
-        field,
-        'يجب أن يكون المبلغ أكبر من صفر.',
-      );
+      throw ArgumentError.value(value, field, 'يجب أن يكون المبلغ أكبر من صفر.');
     }
     return value;
   }
 
   static int nonNegativeAmountMinor(int value, String field) {
     if (value < 0) {
-      throw ArgumentError.value(
-        value,
-        field,
-        'لا يمكن أن يكون المبلغ سالباً.',
-      );
+      throw ArgumentError.value(value, field, 'لا يمكن أن يكون المبلغ سالباً.');
     }
     return value;
   }
@@ -72,10 +60,7 @@ abstract final class CommerceInputValidator {
     requiredText(description, 'description');
     if (quantity <= 0) {
       throw ArgumentError.value(
-        quantity,
-        'quantity',
-        'يجب أن تكون الكمية أكبر من صفر.',
-      );
+        quantity, 'quantity', 'يجب أن تكون الكمية أكبر من صفر.');
     }
     nonNegativeAmountMinor(unitCostMinor, 'unitCostMinor');
     validReceivedQuantity(receivedQuantity, quantity);
@@ -87,26 +72,17 @@ abstract final class CommerceInputValidator {
     String? phone,
   }) {
     requiredText(name, 'name', maxLength: 180);
-
     if (email != null && email.trim().isNotEmpty) {
       final normalized = email.trim();
       if (normalized.length > 254 ||
-          !RegExp(r'^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$')
+          !RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$')
               .hasMatch(normalized)) {
         throw ArgumentError.value(
-          email,
-          'email',
-          'صيغة البريد الإلكتروني غير صحيحة.',
-        );
+          email, 'email', 'صيغة البريد الإلكتروني غير صحيحة.');
       }
     }
-
     if (phone != null && phone.trim().length > 40) {
-      throw ArgumentError.value(
-        phone,
-        'phone',
-        'رقم الهاتف طويل جداً.',
-      );
+      throw ArgumentError.value(phone, 'phone', 'رقم الهاتف طويل جداً.');
     }
   }
 }
