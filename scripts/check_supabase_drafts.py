@@ -219,6 +219,40 @@ def main() -> None:
         fail("commerce transactions: clients must not insert receipt ledger rows directly")
 
 
+    issue_part = re.search(
+        r"create\s+or\s+replace\s+function\s+private\.issue_part_to_work_order[\s\S]*?\$\$;",
+        transactions,
+        re.I,
+    )
+    if not issue_part:
+        fail("commerce transactions: work-order part issue RPC body missing")
+    for pattern, message in (
+        (r"security\s+definer", "part issue must be a private SECURITY DEFINER routine"),
+        (r"set\s+search_path\s*=\s*''", "part issue must pin an empty search_path"),
+        (r"auth\.uid\(\)", "part issue must derive identity from auth.uid()"),
+        (r"for\s+update", "part issue must lock work order and inventory item"),
+        (r"v_order_status\s+in\s*\('delivered'\s*,\s*'cancelled'\)", "part issue must reject closed work orders"),
+        (r"v_current_quantity\s*<\s*p_quantity", "part issue must prevent negative inventory"),
+        (r"update\s+public\.parts_inventory", "part issue must update inventory atomically"),
+        (r"insert\s+into\s+public\.inventory_movements", "part issue must write an inventory ledger row"),
+        (r"work_order_id", "part issue must link the ledger to its work order"),
+    ):
+        if not re.search(pattern, issue_part.group(0), re.I | re.S):
+            fail(message)
+
+    if not re.search(
+        r"alter\s+table\s+public\.inventory_movements\s+add\s+column\s+if\s+not\s+exists\s+work_order_id",
+        transactions,
+        re.I,
+    ):
+        fail("commerce transactions: inventory movement work-order link missing")
+    if not re.search(
+        r"create\s+or\s+replace\s+function\s+public\.issue_part_to_work_order[\s\S]*?security\s+invoker",
+        transactions,
+        re.I | re.S,
+    ):
+        fail("commerce transactions: public invoker wrapper missing for part issue")
+
     cancellation = re.search(
         r"create\s+or\s+replace\s+function\s+private\.cancel_purchase_order[\s\S]*?\$\$;",
         transactions,
