@@ -47,6 +47,28 @@ class CommerceRepository {
     }) as String;
   }
 
+  Future<String> recordInventoryMovement({
+    required String partId,
+    required String movementType,
+    required int quantity,
+    String? note,
+  }) async {
+    _requireAuthenticated();
+    CommerceInputValidator.requiredText(partId, 'partId');
+    if (movementType != 'in' && movementType != 'out') {
+      throw ArgumentError.value(movementType, 'movementType');
+    }
+    if (quantity <= 0) {
+      throw ArgumentError.value(quantity, 'quantity');
+    }
+    return await _client.rpc('record_inventory_movement', params: {
+      'p_part_id': partId,
+      'p_movement_type': movementType,
+      'p_quantity': quantity,
+      'p_note': _optionalText(note, 500),
+    }) as String;
+  }
+
   Future<List<InventoryPart>> listInventoryParts() async {
     _requireAuthenticated();
     final rows = await _client
