@@ -110,7 +110,7 @@ returns uuid
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   v_user_id uuid := auth.uid();
   v_organization_id uuid;
@@ -137,7 +137,7 @@ begin
 
   return v_organization_id;
 end;
-$;
+$$;
 
 revoke all on function public.create_organization_with_owner(text)
   from public, anon;
