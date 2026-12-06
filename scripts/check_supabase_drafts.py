@@ -123,6 +123,14 @@ def main() -> None:
         if not re.search(pattern, inventory_receipt.group(0), re.I | re.S):
             fail(message)
 
+    for pattern, message in (
+        (r"alter\\s+table\\s+public\\.work_orders\\s+add\\s+column\\s+if\\s+not\\s+exists\\s+device_id\\s+uuid", "work orders must support an optional registered device"),
+        (r"unique\\s*\\(id,\\s*owner_id,\\s*customer_id\\)", "customer devices must expose the composite ownership key"),
+        (r"foreign\\s+key\\s*\\(device_id,\\s*owner_id,\\s*customer_id\\)[\\s\\S]*?references\\s+public\\.customer_devices\\s*\\(id,\\s*owner_id,\\s*customer_id\\)", "repair orders must bind the selected device to the same customer and owner"),
+    ):
+        if not re.search(pattern, workshop, re.I | re.S):
+            fail(message)
+
     organizations = drafts["organizations"]
     invitation_table = re.search(
         r"create\s+table\s+if\s+not\s+exists\s+public\.organization_invitations\s*\([\s\S]*?\);",
