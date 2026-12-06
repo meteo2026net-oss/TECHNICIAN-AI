@@ -514,8 +514,18 @@ select exists (
 \endif
 
 -- Suspended memberships must lose every organization/branch capability.
--- Apply the status change as the migration/test owner, then exercise RLS and
--- the authorization predicates as the suspended authenticated user.
+-- Preserve the self-readable membership/assignment rows so the user can see
+-- their own suspended status, while active authorization predicates deny use.
+set role authenticated;
+select set_config('request.jwt.claim.sub',
+  '10000000-0000-4000-8000-000000000001', false);
+select public.set_organization_member_branches(
+  '30000000-0000-4000-8000-000000000003',
+  '20000000-0000-4000-8000-000000000002',
+  array['40000000-0000-4000-8000-000000000004']::uuid[]
+);
+reset role;
+
 update public.organization_members
    set membership_status = 'suspended'
  where organization_id = '30000000-0000-4000-8000-000000000003'
@@ -559,25 +569,25 @@ select not private.can_manage_org_branch(
   \quit 1
 \endif
 
-select count(*) = 0 as suspended_member_row_hidden
+select count(*) = 1 as suspended_member_can_read_own_status
   from public.organization_members
  where organization_id = '30000000-0000-4000-8000-000000000003'
 \gset
-\if :suspended_member_row_hidden
-  \echo "PASS: suspended member cannot read organization membership"
+\if :suspended_member_can_read_own_status
+  \echo "PASS: suspended member can still read own membership status"
 \else
-  \echo "FAIL: suspended member can still read organization membership"
+  \echo "FAIL: suspended member cannot read own membership status"
   \quit 1
 \endif
 
-select count(*) = 0 as suspended_assignment_hidden
+select count(*) = 1 as suspended_member_can_read_own_assignment
   from public.branch_members
  where organization_id = '30000000-0000-4000-8000-000000000003'
 \gset
-\if :suspended_assignment_hidden
-  \echo "PASS: suspended member cannot read branch assignments"
+\if :suspended_member_can_read_own_assignment
+  \echo "PASS: suspended member can inspect own branch assignment without access rights"
 \else
-  \echo "FAIL: suspended member can still read branch assignments"
+  \echo "FAIL: suspended member cannot inspect own branch assignment"
   \quit 1
 \endif
 
