@@ -270,6 +270,25 @@ void main() {
       );
     });
 
+    test('rejects payment methods longer than the database limit and amounts above BIGINT', () {
+      expect(
+        () => CommerceInputValidator.validatePayment(
+          invoiceId: 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee',
+          amountMinor: 2500,
+          method: 'x' * 41,
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        () => CommerceInputValidator.validatePayment(
+          invoiceId: 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee',
+          amountMinor: 0x7FFFFFFFFFFFFFFF + 1,
+          method: 'cash',
+        ),
+        throwsArgumentError,
+      );
+    });
+
     test('rejects missing identity, non-positive amount and method', () {
       expect(
         () => CommerceInputValidator.validatePayment(
