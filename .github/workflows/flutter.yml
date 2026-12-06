@@ -70,3 +70,14 @@ jobs:
           path: apps/mobile/build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
           retention-days: 14
+
+      - name: Build Android App Bundle (test signing)
+        run: flutter build appbundle --release
+
+      - name: Upload release test App Bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: technician-ai-release-test-aab
+          path: apps/mobile/build/app/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          retention-days: 14
