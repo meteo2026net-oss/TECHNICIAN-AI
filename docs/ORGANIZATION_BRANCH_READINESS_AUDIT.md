@@ -94,3 +94,9 @@
 - اجتاز job PostgreSQL في [#598](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47712416513) اختبار قراءة `branch_member_events`: المدير النشط يستطيع قراءة أحداث التدقيق ضمن المؤسسة، بينما لا يستطيع الفني قراءة سجل التدقيق الإداري.
 - نجحت أيضاً في التشغيل نفسه خطوات SQL guard وFlutter Analyze واختبارات Flutter؛ اكتمل بناء Debug APK ورفع artifact بحجم 72,499,583 bytes. كان بناء Release test APK وAAB ما يزال جارياً عند آخر تحقق.
 - يظل الاختبار على PostgreSQL 16 مؤقتاً مع auth shim؛ لا يثبت تشغيل Supabase حي ولا يضيف RLS لجداول التشغيل الاثني عشر.
+
+ 
+## اكتمال اختبار رؤية سجل تدقيق الفروع — #598
+- اكتمل تشغيل [#598](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47712416513) بنجاح كامل، بما في ذلك PostgreSQL وFlutter Analyze واختبارات Flutter وبناء Android للـ Debug وRelease test APK وAAB.
+- في PostgreSQL: المدير يرى أحداث تدقيق تعيينات الفروع داخل المؤسسة التي يديرها، والفني لا يرى هذه الأحداث.
+- هذا إثبات لسياسة سجل التدقيق على قاعدة PostgreSQL مؤقتة، وليس على مشروع Supabase إنتاجي.
