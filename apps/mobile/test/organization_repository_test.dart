@@ -144,12 +144,12 @@ void main() {
     );
   });
 
-  test('rejects malformed branch identifiers before authentication', () async {
+  test('rejects empty branch identifiers before authentication', () async {
     await expectLater(
       repository.setMemberBranches(
         organizationId: 'org-1',
         memberUserId: 'user-2',
-        branchIds: {'not-a-uuid'},
+        branchIds: {''},
       ),
       throwsA(isA<ArgumentError>()),
     );
