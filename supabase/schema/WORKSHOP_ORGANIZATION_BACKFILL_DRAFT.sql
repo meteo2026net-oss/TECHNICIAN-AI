@@ -436,7 +436,7 @@ begin
     );
   end loop;
 end;
-$;
+$$;
 
 -- Parent tables need composite unique keys so child foreign keys can enforce
 -- the same owner, organization and branch at write time (not only at backfill).
@@ -459,7 +459,7 @@ create unique index if not exists workshop_invoices_scope_ref_idx
 
 -- Enforce every operational parent-child edge with a composite foreign key.
 -- A NULL optional reference (e.g. device_id or supplier_id) remains optional.
-do $
+do $$
 declare
   v_constraint record;
 begin
@@ -516,7 +516,7 @@ begin
     );
   end loop;
 end;
-$;
+$$;
 
 -- Deliberately not setting NOT NULL or replacing policies here. Those are
 -- separate reviewed steps after application repositories carry explicit
