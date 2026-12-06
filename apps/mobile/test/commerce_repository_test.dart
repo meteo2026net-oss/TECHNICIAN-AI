@@ -16,10 +16,52 @@ void main() {
 
   tearDown(() => client.dispose());
 
+  test('rejects malformed purchase and invoice identifiers before backend access', () {
+    expect(
+      repository.recordPurchaseOrderReceipt(
+        purchaseOrderLineId: 'line-invalid',
+        quantity: 1,
+      ),
+      throwsArgumentError,
+    );
+    expect(repository.submitPurchaseOrder('order-invalid'), throwsArgumentError);
+    expect(repository.cancelPurchaseOrder('order-invalid'), throwsArgumentError);
+    expect(repository.voidInvoice('invoice-invalid'), throwsArgumentError);
+    expect(
+      repository.recordInvoicePayment(
+        invoiceId: 'invoice-invalid',
+        amountMinor: 100,
+        method: 'cash',
+      ),
+      throwsArgumentError,
+    );
+    expect(repository.listInvoicePayments('invoice-invalid'), throwsArgumentError);
+    expect(repository.listPurchaseOrderReceipts('order-invalid'), throwsArgumentError);
+  });
+
+  test('rejects malformed inventory and supplier identifiers before backend access', () {
+    expect(
+      repository.recordInventoryMovement(
+        partId: 'part-invalid',
+        movementType: 'in',
+        quantity: 1,
+      ),
+      throwsArgumentError,
+    );
+    expect(repository.listInventoryMovements('part-invalid'), throwsArgumentError);
+    expect(
+      repository.createPurchaseOrder(
+        supplierId: 'supplier-invalid',
+        lines: const [],
+      ),
+      throwsArgumentError,
+    );
+  });
+
   test('blocks purchase receiving when no authenticated session exists', () {
     expect(
       repository.recordPurchaseOrderReceipt(
-        purchaseOrderLineId: 'line-1',
+        purchaseOrderLineId: 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee',
         quantity: 1,
       ),
       throwsA(isA<AuthException>()),
@@ -28,14 +70,14 @@ void main() {
 
   test('blocks purchase order cancellation when no authenticated session exists', () {
     expect(
-      repository.cancelPurchaseOrder('purchase-order-1'),
+      repository.cancelPurchaseOrder('bbbbbbbb-cccc-4ddd-8eee-ffffffffffff'),
       throwsA(isA<AuthException>()),
     );
   });
 
   test('blocks invoice voiding when no authenticated session exists', () {
     expect(
-      repository.voidInvoice('invoice-1'),
+      repository.voidInvoice('cccccccc-dddd-4eee-8fff-aaaaaaaaaaaa'),
       throwsA(isA<AuthException>()),
     );
   });
@@ -43,7 +85,7 @@ void main() {
   test('blocks invoice payment when no authenticated session exists', () {
     expect(
       repository.recordInvoicePayment(
-        invoiceId: 'invoice-1',
+        invoiceId: 'cccccccc-dddd-4eee-8fff-aaaaaaaaaaaa',
         amountMinor: 1250,
         method: 'cash',
       ),
@@ -54,7 +96,7 @@ void main() {
   test('blocks inventory movements when no authenticated session exists', () {
     expect(
       repository.recordInventoryMovement(
-        partId: 'part-1',
+        partId: 'dddddddd-eeee-4fff-8aaa-bbbbbbbbbbbb',
         movementType: 'in',
         quantity: 1,
       ),
@@ -64,7 +106,7 @@ void main() {
 
   test('blocks inventory movement history when no authenticated session exists', () {
     expect(
-      repository.listInventoryMovements('part-1'),
+      repository.listInventoryMovements('dddddddd-eeee-4fff-8aaa-bbbbbbbbbbbb'),
       throwsA(isA<AuthException>()),
     );
   });
@@ -76,7 +118,7 @@ void main() {
   test('blocks purchase order creation when no authenticated session exists', () {
     expect(
       repository.createPurchaseOrder(
-        supplierId: 'supplier-1',
+        supplierId: 'eeeeeeee-ffff-4aaa-8bbb-cccccccccccc',
         lines: const [],
       ),
       throwsA(isA<AuthException>()),
@@ -85,7 +127,7 @@ void main() {
 
   test('blocks purchase order submission when no authenticated session exists', () {
     expect(
-      repository.submitPurchaseOrder('order-1'),
+      repository.submitPurchaseOrder('ffffffff-aaaa-4bbb-8ccc-dddddddddddd'),
       throwsA(isA<AuthException>()),
     );
   });
@@ -96,14 +138,14 @@ void main() {
 
   test('blocks receipt history reads when no authenticated session exists', () {
     expect(
-      repository.listPurchaseOrderReceipts('order-1'),
+      repository.listPurchaseOrderReceipts('ffffffff-aaaa-4bbb-8ccc-dddddddddddd'),
       throwsA(isA<AuthException>()),
     );
   });
 
   test('blocks payment history reads when no authenticated session exists', () {
     expect(
-      repository.listInvoicePayments('invoice-1'),
+      repository.listInvoicePayments('cccccccc-dddd-4eee-8fff-aaaaaaaaaaaa'),
       throwsA(isA<AuthException>()),
     );
   });
@@ -115,7 +157,7 @@ void main() {
   test('blocks invoice creation when no authenticated session exists', () {
     expect(
       repository.createInvoice(
-        customerId: 'customer-1',
+        customerId: '11111111-2222-4333-8444-555555555555',
         subtotalMinor: 1000,
         taxMinor: 100,
       ),
@@ -126,7 +168,7 @@ void main() {
   test('validates invoice totals before attempting an authenticated request', () {
     expect(
       repository.createInvoice(
-        customerId: 'customer-1',
+        customerId: '11111111-2222-4333-8444-555555555555',
         subtotalMinor: 1000,
         taxMinor: -1,
       ),
@@ -173,7 +215,7 @@ void main() {
   test('validates payment input before attempting an authenticated request', () {
     expect(
       repository.recordInvoicePayment(
-        invoiceId: 'invoice-1',
+        invoiceId: 'cccccccc-dddd-4eee-8fff-aaaaaaaaaaaa',
         amountMinor: 0,
         method: 'cash',
       ),
