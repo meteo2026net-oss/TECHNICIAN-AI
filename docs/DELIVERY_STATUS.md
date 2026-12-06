@@ -476,3 +476,11 @@
 - commits: [النموذج](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/6fec2a169e260a601ae543812a53b051777b17c2)، [المستودع](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/09274aad9956510300d3dd5fceb6261030bba932)، [قيد الملكية المركب](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/9dc09b6591c1a4f2221fb5f4a070dcf4d4577c02)، [واجهة الإنشاء](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/b01423db06b72f69345f0172f165f06cb4fca7fd)، [اختبارات النموذج](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/74ccb5f3ae8b2603c4b73225eb5a36899535f18c)، [اختبارات المستودع](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/f8956399bf6dba0fe1c7a45ff010e839384dabc9)، [فاحص SQL](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/8a2854b33a1ede1b37b65dc0c778231eee92887e).
 - ملاحظة CI: فشلت تشغيلات وسيطة بسبب اختبار النموذج الذي كان لا يزال يتوقع بنية الإدخال القديمة قبل تحديث fixture، وبسبب تعبير regex أولي في فاحص SQL. أُصلحت هذه النقاط. تشغيل [#47603880874](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47603880874) اجتاز فحص SQL وAnalyze، وكانت الاختبارات قيد التنفيذ عند التوثيق. لا يُعلن نجاح الدفعة بالكامل حتى يكتمل أحدث تشغيل على رأس المستودع.
 - قيد SQL جزء من مسودة غير مطبقة؛ يلزم اختبار FK وRLS على قاعدة TECHNICIAN AI مخصصة قبل الإنتاج.
+
+
+## إصلاح محددات SQL والتحقق من سلامة ملفات RPC — 2026-12-06
+- كشف التدقيق أن 12 دالة/واجهة RPC في `COMMERCE_TRANSACTIONS_RPC_DRAFT.sql` كانت تستخدم محدد اقتباس أحادي `$` بدلاً من محدد PostgreSQL الصحيح `$$`، وأن كتلة `DO` المضافة في مسودة الورشة كانت تعاني المشكلة نفسها.
+- أُصلحت محددات بداية ونهاية أجسام الدوال وكتلة `DO` في الملفين، مع الحفاظ على محتوى الدوال.
+- أضيف إلى `scripts/check_supabase_drafts.py` فحص عام يرفض محددات الدولار الأحادية ويكشف عدم توازن محددات `$$` في كل مسودات SQL.
+- commits: [إصلاح معاملات التجارة](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/fad7db374a64dd22f31eba7f89888109f5b8a4fb)، [إصلاح مسودة الورشة](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/94671aa867bf7a676edbee8dd4c30bf8a3fe5593)، [حارس المحددات](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/fd7642a4afa7da59b743b9b53944153701ce6fb9).
+- هذا إصلاح نصي حاسم لصحة صياغة SQL، لكنه لا يغني عن تشغيل migrations على PostgreSQL فعلي؛ لا تزال المسودات غير مطبقة.
