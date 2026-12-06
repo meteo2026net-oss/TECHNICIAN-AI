@@ -226,22 +226,10 @@ create policy invoice_payments_owner_insert on public.invoice_payments
     )
   );
 
+-- Expense creation is RPC-only; clients receive SELECT but no direct INSERT grant/policy.
 create policy workshop_expenses_owner_select on public.workshop_expenses
   for select to authenticated
   using ((select auth.uid()) = owner_id);
-create policy workshop_expenses_owner_insert on public.workshop_expenses
-  for insert to authenticated
-  with check (
-    (select auth.uid()) = owner_id
-    and (
-      supplier_id is null
-      or exists (
-        select 1 from public.workshop_suppliers s
-        where s.id = workshop_expenses.supplier_id
-          and s.owner_id = workshop_expenses.owner_id
-      )
-    )
-  );
 
 -- Important limitations of this draft:
 -- 1. Payment insertion does not yet recalculate invoice status or enforce that
