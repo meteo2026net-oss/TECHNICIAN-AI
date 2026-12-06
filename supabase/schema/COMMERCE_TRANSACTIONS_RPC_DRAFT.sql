@@ -57,6 +57,8 @@ declare
   v_description text;
   v_quantity integer;
   v_unit_cost_minor bigint;
+  v_seen_part_ids uuid[] := array[]::uuid[];
+  v_order_total_minor numeric := 0;
 begin
   if v_owner_id is null then
     raise exception 'Authentication required' using errcode = '42501';
@@ -95,6 +97,21 @@ begin
        or v_unit_cost_minor is null or v_unit_cost_minor < 0 then
       raise exception 'Invalid purchase order line' using errcode = '22023';
     end if;
+    -- The receipt RPC addresses lines by part ID; reject duplicate parts here
+    -- as well as in Flutter so direct RPC callers cannot create ambiguous orders.
+    if v_part_id = any(v_seen_part_ids) then
+      raise exception 'Duplicate inventory item in purchase order' using errcode = '22023';
+    end if;
+    v_seen_part_ids := array_append(v_seen_part_ids, v_part_id);
+
+    -- Use numeric for the intermediate multiplication/addition so bigint
+    -- overflow is rejected deliberately rather than surfacing as an opaque error.
+    v_order_total_minor := v_order_total_minor
+      + (v_quantity::numeric * v_unit_cost_minor::numeric);
+    if v_order_total_minor > 9223372036854775807::numeric then
+      raise exception 'Purchase order total exceeds supported range' using errcode = '22003';
+    end if;
+
     if not exists (
       select 1 from public.parts_inventory p
        where p.id = v_part_id and p.owner_id = v_owner_id
@@ -375,7 +392,8 @@ begin
      and l.owner_id = v_owner_id
    for update;
 
-  if v_received + p_quantity > v_ordered then
+  -- Subtraction avoids overflowing integer addition in the boundary check.
+  if p_quantity > v_ordered - v_received then
     raise exception 'Receipt exceeds remaining quantity' using errcode = '23514';
   end if;
 
@@ -386,6 +404,10 @@ begin
 
   if not found then
     raise exception 'Inventory item not found' using errcode = 'P0002';
+  end if;
+  if v_stock < 0 or v_stock > 2147483647 - p_quantity then
+    raise exception 'Inventory quantity exceeds supported integer range'
+      using errcode = '22003';
   end if;
 
   update public.purchase_order_lines
