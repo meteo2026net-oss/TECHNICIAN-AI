@@ -266,6 +266,8 @@ class CommerceRepository {
   }
 
   Future<List<WorkshopInvoice>> listInvoices() async {
+    _requireAuthenticated();
+    await _client.rpc('refresh_overdue_workshop_invoices');
     final rows = await _client
         .from('workshop_invoices')
         .select()
