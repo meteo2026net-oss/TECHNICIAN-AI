@@ -10,6 +10,7 @@ FILES = {
     "workshop": SCHEMA / "WORKSHOP_SCHEMA_DRAFT.sql",
     "organizations": SCHEMA / "ORGANIZATION_MODEL_DRAFT.sql",
     "commerce": SCHEMA / "COMMERCE_SCHEMA_DRAFT.sql",
+    "commerce_transactions": SCHEMA / "COMMERCE_TRANSACTIONS_RPC_DRAFT.sql",
 }
 EXPECTED_TABLES = {
     "workshop": (
@@ -95,6 +96,22 @@ def main() -> None:
                 fail(f"{name}: SECURITY DEFINER must not be exposed in public")
         if "create schema if not exists private" not in sql.lower():
             fail(f"{name}: private schema declaration missing")
+
+    transactions = drafts["commerce_transactions"]
+    if "DESIGN DRAFT ONLY" not in transactions:
+        fail("commerce transaction routines must remain clearly marked as a draft")
+    if not re.search(r"alter\s+table\s+public\.purchase_order_receipts\s+enable\s+row\s+level\s+security", transactions, re.I):
+        fail("commerce transactions: receipt ledger RLS is not enabled")
+    if not re.search(r"create\s+policy\s+[\w\"]+\s+on\s+public\.purchase_order_receipts\b", transactions, re.I):
+        fail("commerce transactions: receipt ledger owner policy is missing")
+    for routine in ("receive_purchase_order_line", "record_invoice_payment"):
+        if not re.search(r"create\s+or\s+replace\s+function\s+private\." + routine, transactions, re.I):
+            fail(f"commerce transactions: private implementation missing for {routine}")
+        public_wrapper = re.search(r"create\s+or\s+replace\s+function\s+public\." + routine + r"[\s\S]*?as\s+\$\$", transactions, re.I)
+        if not public_wrapper or not re.search(r"security\s+invoker", public_wrapper.group(0), re.I):
+            fail(f"commerce transactions: public invoker wrapper missing for {routine}")
+    if re.search(r"grant\s+insert\s*\([^)]*\)\s+on\s+public\.purchase_order_receipts", transactions, re.I | re.S):
+        fail("commerce transactions: clients must not insert receipt ledger rows directly")
 
     print("PASS: SQL draft guardrails verified (static checks only; not a database/RLS execution test).")
 
