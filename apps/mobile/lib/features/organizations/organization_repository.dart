@@ -36,10 +36,11 @@ class OrganizationRepository {
 
   Future<List<OrganizationBranch>> listBranches(String organizationId) async {
     _userId;
+    final scopeId = OrganizationInputValidator.id(organizationId, field: 'organizationId');
     final rows = await _client
         .from('branches')
         .select('id, organization_id, name, code, is_default')
-        .eq('organization_id', organizationId)
+        .eq('organization_id', scopeId)
         .order('is_default', ascending: false)
         .order('name');
     return rows.map(OrganizationBranch.fromJson).toList();
@@ -51,11 +52,12 @@ class OrganizationRepository {
     String? code,
   }) async {
     _userId;
+    final scopeId = OrganizationInputValidator.id(organizationId, field: 'organizationId');
     final normalizedName =
         OrganizationInputValidator.name(name, maxLength: 120);
     final normalizedCode = OrganizationInputValidator.branchCode(code);
     final row = await _client.from('branches').insert({
-      'organization_id': organizationId,
+      'organization_id': scopeId,
       'name': normalizedName,
       'code': normalizedCode,
     }).select('id, organization_id, name, code, is_default').single();
@@ -64,10 +66,11 @@ class OrganizationRepository {
 
   Future<List<OrganizationMember>> listMembers(String organizationId) async {
     _userId;
+    final scopeId = OrganizationInputValidator.id(organizationId, field: 'organizationId');
     final rows = await _client
         .from('organization_members')
         .select('organization_id, user_id, role, membership_status, created_at')
-        .eq('organization_id', organizationId)
+        .eq('organization_id', scopeId)
         .order('created_at');
     return rows.map(OrganizationMember.fromJson).toList(growable: false);
   }
@@ -76,12 +79,13 @@ class OrganizationRepository {
     String organizationId,
   ) async {
     _userId;
+    final scopeId = OrganizationInputValidator.id(organizationId, field: 'organizationId');
     final rows = await _client
         .from('organization_member_events')
         .select(
           'id, organization_id, member_user_id, actor_user_id, event_type, old_role, new_role, old_status, new_status, created_at',
         )
-        .eq('organization_id', organizationId)
+        .eq('organization_id', scopeId)
         .order('created_at', ascending: false)
         .limit(100);
     return rows
@@ -96,6 +100,8 @@ class OrganizationRepository {
     String? newStatus,
   }) async {
     _userId;
+    final scopeId = OrganizationInputValidator.id(organizationId, field: 'organizationId');
+    final memberId = OrganizationInputValidator.id(memberUserId, field: 'memberUserId');
     const roles = {'admin', 'manager', 'technician', 'accountant', 'viewer'};
     const statuses = {'active', 'suspended'};
     if (newRole != null && !roles.contains(newRole)) {
@@ -108,8 +114,8 @@ class OrganizationRepository {
       throw ArgumentError('At least one membership change is required.');
     }
     await _client.rpc('manage_organization_member', params: {
-      'p_organization_id': organizationId,
-      'p_member_user_id': memberUserId,
+      'p_organization_id': scopeId,
+      'p_member_user_id': memberId,
       'p_new_role': newRole,
       'p_new_status': newStatus,
     });
@@ -119,12 +125,13 @@ class OrganizationRepository {
     String organizationId,
   ) async {
     _userId;
+    final scopeId = OrganizationInputValidator.id(organizationId, field: 'organizationId');
     final rows = await _client
         .from('organization_invitations')
         .select(
           'id, organization_id, invited_email, role, status, expires_at, branch_id',
         )
-        .eq('organization_id', organizationId)
+        .eq('organization_id', scopeId)
         .order('created_at', ascending: false)
         .limit(100);
     return rows
@@ -139,6 +146,8 @@ class OrganizationRepository {
     String? branchId,
   }) async {
     _userId;
+    final scopeId = OrganizationInputValidator.id(organizationId, field: 'organizationId');
+    final normalizedBranchId = OrganizationInputValidator.optionalId(branchId, field: 'branchId');
     final normalizedEmail = email.trim().toLowerCase();
     if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
             .hasMatch(normalizedEmail) ||
@@ -152,10 +161,10 @@ class OrganizationRepository {
     final result = await _client.rpc(
       'create_organization_invitation',
       params: {
-        'p_organization_id': organizationId,
+        'p_organization_id': scopeId,
         'p_invited_email': normalizedEmail,
         'p_role': role,
-        'p_branch_id': branchId,
+        'p_branch_id': normalizedBranchId,
       },
     );
     if (result is! String || result.isEmpty) {
@@ -166,10 +175,7 @@ class OrganizationRepository {
 
   Future<void> revokeInvitation(String invitationId) async {
     _userId;
-    final normalizedId = invitationId.trim();
-    if (normalizedId.isEmpty) {
-      throw const FormatException('معرّف الدعوة غير صالح.');
-    }
+    final normalizedId = OrganizationInputValidator.id(invitationId, field: 'invitationId');
     await _client.rpc(
       'revoke_organization_invitation',
       params: {'p_invitation_id': normalizedId},
@@ -178,10 +184,7 @@ class OrganizationRepository {
 
   Future<String> acceptInvitation(String invitationId) async {
     _userId;
-    final normalizedId = invitationId.trim();
-    if (normalizedId.isEmpty) {
-      throw const FormatException('أدخل معرّف الدعوة.');
-    }
+    final normalizedId = OrganizationInputValidator.id(invitationId, field: 'invitationId');
     final result = await _client.rpc(
       'accept_organization_invitation',
       params: {'p_invitation_id': normalizedId},
