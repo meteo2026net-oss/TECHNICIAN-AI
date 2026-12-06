@@ -1,5 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'auth_input_validator.dart';
+
 class AuthService {
   AuthService(this._client);
 
@@ -12,8 +14,8 @@ class AuthService {
     required String password,
   }) async {
     await _client.auth.signInWithPassword(
-      email: email.trim(),
-      password: password,
+      email: AuthInputValidator.email(email),
+      password: AuthInputValidator.password(password),
     );
   }
 
@@ -22,13 +24,15 @@ class AuthService {
     required String password,
   }) async {
     await _client.auth.signUp(
-      email: email.trim(),
-      password: password,
+      email: AuthInputValidator.email(email),
+      password: AuthInputValidator.password(password),
     );
   }
 
   Future<void> resetPassword(String email) async {
-    await _client.auth.resetPasswordForEmail(email.trim());
+    await _client.auth.resetPasswordForEmail(
+      AuthInputValidator.email(email),
+    );
   }
 
   Future<void> signOut() => _client.auth.signOut();
