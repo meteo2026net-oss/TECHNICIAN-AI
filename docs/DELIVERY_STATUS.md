@@ -530,3 +530,9 @@
 - أضيف فحص ثابت في `scripts/check_supabase_drafts.py` لمنع إزالة هذا الحد مستقبلاً.
 - commits: [التحقق الخادمي](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/bf80cca892de04e9e4b1f34cea897ef42057cce5)، [حارس SQL](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/dd4ac43d84cac4e589d52bd1ba58edd657b717af).
 - لم تُنشر مسودة SQL على قاعدة بيانات؛ ينتظر التعديل فحص CI.
+
+
+## اختبار حد ملاحظات صرف القطع — 2026-12-06
+- أضيف اختبار Flutter يمرر ملاحظة بطول 501 محرف إلى `issuePartToWorkOrder` ويتحقق من رفضها قبل الحاجة إلى جلسة مصادقة، بما يطابق حد 500 محرف الذي تفرضه طبقة التطبيق ومسودة RPC.
+- commit: [اختبار رفض الملاحظة الطويلة](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/96bac1b63127776a56c6007b006e0d9352969a1e).
+- ينتظر الاختبار تشغيل GitHub Actions؛ لم يتم تشغيل Flutter محلياً.
