@@ -138,18 +138,18 @@ def main() -> None:
 
 
     purchase_creation = re.search(
-        r"create\\s+or\\s+replace\\s+function\\s+private\\.create_purchase_order[\\s\\S]*?\\$\\$;",
+        r"create\s+or\s+replace\s+function\s+private\.create_purchase_order[\s\S]*?\$\$;",
         transactions,
         re.I,
     )
     if not purchase_creation:
         fail("commerce transactions: purchase-order creation RPC body missing")
     for pattern, message in (
-        (r"security\\s+definer", "purchase creation must be a private SECURITY DEFINER routine"),
-        (r"set\\s+search_path\\s*=\\s*''", "purchase creation must pin an empty search_path"),
-        (r"auth\\.uid\\(\\)", "purchase creation must derive identity from auth.uid()"),
-        (r"v_owner_id\\s+is\\s+null", "purchase creation must reject unauthenticated calls"),
-        (r"owner_id\\s*=\\s*v_owner_id", "purchase creation must scope supplier and inventory to caller"),
+        (r"security\s+definer", "purchase creation must be a private SECURITY DEFINER routine"),
+        (r"set\s+search_path\s*=\s*''", "purchase creation must pin an empty search_path"),
+        (r"auth\.uid\(\)", "purchase creation must derive identity from auth.uid()"),
+        (r"v_owner_id\s+is\s+null", "purchase creation must reject unauthenticated calls"),
+        (r"owner_id\s*=\s*v_owner_id", "purchase creation must scope supplier and inventory to caller"),
         (r"jsonb_array_elements", "purchase creation must create every supplied line"),
     ):
         if not re.search(pattern, purchase_creation.group(0), re.I | re.S):
