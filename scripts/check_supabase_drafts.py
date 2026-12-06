@@ -85,8 +85,14 @@ def main() -> None:
     # Privileged routines belong only in private; public entry points are invoker wrappers.
     for name in ("workshop", "organizations"):
         sql = drafts[name]
-        if re.search(r"create\s+or\s+replace\s+function\s+public\.[\s\S]*?security\s+definer", sql, re.I):
-            fail(f"{name}: SECURITY DEFINER must not be exposed in public")
+        public_functions = re.finditer(
+            r"create\\s+or\\s+replace\\s+function\\s+public\\.[\\s\\S]*?as\\s+\\$\\$",
+            sql,
+            re.I,
+        )
+        for function in public_functions:
+            if re.search(r"security\\s+definer", function.group(0), re.I):
+                fail(f"{name}: SECURITY DEFINER must not be exposed in public")
         if "create schema if not exists private" not in sql.lower():
             fail(f"{name}: private schema declaration missing")
 
