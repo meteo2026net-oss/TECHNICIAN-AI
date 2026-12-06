@@ -31,7 +31,7 @@ class SpecialtyEntitlementRepository {
     required String organizationId,
     required String specialtyId,
   }) async {
-    final userId = _userId;
+    _userId;
     final orgId = _organizationId(organizationId);
     if (SpecialtyCatalog.byId(specialtyId) == null) {
       throw ArgumentError.value(specialtyId, 'specialtyId', 'تخصص غير معروف.');
@@ -46,11 +46,6 @@ class SpecialtyEntitlementRepository {
     );
     if (result is! bool) {
       throw const FormatException('استجابة صلاحية التخصص غير صالحة.');
-    }
-    // The RPC binds the caller to auth.uid(); this local read also ensures
-    // this repository never makes an entitlement request anonymously.
-    if (userId.isEmpty) {
-      throw const AuthException('جلسة المستخدم غير صالحة.');
     }
     return result;
   }
