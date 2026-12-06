@@ -377,6 +377,7 @@ class _CommerceManagementPageState extends State<CommerceManagementPage> {
   Future<void> _addInvoice() async {
     final subtotal = TextEditingController();
     final tax = TextEditingController(text: '0.00');
+    final dueDate = TextEditingController();
     try {
       final workshopRepository = WorkshopRepository(
         Supabase.instance.client,
@@ -455,6 +456,13 @@ class _CommerceManagementPageState extends State<CommerceManagementPage> {
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
                     decoration: const InputDecoration(labelText: 'الضريبة'),
                   ),
+                  TextField(
+                    controller: dueDate,
+                    decoration: const InputDecoration(
+                      labelText: 'تاريخ الاستحقاق (اختياري: YYYY-MM-DD)',
+                      hintText: '2026-12-31',
+                    ),
+                  ),
                   const SizedBox(height: 8),
                   const Text(
                     'ستصدر الفاتورة بحالة مستحقة للدفع. تُسجل الدفعات لاحقاً وتُحتسب أرصدتها على الخادم.',
@@ -474,6 +482,7 @@ class _CommerceManagementPageState extends State<CommerceManagementPage> {
                   'workOrderId': workOrderId ?? '',
                   'subtotal': subtotal.text,
                   'tax': tax.text,
+                  'dueAt': dueDate.text.trim(),
                 }),
                 child: const Text('إصدار الفاتورة'),
               ),
@@ -494,6 +503,9 @@ class _CommerceManagementPageState extends State<CommerceManagementPage> {
             : values['workOrderId'],
         subtotalMinor: subtotalMinor,
         taxMinor: taxMinor,
+        dueAt: values['dueAt']!.isEmpty
+            ? null
+            : DateTime.parse(values['dueAt']!),
       );
       if (mounted) {
         _refresh();
@@ -506,6 +518,7 @@ class _CommerceManagementPageState extends State<CommerceManagementPage> {
     } finally {
       subtotal.dispose();
       tax.dispose();
+      dueDate.dispose();
     }
   }
 
