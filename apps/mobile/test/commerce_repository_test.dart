@@ -37,6 +37,20 @@ void main() {
     );
   });
 
+  test('blocks inventory part reads when no authenticated session exists', () {
+    expect(repository.listInventoryParts(), throwsA(isA<AuthException>()));
+  });
+
+  test('blocks purchase order creation when no authenticated session exists', () {
+    expect(
+      repository.createPurchaseOrder(
+        supplierId: 'supplier-1',
+        lines: const [],
+      ),
+      throwsA(isA<AuthException>()),
+    );
+  });
+
   test('blocks purchase order reads when no authenticated session exists', () {
     expect(repository.listPurchaseOrders(), throwsA(isA<AuthException>()));
   });
