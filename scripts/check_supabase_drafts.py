@@ -25,6 +25,7 @@ EXPECTED_TABLES = {
         "workshop_suppliers", "purchase_orders", "purchase_order_lines",
         "workshop_invoices", "invoice_payments", "workshop_expenses",
     ),
+    "commerce_transactions": (),
 }
 
 def fail(message: str) -> None:
