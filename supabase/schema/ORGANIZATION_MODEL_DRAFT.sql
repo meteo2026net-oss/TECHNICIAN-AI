@@ -558,8 +558,11 @@ begin
      and m.user_id = v_actor
      and m.membership_status = 'active';
 
-  if v_role not in ('owner', 'admin')
-     and not (v_role = 'manager' and v_invited_by = v_actor) then
+  if v_role is null
+     or (
+       v_role not in ('owner', 'admin')
+       and not (v_role = 'manager' and v_invited_by = v_actor)
+     ) then
     raise exception 'Insufficient organization role' using errcode = '42501';
   end if;
   if v_status <> 'pending' then
