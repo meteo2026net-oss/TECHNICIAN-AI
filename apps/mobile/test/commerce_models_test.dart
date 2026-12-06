@@ -342,6 +342,49 @@ void main() {
   });
 
   group('PurchaseOrder receiving summary', () {
+    test('rejects purchase quantity aggregates beyond signed 64-bit range', () {
+      final order = PurchaseOrder(
+        id: 'order-overflow',
+        supplierId: 'supplier-1',
+        status: PurchaseOrderStatus.draft,
+        createdAt: DateTime.utc(2026, 12, 6),
+        lines: const [
+          PurchaseOrderLine(
+            partId: 'part-a',
+            description: 'Part A',
+            quantity: 0x7FFFFFFFFFFFFFFF,
+            unitCostMinor: 0,
+          ),
+          PurchaseOrderLine(
+            partId: 'part-b',
+            description: 'Part B',
+            quantity: 1,
+            unitCostMinor: 0,
+          ),
+        ],
+      );
+      expect(() => order.totalOrderedUnits, throwsArgumentError);
+    });
+
+    test('validates received quantities before aggregating', () {
+      final order = PurchaseOrder(
+        id: 'order-invalid-received',
+        supplierId: 'supplier-1',
+        status: PurchaseOrderStatus.draft,
+        createdAt: DateTime.utc(2026, 12, 6),
+        lines: const [
+          PurchaseOrderLine(
+            partId: 'part-a',
+            description: 'Part A',
+            quantity: 2,
+            unitCostMinor: 0,
+            receivedQuantity: 3,
+          ),
+        ],
+      );
+      expect(() => order.totalReceivedUnits, throwsArgumentError);
+    });
+
     test('aggregates received and remaining quantities across lines', () {
       final order = PurchaseOrder(
         id: 'order-1',
