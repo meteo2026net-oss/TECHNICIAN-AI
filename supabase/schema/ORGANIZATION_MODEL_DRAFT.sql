@@ -252,6 +252,87 @@ create policy specialty_subscriptions_read_self_or_billing_admin
 -- Deliberately no INSERT/UPDATE/DELETE policies for subscriptions:
 -- never let a mobile client grant itself an active paid entitlement.
 
+-- Server-side entitlement check. The private SECURITY DEFINER function is
+-- necessary because subscription rows are intentionally not directly readable
+-- by every technician's role; it still verifies auth.uid() and active membership.
+create or replace function private.has_active_specialty_entitlement(
+  p_organization_id uuid,
+  p_specialty_id text
+)
+returns boolean
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $
+declare
+  v_user_id uuid := auth.uid();
+begin
+  if v_user_id is null then
+    raise exception 'Authentication required' using errcode = '42501';
+  end if;
+  if p_organization_id is null
+     or p_specialty_id is null
+     or p_specialty_id not in (
+       'smartphones', 'computers', 'screens_tv', 'home_appliances',
+       'automotive', 'electronics', 'networking', 'printers',
+       'electrical_energy', 'cctv', 'gaming', 'medical_noncritical',
+       'industrial', 'audio_theater', 'wearables', 'hvac',
+       'computer_accessories'
+     ) then
+    raise exception 'Invalid organization or specialty' using errcode = '22023';
+  end if;
+
+  return exists (
+    select 1
+    from public.organization_members m
+    join public.specialty_subscriptions s
+      on s.organization_id = m.organization_id
+     and s.subscriber_user_id = m.user_id
+    where m.organization_id = p_organization_id
+      and m.user_id = v_user_id
+      and m.membership_status = 'active'
+      and s.specialty_id = p_specialty_id
+      and (
+        (s.status in ('trialing', 'active')
+          and (s.starts_at is null or s.starts_at <= now())
+          and (s.ends_at is null or s.ends_at > now()))
+        or
+        (s.status = 'grace_period'
+          and s.grace_ends_at is not null
+          and s.grace_ends_at > now())
+      )
+  );
+end;
+$;
+
+revoke all on function private.has_active_specialty_entitlement(uuid, text)
+  from public, anon;
+grant execute on function private.has_active_specialty_entitlement(uuid, text)
+  to authenticated;
+
+-- Exposed wrapper remains SECURITY INVOKER; the guarded implementation stays private.
+create or replace function public.has_active_specialty_entitlement(
+  p_organization_id uuid,
+  p_specialty_id text
+)
+returns boolean
+language sql
+stable
+security invoker
+set search_path = ''
+as $
+  select private.has_active_specialty_entitlement(
+    p_organization_id,
+    p_specialty_id
+  );
+$;
+revoke all on function public.has_active_specialty_entitlement(uuid, text)
+  from public, anon;
+grant execute on function public.has_active_specialty_entitlement(uuid, text)
+  to authenticated;
+
+
 
 -- Organization invitations: invitations are bound to a verified email address.
 -- The invitation UUID is a one-time acceptance reference; no client may write
