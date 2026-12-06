@@ -83,12 +83,12 @@ alter table public.customers
   add column if not exists organization_id uuid,
   add column if not exists branch_id uuid;
 
-insert into public.customers (owner_id, name)
+insert into public.customers (id, owner_id, name)
 values
-  ('10000000-0000-4000-8000-000000000001', 'legacy private row'),
-  ('10000000-0000-4000-8000-000000000001', 'existing organization only'),
-  ('10000000-0000-4000-8000-000000000001', 'existing branch only'),
-  ('20000000-0000-4000-8000-000000000002', 'second owner legacy row');
+  ('c1000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000001', 'legacy private row'),
+  ('c1000000-0000-4000-8000-000000000002', '10000000-0000-4000-8000-000000000001', 'existing organization only'),
+  ('c1000000-0000-4000-8000-000000000003', '10000000-0000-4000-8000-000000000001', 'existing branch only'),
+  ('c2000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000002', 'second owner legacy row');
 
 update public.customers
    set organization_id = '30000000-0000-4000-8000-000000000003'
@@ -96,6 +96,108 @@ update public.customers
 update public.customers
    set branch_id = '40000000-0000-4000-8000-000000000004'
  where name = 'existing branch only';
+
+-- Seed the operational relationship graph before the scope backfill. Several
+-- children reference a customer already assigned to a shared organization;
+-- they must inherit that exact organization and branch, not the owner's
+-- generated personal workspace.
+insert into public.work_orders (
+  id, owner_id, customer_id, title
+) values (
+  'c3000000-0000-4000-8000-000000000001',
+  '10000000-0000-4000-8000-000000000001',
+  'c1000000-0000-4000-8000-000000000002',
+  'Scoped customer repair'
+);
+insert into public.customer_devices (
+  id, owner_id, customer_id, device_type, brand, model
+) values (
+  'c4000000-0000-4000-8000-000000000001',
+  '10000000-0000-4000-8000-000000000001',
+  'c1000000-0000-4000-8000-000000000002',
+  'CCTV', 'TestBrand', 'Camera-1'
+);
+insert into public.work_order_status_history (
+  owner_id, work_order_id, old_status, new_status, changed_by
+) values (
+  '10000000-0000-4000-8000-000000000001',
+  'c3000000-0000-4000-8000-000000000001',
+  'received', 'diagnosing',
+  '10000000-0000-4000-8000-000000000001'
+);
+insert into public.parts_inventory (
+  id, owner_id, name, quantity, reorder_level
+) values (
+  'c5000000-0000-4000-8000-000000000001',
+  '10000000-0000-4000-8000-000000000001',
+  'Test replacement part', 10, 2
+);
+insert into public.inventory_movements (
+  owner_id, part_id, movement_type, quantity, created_by
+) values (
+  '10000000-0000-4000-8000-000000000001',
+  'c5000000-0000-4000-8000-000000000001',
+  'in', 5, '10000000-0000-4000-8000-000000000001'
+);
+insert into public.workshop_suppliers (
+  id, owner_id, name
+) values (
+  'c6000000-0000-4000-8000-000000000001',
+  '10000000-0000-4000-8000-000000000001',
+  'Test supplier'
+);
+insert into public.purchase_orders (
+  id, owner_id, supplier_id, reference
+) values (
+  'c7000000-0000-4000-8000-000000000001',
+  '10000000-0000-4000-8000-000000000001',
+  'c6000000-0000-4000-8000-000000000001',
+  'PO-SCOPE-1'
+);
+insert into public.purchase_order_lines (
+  id, owner_id, purchase_order_id, part_id, description,
+  quantity, unit_cost_minor
+) values (
+  'c8000000-0000-4000-8000-000000000001',
+  '10000000-0000-4000-8000-000000000001',
+  'c7000000-0000-4000-8000-000000000001',
+  'c5000000-0000-4000-8000-000000000001',
+  'Test part line', 2, 100
+);
+insert into public.purchase_order_receipts (
+  owner_id, purchase_order_id, purchase_order_line_id, part_id,
+  quantity, received_by
+) values (
+  '10000000-0000-4000-8000-000000000001',
+  'c7000000-0000-4000-8000-000000000001',
+  'c8000000-0000-4000-8000-000000000001',
+  'c5000000-0000-4000-8000-000000000001',
+  1, '10000000-0000-4000-8000-000000000001'
+);
+insert into public.workshop_invoices (
+  id, owner_id, customer_id, work_order_id,
+  subtotal_minor, tax_minor, total_minor
+) values (
+  'c9000000-0000-4000-8000-000000000001',
+  '10000000-0000-4000-8000-000000000001',
+  'c1000000-0000-4000-8000-000000000002',
+  'c3000000-0000-4000-8000-000000000001',
+  1000, 100, 1100
+);
+insert into public.invoice_payments (
+  owner_id, invoice_id, amount_minor, method
+) values (
+  '10000000-0000-4000-8000-000000000001',
+  'c9000000-0000-4000-8000-000000000001',
+  500, 'cash'
+);
+insert into public.workshop_expenses (
+  owner_id, category, description, amount_minor, supplier_id
+) values (
+  '10000000-0000-4000-8000-000000000001',
+  'parts', 'Test supplier expense', 250,
+  'c6000000-0000-4000-8000-000000000001'
+);
 
 \ir ../supabase/schema/WORKSHOP_ORGANIZATION_BACKFILL_DRAFT.sql
 
