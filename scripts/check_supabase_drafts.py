@@ -530,6 +530,41 @@ def main() -> None:
         if not re.search(pattern, payment.group(0), re.I | re.S):
             fail(message)
 
+    issue_parts = re.search(
+        r"create\\s+or\\s+replace\\s+function\\s+private\\.issue_part_to_work_order[\\s\\S]*?\\$\\$;",
+        transactions,
+        re.I,
+    )
+    if not issue_parts:
+        fail("commerce transactions: issue-part-to-work-order RPC body missing")
+    for pattern, message in (
+        (r"security\\s+definer", "part issuing must be a private SECURITY DEFINER routine"),
+        (r"set\\s+search_path\\s*=\\s*''", "part issuing must pin an empty search_path"),
+        (r"auth\\.uid\\(\\)", "part issuing must derive identity from auth.uid()"),
+        (r"v_owner_id\\s+is\\s+null", "part issuing must reject unauthenticated calls"),
+        (r"work_orders[\\s\\S]*?owner_id\\s*=\\s*v_owner_id[\\s\\S]*?for\\s+update", "part issuing must lock an owned work order"),
+        (r"parts_inventory[\\s\\S]*?owner_id\\s*=\\s*v_owner_id[\\s\\S]*?for\\s+update", "part issuing must lock owned stock"),
+        (r"v_order_status\\s+in\\s*\\('delivered',\\s*'cancelled'\\)", "part issuing must reject closed work orders"),
+        (r"v_current_quantity\\s*<\\s*p_quantity", "part issuing must reject insufficient stock"),
+        (r"update\\s+public\\.parts_inventory[\\s\\S]*?quantity\\s*=\\s*quantity\\s*-\\s*p_quantity", "part issuing must decrement inventory atomically"),
+        (r"insert\\s+into\\s+public\\.inventory_movements", "part issuing must append an inventory movement"),
+        (r"work_order_id", "part issuing must link the movement to its work order"),
+    ):
+        if not re.search(pattern, issue_parts.group(0), re.I | re.S):
+            fail(message)
+    if not re.search(
+        r"revoke\\s+all\\s+on\\s+function\\s+private\\.issue_part_to_work_order\\s*\\(\\s*uuid\\s*,\\s*uuid\\s*,\\s*integer\\s*,\\s*text\\s*\\)\\s+from\\s+public\\s*,\\s*anon",
+        transactions,
+        re.I,
+    ):
+        fail("commerce transactions: PUBLIC/anon execution not revoked for part issuing")
+    if not re.search(
+        r"grant\\s+execute\\s+on\\s+function\\s+private\\.issue_part_to_work_order\\s*\\(\\s*uuid\\s*,\\s*uuid\\s*,\\s*integer\\s*,\\s*text\\s*\\)[\\s\\S]*?to\\s+authenticated",
+        transactions,
+        re.I,
+    ):
+        fail("commerce transactions: authenticated EXECUTE grant missing for part issuing")
+
     financial_summary = re.search(
         r"create\s+or\s+replace\s+function\s+private\.get_workshop_financial_summary[\s\S]*?\$\$;",
         transactions,
