@@ -36,6 +36,26 @@ void main() {
       expect(WorkOrderStatus.labelAr('future_status'), 'future_status');
     });
 
+    test('offers only the current state and permitted next states', () {
+      expect(
+        WorkOrderStatus.choicesFrom('received').toSet(),
+        {'received', 'diagnosing', 'cancelled'},
+      );
+      expect(
+        WorkOrderStatus.choicesFrom('delivered'),
+        ['delivered'],
+      );
+      expect(
+        WorkOrderStatus.choicesFrom('unknown'),
+        ['unknown'],
+      );
+    });
+
+    test('returns immutable status choices', () {
+      final choices = WorkOrderStatus.choicesFrom('received');
+      expect(() => choices.add('delivered'), throwsUnsupportedError);
+    });
+
     test('keeps delivered and cancelled states terminal', () {
       for (final terminal in ['delivered', 'cancelled']) {
         for (final candidate in [
