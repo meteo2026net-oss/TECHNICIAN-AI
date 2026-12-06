@@ -161,8 +161,11 @@ class WorkshopRepository {
     required String workOrderId,
     required String status,
   }) async {
-    final ownerId = _ownerId;
     final validatedWorkOrderId = WorkshopInputValidator.uuid(workOrderId, 'workOrderId');
+    if (!WorkOrderStatus.isKnown(status)) {
+      throw ArgumentError.value(status, 'status', 'حالة أمر الصيانة غير معروفة.');
+    }
+    final ownerId = _ownerId;
     final currentRows = await _client
         .from('work_orders')
         .select('status')
