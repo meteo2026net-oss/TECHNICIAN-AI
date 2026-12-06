@@ -513,4 +513,84 @@ select exists (
   \quit 1
 \endif
 
-select 'PASS: PostgreSQL draft integration and legacy scope checks completed' as result;
+-- Suspended memberships must lose every organization/branch capability.
+-- Apply the status change as the migration/test owner, then exercise RLS and
+-- the authorization predicates as the suspended authenticated user.
+update public.organization_members
+   set membership_status = 'suspended'
+ where organization_id = '30000000-0000-4000-8000-000000000003'
+   and user_id = '20000000-0000-4000-8000-000000000002';
+
+set role authenticated;
+select set_config('request.jwt.claim.sub',
+  '20000000-0000-4000-8000-000000000002', false);
+select not private.is_active_org_member(
+  '30000000-0000-4000-8000-000000000003'
+) as suspended_membership_inactive
+\\gset
+\\if :suspended_membership_inactive
+  \\echo "PASS: suspended membership is not active"
+\\else
+  \\echo "FAIL: suspended membership remained active"
+  \\quit 1
+\\endif
+
+select not private.can_access_org_branch(
+  '30000000-0000-4000-8000-000000000003',
+  '40000000-0000-4000-8000-000000000004'
+) as suspended_branch_access_denied
+\\gset
+\\if :suspended_branch_access_denied
+  \\echo "PASS: suspended member denied branch access"
+\\else
+  \\echo "FAIL: suspended member retained branch access"
+  \\quit 1
+\\endif
+
+select not private.can_manage_org_branch(
+  '30000000-0000-4000-8000-000000000003',
+  '40000000-0000-4000-8000-000000000004'
+) as suspended_branch_management_denied
+\\gset
+\\if :suspended_branch_management_denied
+  \\echo "PASS: suspended member denied branch management"
+\\else
+  \\echo "FAIL: suspended member retained branch management"
+  \\quit 1
+\\endif
+
+select count(*) = 0 as suspended_member_row_hidden
+  from public.organization_members
+ where organization_id = '30000000-0000-4000-8000-000000000003'
+\\gset
+\\if :suspended_member_row_hidden
+  \\echo "PASS: suspended member cannot read organization membership"
+\\else
+  \\echo "FAIL: suspended member can still read organization membership"
+  \\quit 1
+\\endif
+
+select count(*) = 0 as suspended_assignment_hidden
+  from public.branch_members
+ where organization_id = '30000000-0000-4000-8000-000000000003'
+\\gset
+\\if :suspended_assignment_hidden
+  \\echo "PASS: suspended member cannot read branch assignments"
+\\else
+  \\echo "FAIL: suspended member can still read branch assignments"
+  \\quit 1
+\\endif
+
+select count(*) = 0 as suspended_audit_hidden
+  from public.branch_member_events
+ where organization_id = '30000000-0000-4000-8000-000000000003'
+\\gset
+\\if :suspended_audit_hidden
+  \\echo "PASS: suspended member cannot read branch audit events"
+\\else
+  \\echo "FAIL: suspended member can still read branch audit events"
+  \\quit 1
+\\endif
+reset role;
+
+select 'PASS: PostgreSQL draft integration, tenant isolation and suspended-member checks completed' as result;
