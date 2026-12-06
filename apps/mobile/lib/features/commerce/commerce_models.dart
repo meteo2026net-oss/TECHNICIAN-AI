@@ -211,6 +211,16 @@ class PurchaseOrder {
         reference: json['reference'] as String?,
         notes: json['notes'] as String?,
       );
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'supplier_id': supplierId,
+        'status': status,
+        'lines': lines.map((line) => line.toJson()).toList(growable: false),
+        'created_at': createdAt.toIso8601String(),
+        'reference': reference,
+        'notes': notes,
+      };
 }
 
 class WorkshopInvoice {
@@ -250,6 +260,18 @@ class WorkshopInvoice {
             ? null
             : DateTime.parse(json['due_at'] as String),
       );
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'customer_id': customerId,
+        'status': status,
+        'subtotal_minor': subtotalMinor,
+        'tax_minor': taxMinor,
+        'total_minor': totalMinor,
+        'issued_at': issuedAt.toIso8601String(),
+        'work_order_id': workOrderId,
+        'due_at': dueAt?.toIso8601String(),
+      };
 }
 
 class InvoicePayment {
@@ -278,6 +300,15 @@ class InvoicePayment {
         paidAt: DateTime.parse(json['paid_at'] as String),
         reference: json['reference'] as String?,
       );
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'invoice_id': invoiceId,
+        'amount_minor': amountMinor,
+        'method': method,
+        'paid_at': paidAt.toIso8601String(),
+        'reference': reference,
+      };
 }
 
 class WorkshopExpense {
@@ -309,4 +340,14 @@ class WorkshopExpense {
         supplierId: json['supplier_id'] as String?,
         reference: json['reference'] as String?,
       );
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'category': category,
+        'description': description,
+        'amount_minor': amountMinor,
+        'spent_at': spentAt.toIso8601String(),
+        'supplier_id': supplierId,
+        'reference': reference,
+      };
 }
