@@ -17,6 +17,7 @@ class CommerceManagementPage extends StatefulWidget {
 
 class _CommerceManagementPageState extends State<CommerceManagementPage> {
   late final CommerceRepository _repository;
+  late Future<List<PurchaseOrder>> _purchaseOrders;
   late Future<List<WorkshopSupplier>> _suppliers;
   late Future<List<WorkshopInvoice>> _invoices;
   late Future<List<WorkshopExpense>> _expenses;
@@ -29,6 +30,7 @@ class _CommerceManagementPageState extends State<CommerceManagementPage> {
   }
 
   void _reload() {
+    _purchaseOrders = _repository.listPurchaseOrders();
     _suppliers = _repository.listSuppliers();
     _invoices = _repository.listInvoices();
     _expenses = _repository.listExpenses();
@@ -215,6 +217,63 @@ class _CommerceManagementPageState extends State<CommerceManagementPage> {
     }
   }
 
+  Future<void> _receiveLine(PurchaseOrderLine line) async {
+    final lineId = line.id;
+    if (lineId == null || line.remainingQuantity <= 0) return;
+    final quantity = TextEditingController(text: line.remainingQuantity.toString());
+    try {
+      final value = await showDialog<String>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('استلام كمية من المورد'),
+          content: TextField(
+            controller: quantity,
+            autofocus: true,
+            keyboardType: TextInputType.number,
+            decoration: InputDecoration(
+              labelText: 'الكمية المستلمة',
+              helperText: 'المتبقي: ${line.remainingQuantity}',
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('إلغاء')),
+            FilledButton(onPressed: () => Navigator.pop(dialogContext, quantity.text),
+              child: const Text('تأكيد الاستلام')),
+          ],
+        ),
+      );
+      if (value == null) return;
+      final received = int.tryParse(value.trim());
+      if (received == null || received <= 0 || received > line.remainingQuantity) {
+        throw const FormatException('أدخل كمية صحيحة لا تتجاوز الكمية المتبقية.');
+      }
+      await _repository.recordPurchaseOrderReceipt(
+        purchaseOrderLineId: lineId,
+        quantity: received,
+      );
+      if (mounted) {
+        _refresh();
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('تم تسجيل الاستلام وتحديث المخزون عبر العملية الذرية.')),
+        );
+      }
+    } catch (error) {
+      _showError(error);
+    } finally {
+      quantity.dispose();
+    }
+  }
+
+  String _purchaseStatus(String status) => switch (status) {
+    PurchaseOrderStatus.draft => 'مسودة',
+    PurchaseOrderStatus.submitted => 'مرسل للمورد',
+    PurchaseOrderStatus.partiallyReceived => 'مستلم جزئياً',
+    PurchaseOrderStatus.received => 'مكتمل الاستلام',
+    PurchaseOrderStatus.cancelled => 'ملغي',
+    _ => status,
+  };
+
   void _showError(Object error) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
@@ -280,6 +339,30 @@ class _CommerceManagementPageState extends State<CommerceManagementPage> {
               title: Text(supplier.name),
               subtitle: Text(supplier.phone ?? supplier.email ?? 'لا توجد بيانات اتصال'),
               dense: true,
+            ),
+          ),
+          _section<PurchaseOrder>(
+            title: 'طلبات الشراء والاستلام', icon: Icons.inventory_2_outlined,
+            future: _purchaseOrders, emptyText: 'لا توجد طلبات شراء.',
+            builder: (order) => ExpansionTile(
+              tilePadding: EdgeInsets.zero,
+              title: Text(order.reference?.trim().isNotEmpty == true
+                  ? order.reference! : 'طلب ${order.id.substring(0, order.id.length > 8 ? 8 : order.id.length)}'),
+              subtitle: Text('${_purchaseStatus(order.status)} • المتبقي: ${order.totalRemainingUnits} • الإجمالي: ${_money(order.totalMinor)}'),
+              children: order.lines.map((line) => ListTile(
+                dense: true,
+                title: Text(line.description),
+                subtitle: Text('المطلوب: ${line.quantity} • المستلم: ${line.receivedQuantity} • المتبقي: ${line.remainingQuantity}'),
+                trailing: (order.status == PurchaseOrderStatus.submitted ||
+                    order.status == PurchaseOrderStatus.partiallyReceived) &&
+                    line.remainingQuantity > 0
+                    ? IconButton(
+                        tooltip: 'تسجيل الاستلام',
+                        onPressed: line.id == null ? null : () => _receiveLine(line),
+                        icon: const Icon(Icons.add_task_outlined),
+                      )
+                    : null,
+              )).toList(growable: false),
             ),
           ),
           _section<WorkshopInvoice>(
