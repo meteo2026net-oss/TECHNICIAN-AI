@@ -242,16 +242,33 @@ class InventoryMovement {
   final String? note;
   final String? workOrderId;
 
-  factory InventoryMovement.fromJson(Map<String, dynamic> json) =>
-      InventoryMovement(
-        id: json['id'] as String,
-        partId: json['part_id'] as String,
-        movementType: json['movement_type'] as String,
-        quantity: json['quantity'] as int,
-        createdAt: DateTime.parse(json['created_at'] as String),
-        note: json['note'] as String?,
-        workOrderId: json['work_order_id'] as String?,
-      );
+  factory InventoryMovement.fromJson(Map<String, dynamic> json) {
+    final movementType = json['movement_type'];
+    final quantity = json['quantity'];
+    final note = json['note'];
+    final workOrderId = json['work_order_id'];
+    if (movementType != 'in' && movementType != 'out') {
+      throw const FormatException('نوع حركة المخزون غير معروف.');
+    }
+    if (quantity is! int || quantity <= 0 || quantity > 2147483647) {
+      throw const FormatException('كمية حركة المخزون خارج النطاق المسموح.');
+    }
+    if (note != null && (note is! String || note.length > 500)) {
+      throw const FormatException('ملاحظة حركة المخزون غير صالحة.');
+    }
+    if (workOrderId != null && workOrderId is! String) {
+      throw const FormatException('مرجع أمر الصيانة غير صالح.');
+    }
+    return InventoryMovement(
+      id: json['id'] as String,
+      partId: json['part_id'] as String,
+      movementType: movementType as String,
+      quantity: quantity,
+      createdAt: DateTime.parse(json['created_at'] as String),
+      note: note as String?,
+      workOrderId: workOrderId as String?,
+    );
+  }
 }
 
 
