@@ -516,3 +516,10 @@
 - أصبح `validatePurchaseOrderLines` يمرر كل معرّف عبر مدقق UUID الذي يعيده بصيغة lowercase قبل المقارنة، وأضيف اختبار يثبت رفض الصنف المكرر حتى عند اختلاف حالة الأحرف.
 - commits: [توحيد UUID قبل فحص التكرار](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/d42c0b7ed6c7d04b2c355928663e693e48bd2ab6)، [اختبار اختلاف حالة الأحرف](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/a134f3f3937238051a93410cfa97f070cde536a1).
 - ينتظر هذا التغيير نتيجة GitHub Actions على رأس المستودع؛ لم يُشغّل Flutter محلياً.
+
+
+## التحقق المبكر من ربط الفاتورة بأمر الصيانة — 2026-12-06
+- نُقل التحقق من UUID الاختياري لأمر الصيانة في `createInvoice` إلى ما قبل فحص جلسة المصادقة، وأصبح المعرّف الموحّد هو القيمة المرسلة إلى RPC.
+- أضيف اختبار يثبت رفض معرّف أمر صيانة مشوه قبل أي طلب إلى Backend، مع الحفاظ على قبول ترك الربط اختيارياً.
+- commits: [التحقق المبكر في المستودع](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/2d6ce8963a318d5240cc923ba6ceccf6bcc34b17)، [اختبار التحقق](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/ee82d523b21c255eb14658a1b98c55c7bf794818).
+- نتيجة GitHub Actions لهذه التغييرات لم تكتمل بعد.
