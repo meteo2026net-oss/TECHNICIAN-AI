@@ -51,6 +51,36 @@ void main() {
     );
   });
 
+  test('blocks supplier reads when no authenticated session exists', () {
+    expect(repository.listSuppliers(), throwsA(isA<AuthException>()));
+  });
+
+  test('blocks invoice reads when no authenticated session exists', () {
+    expect(repository.listInvoices(), throwsA(isA<AuthException>()));
+  });
+
+  test('blocks expense reads when no authenticated session exists', () {
+    expect(repository.listExpenses(), throwsA(isA<AuthException>()));
+  });
+
+  test('validates supplier data before attempting an authenticated request', () {
+    expect(
+      repository.createSupplier(name: '  '),
+      throwsArgumentError,
+    );
+  });
+
+  test('validates expense data before attempting an authenticated request', () {
+    expect(
+      repository.createExpense(
+        category: 'rent',
+        description: 'Monthly rent',
+        amountMinor: 0,
+      ),
+      throwsArgumentError,
+    );
+  });
+
   test('validates payment input before attempting an authenticated request', () {
     expect(
       repository.recordInvoicePayment(
