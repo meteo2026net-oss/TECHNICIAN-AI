@@ -51,6 +51,9 @@ create table if not exists public.branch_members (
   created_at timestamptz not null default now(),
   foreign key (branch_id, organization_id)
     references public.branches(id, organization_id) on delete cascade,
+  -- A branch assignment must belong to an existing member of the same organization.
+  foreign key (organization_id, user_id)
+    references public.organization_members(organization_id, user_id) on delete cascade,
   unique (branch_id, user_id)
 );
 
@@ -201,10 +204,19 @@ create policy branches_read_member
       and m.user_id = (select auth.uid())
       and m.membership_status = 'active'
       and m.role in ('owner', 'admin', 'manager')
-  ) or exists (
-    select 1 from public.branch_members bm
-    where bm.branch_id = branches.id
-      and bm.user_id = (select auth.uid())
+  ) or (
+    exists (
+      select 1 from public.organization_members m
+      where m.organization_id = branches.organization_id
+        and m.user_id = (select auth.uid())
+        and m.membership_status = 'active'
+    )
+    and exists (
+      select 1 from public.branch_members bm
+      where bm.branch_id = branches.id
+        and bm.organization_id = branches.organization_id
+        and bm.user_id = (select auth.uid())
+    )
   ));
 
 create policy branches_insert_owner_admin
