@@ -523,3 +523,10 @@
 - أضيف اختبار يثبت رفض معرّف أمر صيانة مشوه قبل أي طلب إلى Backend، مع الحفاظ على قبول ترك الربط اختيارياً.
 - commits: [التحقق المبكر في المستودع](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/2d6ce8963a318d5240cc923ba6ceccf6bcc34b17)، [اختبار التحقق](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/ee82d523b21c255eb14658a1b98c55c7bf794818).
 - نتيجة GitHub Actions لهذه التغييرات لم تكتمل بعد.
+
+
+## تقييد ملاحظات حركات المخزون على الخادم — 2026-12-06
+- أضيف تحقق داخل دالة `private.record_inventory_movement` يرفض الملاحظات التي تتجاوز 500 محرف، حتى عند استدعاء RPC مباشرة دون استخدام تطبيق Flutter.
+- أضيف فحص ثابت في `scripts/check_supabase_drafts.py` لمنع إزالة هذا الحد مستقبلاً.
+- commits: [التحقق الخادمي](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/bf80cca892de04e9e4b1f34cea897ef42057cce5)، [حارس SQL](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/dd4ac43d84cac4e589d52bd1ba58edd657b717af).
+- لم تُنشر مسودة SQL على قاعدة بيانات؛ ينتظر التعديل فحص CI.
