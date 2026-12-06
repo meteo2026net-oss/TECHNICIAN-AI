@@ -1,0 +1,54 @@
+/// Client-side validation for purchasing and accounting inputs.
+/// Server-side validation remains mandatory.
+abstract final class CommerceInputValidator {
+  static String requiredText(String value, String field,
+      {int maxLength = 180}) {
+    final normalized = value.trim();
+    if (normalized.isEmpty || normalized.runes.length > maxLength) {
+      throw ArgumentError.value(
+        value,
+        field,
+        'القيمة مطلوبة ويجب ألا تتجاوز $maxLength محرفاً.',
+      );
+    }
+    return normalized;
+  }
+
+  static int positiveAmountMinor(int value, String field) {
+    if (value <= 0) {
+      throw ArgumentError.value(value, field, 'يجب أن يكون المبلغ أكبر من صفر.');
+    }
+    return value;
+  }
+
+  static int nonNegativeAmountMinor(int value, String field) {
+    if (value < 0) {
+      throw ArgumentError.value(value, field, 'لا يمكن أن يكون المبلغ سالباً.');
+    }
+    return value;
+  }
+
+  static int validReceivedQuantity(int received, int ordered) {
+    if (ordered <= 0 || received < 0 || received > ordered) {
+      throw ArgumentError.value(
+        received,
+        'received',
+        'الكمية المستلمة يجب أن تكون بين صفر والكمية المطلوبة.',
+      );
+    }
+    return received;
+  }
+
+  static void validateInvoiceTotals({
+    required int subtotalMinor,
+    required int taxMinor,
+    required int totalMinor,
+  }) {
+    nonNegativeAmountMinor(subtotalMinor, 'subtotalMinor');
+    nonNegativeAmountMinor(taxMinor, 'taxMinor');
+    nonNegativeAmountMinor(totalMinor, 'totalMinor');
+    if (subtotalMinor + taxMinor != totalMinor) {
+      throw ArgumentError('إجمالي الفاتورة لا يساوي المجموع مع الضريبة.');
+    }
+  }
+}
