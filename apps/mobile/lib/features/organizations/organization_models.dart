@@ -87,3 +87,44 @@ class OrganizationMember {
         createdAt: DateTime.parse(json['created_at'] as String),
       );
 }
+
+
+class OrganizationMemberEvent {
+  const OrganizationMemberEvent({
+    required this.id,
+    required this.organizationId,
+    required this.memberUserId,
+    required this.actorUserId,
+    required this.eventType,
+    required this.oldRole,
+    required this.newRole,
+    required this.oldStatus,
+    required this.newStatus,
+    required this.createdAt,
+  });
+
+  final String id;
+  final String organizationId;
+  final String memberUserId;
+  final String actorUserId;
+  final String eventType;
+  final String oldRole;
+  final String newRole;
+  final String oldStatus;
+  final String newStatus;
+  final DateTime createdAt;
+
+  factory OrganizationMemberEvent.fromJson(Map<String, dynamic> json) =>
+      OrganizationMemberEvent(
+        id: json['id'] as String,
+        organizationId: json['organization_id'] as String,
+        memberUserId: json['member_user_id'] as String,
+        actorUserId: json['actor_user_id'] as String,
+        eventType: json['event_type'] as String,
+        oldRole: json['old_role'] as String,
+        newRole: json['new_role'] as String,
+        oldStatus: json['old_status'] as String,
+        newStatus: json['new_status'] as String,
+        createdAt: DateTime.parse(json['created_at'] as String),
+      );
+}
