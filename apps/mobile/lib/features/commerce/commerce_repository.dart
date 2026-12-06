@@ -46,6 +46,18 @@ class CommerceRepository {
     }) as String;
   }
 
+  Future<List<PurchaseOrder>> listPurchaseOrders() async {
+    _requireAuthenticated();
+    final rows = await _client
+        .from('purchase_orders')
+        .select('id, supplier_id, reference, status, notes, created_at, lines:purchase_order_lines(id, part_id, description, quantity, received_quantity, unit_cost_minor)')
+        .eq('owner_id', _ownerId)
+        .order('created_at', ascending: false);
+    return rows.map((row) => PurchaseOrder.fromJson(
+      Map<String, dynamic>.from(row),
+    )).toList(growable: false);
+  }
+
   Future<List<Map<String, dynamic>>> listPurchaseOrderReceipts(
     String purchaseOrderId,
   ) async {
