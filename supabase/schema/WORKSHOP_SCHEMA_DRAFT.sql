@@ -285,6 +285,42 @@ create policy "customer_devices_owner_delete" on public.customer_devices
   for delete to authenticated
   using ((select auth.uid()) = owner_id);
 
+-- A repair order may optionally target one registered customer device.
+-- The composite foreign key binds device, owner and customer together, so a
+-- client cannot attach another customer's device even with a forged payload.
+alter table public.work_orders
+  add column if not exists device_id uuid;
+
+do $
+begin
+  if not exists (
+    select 1 from pg_constraint
+     where conname = 'customer_devices_id_owner_customer_key'
+       and conrelid = 'public.customer_devices'::regclass
+  ) then
+    alter table public.customer_devices
+      add constraint customer_devices_id_owner_customer_key
+      unique (id, owner_id, customer_id);
+  end if;
+
+  if not exists (
+    select 1 from pg_constraint
+     where conname = 'work_orders_device_customer_owner_fk'
+       and conrelid = 'public.work_orders'::regclass
+  ) then
+    alter table public.work_orders
+      add constraint work_orders_device_customer_owner_fk
+      foreign key (device_id, owner_id, customer_id)
+      references public.customer_devices (id, owner_id, customer_id)
+      on delete restrict;
+  end if;
+end;
+$;
+
+create index if not exists work_orders_owner_device_idx
+  on public.work_orders (owner_id, device_id)
+  where device_id is not null;
+
 
 -- Auditable inventory ledger. Clients may read movements but cannot insert,
 -- edit, or delete them directly. Stock changes go through the atomic RPC below.
