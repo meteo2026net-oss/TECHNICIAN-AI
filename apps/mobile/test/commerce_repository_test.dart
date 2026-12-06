@@ -352,3 +352,62 @@ void main() {
     );
   });
 }
+
+  test('validates supplier optional field limits before authentication', () {
+    expect(
+      repository.createSupplier(
+        name: 'Supplier',
+        phone: List.filled(41, '1').join(),
+      ),
+      throwsA(isA<ArgumentError>()),
+    );
+    expect(
+      repository.createSupplier(
+        name: 'Supplier',
+        email: List.filled(255, 'a').join(),
+      ),
+      throwsA(isA<ArgumentError>()),
+    );
+    expect(
+      repository.createSupplier(
+        name: 'Supplier',
+        taxNumber: List.filled(81, 't').join(),
+      ),
+      throwsA(isA<ArgumentError>()),
+    );
+    expect(
+      repository.createSupplier(
+        name: 'Supplier',
+        notes: List.filled(1001, 'n').join(),
+      ),
+      throwsA(isA<ArgumentError>()),
+    );
+  });
+
+  test('validates expense reference and text limits before authentication', () {
+    expect(
+      repository.createExpense(
+        category: 'parts',
+        description: 'Repair component',
+        amountMinor: 100,
+        reference: List.filled(121, 'r').join(),
+      ),
+      throwsA(isA<ArgumentError>()),
+    );
+    expect(
+      repository.createExpense(
+        category: List.filled(81, 'c').join(),
+        description: 'Repair component',
+        amountMinor: 100,
+      ),
+      throwsA(isA<ArgumentError>()),
+    );
+    expect(
+      repository.createExpense(
+        category: 'parts',
+        description: List.filled(501, 'd').join(),
+        amountMinor: 100,
+      ),
+      throwsA(isA<ArgumentError>()),
+    );
+  });
