@@ -42,16 +42,17 @@ class WorkshopFinancialSummary {
       throw ArgumentError('معرفات الفواتير يجب أن تكون فريدة.');
     }
 
-    // Index payments once so reporting scales linearly with invoices/payments
-    // rather than rescanning the full payment collection for every invoice.
+    // Index payments once so settlement and collection reporting are linear.
     final paymentsByInvoice = <String, List<InvoicePayment>>{};
+    final paymentIds = <String>{};
     for (final payment in payments) {
-      (paymentsByInvoice[payment.invoiceId] ??= <InvoicePayment>[])
-          .add(payment);
+      if (!paymentIds.add(payment.id)) {
+        throw ArgumentError('معرفات الدفعات يجب أن تكون فريدة.');
+      }
+      (paymentsByInvoice[payment.invoiceId] ??= <InvoicePayment>[]).add(payment);
     }
 
     var invoiceTotal = 0;
-    var collected = 0;
     var outstanding = 0;
     for (final invoice in invoiceList) {
       if (!inPeriod(invoice.issuedAt)) continue;
@@ -65,14 +66,33 @@ class WorkshopFinancialSummary {
         payments: invoicePayments,
       );
       invoiceTotal += invoice.totalMinor;
-      for (final payment in invoicePayments) {
-        if (inPeriod(payment.paidAt)) collected += payment.amountMinor;
-      }
       outstanding += settlement.outstandingMinor;
     }
 
+    // Cash collections belong to the date the money was received, not the
+    // invoice issue date. Include payments for known invoices even when those
+    // invoices were issued before the selected reporting period.
+    var collected = 0;
+    for (final payment in payments) {
+      if (!invoiceIds.contains(payment.invoiceId) || !inPeriod(payment.paidAt)) {
+        continue;
+      }
+      if (payment.amountMinor <= 0) {
+        throw ArgumentError.value(
+          payment.amountMinor,
+          'payment.amountMinor',
+          'يجب أن تكون قيمة الدفعة أكبر من صفر.',
+        );
+      }
+      collected += payment.amountMinor;
+    }
+
     var expenseTotal = 0;
+    final expenseIds = <String>{};
     for (final expense in expenses) {
+      if (!expenseIds.add(expense.id)) {
+        throw ArgumentError('معرفات المصروفات يجب أن تكون فريدة.');
+      }
       if (!inPeriod(expense.spentAt)) continue;
       if (expense.amountMinor < 0) {
         throw ArgumentError.value(expense.amountMinor, 'expense.amountMinor');
