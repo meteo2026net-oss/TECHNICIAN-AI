@@ -79,7 +79,7 @@ returns uuid
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   v_owner_id uuid := auth.uid();
   v_old_status text;
@@ -125,7 +125,7 @@ begin
 
   return p_work_order_id;
 end;
-$;
+$$;
 
 revoke all on function private.transition_work_order_status(uuid, text)
   from public, anon;
