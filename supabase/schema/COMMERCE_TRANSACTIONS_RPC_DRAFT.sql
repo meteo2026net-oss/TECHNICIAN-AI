@@ -528,6 +528,48 @@ revoke all on function public.create_workshop_invoice(uuid, uuid, bigint, bigint
 grant execute on function public.create_workshop_invoice(uuid, uuid, bigint, bigint, timestamptz)
   to authenticated;
 
+-- Reconcile overdue state on demand for the authenticated owner's invoices.
+-- This is safe to call before listing invoices; payment RPCs still accept overdue
+-- invoices and derive paid/partially_paid after a successful payment.
+create or replace function private.refresh_overdue_workshop_invoices()
+returns integer
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  v_owner_id uuid := auth.uid();
+  v_updated integer;
+begin
+  if v_owner_id is null then
+    raise exception 'Authentication required' using errcode = '42501';
+  end if;
+
+  update public.workshop_invoices
+     set status = 'overdue'
+   where owner_id = v_owner_id
+     and due_at is not null
+     and due_at < now()
+     and status in ('issued', 'partially_paid');
+
+  get diagnostics v_updated = row_count;
+  return v_updated;
+end;
+$;
+revoke all on function private.refresh_overdue_workshop_invoices() from public, anon;
+grant execute on function private.refresh_overdue_workshop_invoices() to authenticated;
+
+create or replace function public.refresh_overdue_workshop_invoices()
+returns integer
+language sql
+security invoker
+set search_path = ''
+as $
+  select private.refresh_overdue_workshop_invoices();
+$;
+revoke all on function public.refresh_overdue_workshop_invoices() from public, anon;
+grant execute on function public.refresh_overdue_workshop_invoices() to authenticated;
+
 -- Locks the invoice, rejects draft/void invoices and overpayments, inserts
 -- the payment, then derives paid/partially_paid status atomically.
 create or replace function private.record_invoice_payment(
