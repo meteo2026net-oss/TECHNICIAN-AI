@@ -128,3 +128,12 @@
 - تم تعديل التحقق ليستخدم `String.runes.length` مثل دالة النصوص الإلزامية.
 - commit الإصلاح: [3767c8a](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/3767c8a4cdb197431f1824608e9933cddf1004ea).
 - لم تُعلن نتيجة الإصلاح ناجحة بعد؛ ينتظر تشغيل CI المرتبط بالـ commit.
+
+
+## التحقق من البريد الإلكتروني وUnicode — 2026-12-06
+- أضيف تحقق أساسي من صيغة البريد الإلكتروني الاختياري للعميل قبل الإرسال، مع السماح بترك الحقل فارغاً، وحد أقصى 254 محرفاً.
+- أصبح احتساب طول النصوص المطلوبة والاختيارية يعتمد على Unicode code points.
+- أضيفت اختبارات للبريد الصحيح والخاطئ والقيمة الفارغة وحد الطول، إضافة إلى اختبارات الرموز التعبيرية.
+- commits: [validator](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/216f87c5b5c8c605c9aec069951972b92bf7479e)، [repository](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/611d366761c205d5f1b50b5f974b9064159c1232)، [tests](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/bf36abd9b0c9879736b8b691415840a8e6efa96a).
+- تشغيل CI رقم [47587851752](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47587851752) كشف فشل اختبار Unicode في optionalText لأن النسخة التي شُغلت كانت ما تزال تستخدم قياس UTF-16؛ تم إصلاحه في commit `216f87c`.
+- التشغيل الجديد [#47587965932](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47587965932) بدأ على commit الاختبارات الجديدة، لكنه كان في حالة pending ولم تتوفر وظائف أو نتائج نهائية عند تحديث هذه الوثيقة.
