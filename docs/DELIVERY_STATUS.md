@@ -114,3 +114,10 @@
 - أضيفت اختبارات حدية للنصوص التي تحتوي رموزاً تعبيرية في الحقول المطلوبة والاختيارية.
 - commits: [validator](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/8a6ef618d62d5377dd99543fc45c2f071cde8f48) و[tests](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/e79b3a30dfe9ca692fa15a8204babfe09457273f).
 - تشغيل CI [#47587851752](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47587851752) بدأ على تحديث الاختبارات؛ لم تكن نتائجه النهائية متاحة عند كتابة هذا السطر.
+
+
+## تحسين استمرارية CI — 2026-12-06
+- عُدّل `.github/workflows/flutter.yml` إلى `cancel-in-progress: false` حتى لا تلغي الدفعات المتتابعة تشغيل البناء السابق قبل إكمال تحليل Flutter والاختبارات ورفع APK/AAB.
+- السبب: عدة تشغيلات متتالية أظهرت `cancelled` بعد نجاح التحليل والاختبارات وقبل اكتمال بناء APK، بسبب سياسة الإلغاء التلقائي.
+- commit: [0ec2814](https://github.com/meteo2026net-oss/TECHNICIAN-AI/commit/0ec281491e565641ff4041fdcb7d60568d4bb41f).
+- هذا تحسين لسير CI فقط، ولا يغيّر حالة تكامل Supabase أو يحوّل البناء التجريبي إلى إصدار إنتاجي.
