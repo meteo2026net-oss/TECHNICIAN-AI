@@ -53,4 +53,31 @@ void main() {
     });
   });
 
+
+  group('email validation', () {
+    test('normalizes valid email addresses', () {
+      expect(OrganizationInputValidator.email('  TECH@example.com '), 'tech@example.com');
+    });
+
+    test('rejects malformed and oversized email addresses', () {
+      expect(() => OrganizationInputValidator.email('not-an-email'), throwsFormatException);
+      expect(() => OrganizationInputValidator.email('a' * 321), throwsFormatException);
+    });
+  });
+
+  group('role validation', () {
+    test('accepts supported organization roles', () {
+      for (final role in ['admin', 'manager', 'technician', 'accountant', 'viewer']) {
+        expect(OrganizationInputValidator.role(role), role);
+      }
+    });
+
+    test('rejects owner role for invitations and membership edits', () {
+      expect(() => OrganizationInputValidator.role('owner'), throwsArgumentError);
+    });
+
+    test('rejects unknown roles', () {
+      expect(() => OrganizationInputValidator.role('superuser'), throwsArgumentError);
+    });
+  });
 }
