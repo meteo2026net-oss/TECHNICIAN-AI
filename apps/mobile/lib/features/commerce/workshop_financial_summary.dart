@@ -42,7 +42,14 @@ class WorkshopFinancialSummary {
       throw ArgumentError('معرفات الفواتير يجب أن تكون فريدة.');
     }
 
-    final paymentList = payments.toList(growable: false);
+    // Index payments once so reporting scales linearly with invoices/payments
+    // rather than rescanning the full payment collection for every invoice.
+    final paymentsByInvoice = <String, List<InvoicePayment>>{};
+    for (final payment in payments) {
+      (paymentsByInvoice[payment.invoiceId] ??= <InvoicePayment>[])
+          .add(payment);
+    }
+
     var invoiceTotal = 0;
     var collected = 0;
     var outstanding = 0;
@@ -51,15 +58,16 @@ class WorkshopFinancialSummary {
       if (invoice.totalMinor < 0) {
         throw ArgumentError.value(invoice.totalMinor, 'invoice.totalMinor');
       }
+      final invoicePayments =
+          paymentsByInvoice[invoice.id] ?? const <InvoicePayment>[];
       final settlement = InvoiceSettlement.preview(
         invoice: invoice,
-        payments: paymentList,
+        payments: invoicePayments,
       );
       invoiceTotal += invoice.totalMinor;
-      collected += paymentList
-          .where((payment) =>
-              payment.invoiceId == invoice.id && inPeriod(payment.paidAt))
-          .fold<int>(0, (sum, payment) => sum + payment.amountMinor);
+      for (final payment in invoicePayments) {
+        if (inPeriod(payment.paidAt)) collected += payment.amountMinor;
+      }
       outstanding += settlement.outstandingMinor;
     }
 
