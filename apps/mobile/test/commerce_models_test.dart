@@ -759,6 +759,107 @@ void main() {
   });
 
 
+  group('Commerce response validation', () {
+    final invoiceJson = {
+      'id': 'invoice-1',
+      'customer_id': 'customer-1',
+      'status': 'issued',
+      'subtotal_minor': 1000,
+      'tax_minor': 100,
+      'total_minor': 1100,
+      'issued_at': '2026-12-06T09:00:00Z',
+      'work_order_id': null,
+      'due_at': null,
+    };
+
+    test('rejects invoice totals that do not reconcile or exceed limits', () {
+      expect(
+        () => WorkshopInvoice.fromJson({...invoiceJson, 'total_minor': 1200}),
+        throwsFormatException,
+      );
+      expect(
+        () => WorkshopInvoice.fromJson({...invoiceJson, 'tax_minor': -1}),
+        throwsFormatException,
+      );
+      expect(
+        () => WorkshopInvoice.fromJson({...invoiceJson, 'subtotal_minor': 1.5}),
+        throwsFormatException,
+      );
+      expect(
+        () => WorkshopInvoice.fromJson({
+          ...invoiceJson,
+          'subtotal_minor': 0x7FFFFFFFFFFFFFFF,
+          'tax_minor': 1,
+          'total_minor': 0,
+        }),
+        throwsFormatException,
+      );
+      expect(
+        () => WorkshopInvoice.fromJson({...invoiceJson, 'issued_at': 'not-a-date'}),
+        throwsFormatException,
+      );
+    });
+
+    test('rejects invalid payment amount, method and reference', () {
+      final paymentJson = {
+        'id': 'payment-1',
+        'invoice_id': 'invoice-1',
+        'amount_minor': 500,
+        'method': 'card',
+        'paid_at': '2026-12-06T10:00:00Z',
+        'reference': null,
+      };
+      expect(
+        () => InvoicePayment.fromJson({...paymentJson, 'amount_minor': 0}),
+        throwsFormatException,
+      );
+      expect(
+        () => InvoicePayment.fromJson({...paymentJson, 'amount_minor': -1}),
+        throwsFormatException,
+      );
+      expect(
+        () => InvoicePayment.fromJson({...paymentJson, 'amount_minor': 1.25}),
+        throwsFormatException,
+      );
+      expect(
+        () => InvoicePayment.fromJson({...paymentJson, 'method': 'x' * 41}),
+        throwsFormatException,
+      );
+      expect(
+        () => InvoicePayment.fromJson({...paymentJson, 'reference': 'x' * 121}),
+        throwsFormatException,
+      );
+    });
+
+    test('rejects invalid expense amounts and descriptive fields', () {
+      final expenseJson = {
+        'id': 'expense-1',
+        'category': 'parts',
+        'description': 'Replacement component',
+        'amount_minor': 200,
+        'spent_at': '2026-12-06T11:00:00Z',
+        'supplier_id': null,
+        'reference': null,
+      };
+      expect(
+        () => WorkshopExpense.fromJson({...expenseJson, 'amount_minor': -5}),
+        throwsFormatException,
+      );
+      expect(
+        () => WorkshopExpense.fromJson({...expenseJson, 'amount_minor': 0}),
+        throwsFormatException,
+      );
+      expect(
+        () => WorkshopExpense.fromJson({...expenseJson, 'category': ' '}),
+        throwsFormatException,
+      );
+      expect(
+        () => WorkshopExpense.fromJson({...expenseJson, 'description': 'x' * 501}),
+        throwsFormatException,
+      );
+    });
+  });
+
   group('WorkshopFinancialReport', () {
     test('parses server totals and derives net cash', () {
       final summary = WorkshopFinancialReport.fromJson({
