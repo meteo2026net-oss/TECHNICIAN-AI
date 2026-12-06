@@ -37,6 +37,73 @@ class OrganizationRepository {
     return rows.map(OrganizationBranch.fromJson).toList();
   }
 
+  Future<List<OrganizationInvitation>> listInvitations(
+    String organizationId,
+  ) async {
+    _userId;
+    final rows = await _client
+        .from('organization_invitations')
+        .select('id, organization_id, invited_email, role, status, expires_at, branch_id')
+        .eq('organization_id', organizationId)
+        .order('created_at', ascending: false)
+        .limit(100);
+    return rows.map(OrganizationInvitation.fromJson).toList(growable: false);
+  }
+
+  Future<String> createInvitation({
+    required String organizationId,
+    required String email,
+    required String role,
+    String? branchId,
+  }) async {
+    _userId;
+    final normalizedEmail = email.trim().toLowerCase();
+    if (!RegExp(r'^[^@\\s]+@[^@\\s]+\\.[^@\\s]+required String organizationId, required String name, String? code}) async {
+    final normalizedName = OrganizationInputValidator.name(name, maxLength: 120);
+    final normalizedCode = OrganizationInputValidator.branchCode(code);
+    final row = await _client.from('branches').insert({
+      'organization_id': organizationId,
+      'name': normalizedName,
+      'code': normalizedCode,
+    }).select('id, organization_id, name, code, is_default').single();
+    return OrganizationBranch.fromJson(row);
+  }
+}
+)
+        .hasMatch(normalizedEmail) || normalizedEmail.length > 320) {
+      throw const FormatException('أدخل بريداً إلكترونياً صحيحاً.');
+    }
+    const roles = {'admin', 'manager', 'technician', 'accountant', 'viewer'};
+    if (!roles.contains(role)) {
+      throw ArgumentError.value(role, 'role');
+    }
+    final result = await _client.rpc('create_organization_invitation', params: {
+      'p_organization_id': organizationId,
+      'p_invited_email': normalizedEmail,
+      'p_role': role,
+      'p_branch_id': branchId,
+    });
+    if (result is! String || result.isEmpty) {
+      throw StateError('لم يُرجع الخادم معرّف الدعوة.');
+    }
+    return result;
+  }
+
+  Future<String> acceptInvitation(String invitationId) async {
+    _userId;
+    final normalizedId = invitationId.trim();
+    if (normalizedId.isEmpty) {
+      throw const FormatException('أدخل معرّف الدعوة.');
+    }
+    final result = await _client.rpc('accept_organization_invitation', params: {
+      'p_invitation_id': normalizedId,
+    });
+    if (result is! String || result.isEmpty) {
+      throw StateError('تعذر قبول الدعوة.');
+    }
+    return result;
+  }
+
   Future<OrganizationBranch> createBranch({required String organizationId, required String name, String? code}) async {
     final normalizedName = OrganizationInputValidator.name(name, maxLength: 120);
     final normalizedCode = OrganizationInputValidator.branchCode(code);
