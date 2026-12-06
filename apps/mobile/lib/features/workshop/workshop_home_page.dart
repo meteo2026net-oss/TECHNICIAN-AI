@@ -97,6 +97,74 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
 
   void _refresh() => setState(_reload);
 
+  Future<void> _showCustomerDetails(WorkshopCustomer customer) async {
+    try {
+      final values = await Future.wait<Object>([_devices, _orders]);
+      if (!mounted) return;
+      final devices = (values[0] as List<CustomerDevice>)
+          .where((device) => device.customerId == customer.id)
+          .toList(growable: false);
+      final orders = (values[1] as List<WorkOrder>)
+          .where((order) => order.customerId == customer.id)
+          .toList(growable: false);
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(customer.name),
+          content: SizedBox(
+            width: 520,
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text('الهاتف: ${customer.phone ?? 'غير مسجل'}'),
+                  Text('البريد: ${customer.email ?? 'غير مسجل'}'),
+                  if ((customer.notes ?? '').trim().isNotEmpty)
+                    Text('ملاحظات: ${customer.notes}'),
+                  const SizedBox(height: 12),
+                  Text('الأجهزة المسجلة (${devices.length})',
+                      style: Theme.of(context).textTheme.titleSmall),
+                  if (devices.isEmpty)
+                    const Text('لا توجد أجهزة مرتبطة بهذا العميل.')
+                  else
+                    ...devices.map((device) => ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.devices_other),
+                      title: Text('${device.brand} ${device.model}'),
+                      subtitle: Text('${device.deviceType} • ${device.serialNumber ?? 'دون رقم تسلسلي'}'),
+                      dense: true,
+                    )),
+                  const Divider(),
+                  Text('أوامر الصيانة (${orders.length})',
+                      style: Theme.of(context).textTheme.titleSmall),
+                  if (orders.isEmpty)
+                    const Text('لا توجد أوامر صيانة لهذا العميل.')
+                  else
+                    ...orders.map((order) => ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.build_outlined),
+                      title: Text(order.title),
+                      subtitle: Text(WorkOrderStatus.labelAr(order.status)),
+                      dense: true,
+                    )),
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('إغلاق'),
+            ),
+          ],
+        ),
+      );
+    } catch (_) {
+      if (mounted) _showError('تعذر تحميل تفاصيل العميل.');
+    }
+  }
+
   Future<void> _editCustomer(WorkshopCustomer customer) async {
     final name = TextEditingController(text: customer.name);
     final phone = TextEditingController(text: customer.phone ?? '');
@@ -700,6 +768,7 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
             leading: const CircleAvatar(child: Icon(Icons.person_outline)),
             title: Text(c.name),
             subtitle: Text(c.phone ?? c.email ?? 'لا توجد بيانات اتصال'),
+            onTap: () => _showCustomerDetails(c),
             trailing: PopupMenuButton<String>(
               tooltip: 'إجراءات العميل',
               onSelected: (action) {
