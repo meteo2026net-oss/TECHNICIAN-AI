@@ -105,4 +105,26 @@ void main() {
     });
   });
 
+
+  group('OrganizationMemberEvent', () {
+    test('parses an auditable role change event', () {
+      final event = OrganizationMemberEvent.fromJson({
+        'id': 'event-1',
+        'organization_id': 'org-1',
+        'member_user_id': 'member-1',
+        'actor_user_id': 'admin-1',
+        'event_type': 'role_changed',
+        'old_role': 'viewer',
+        'new_role': 'technician',
+        'old_status': 'active',
+        'new_status': 'active',
+        'created_at': '2026-12-06T11:00:00Z',
+      });
+      expect(event.eventType, 'role_changed');
+      expect(event.oldRole, 'viewer');
+      expect(event.newRole, 'technician');
+      expect(event.actorUserId, 'admin-1');
+    });
+  });
+
 }
