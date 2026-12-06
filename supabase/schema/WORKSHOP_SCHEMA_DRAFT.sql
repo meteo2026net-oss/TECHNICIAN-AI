@@ -167,6 +167,11 @@ alter table public.parts_inventory enable row level security;
 
 grant select, insert, update, delete on public.customers to authenticated;
 grant select, delete on public.work_orders to authenticated;
+-- Add the optional device column before granting column-level INSERT.
+-- PostgreSQL validates column privileges when GRANT is executed.
+alter table public.work_orders
+  add column if not exists device_id uuid;
+
 grant insert (owner_id, customer_id, device_id, title, description)
   on public.work_orders to authenticated;
 
@@ -288,8 +293,6 @@ create policy "customer_devices_owner_delete" on public.customer_devices
 -- A repair order may optionally target one registered customer device.
 -- The composite foreign key binds device, owner and customer together, so a
 -- client cannot attach another customer's device even with a forged payload.
-alter table public.work_orders
-  add column if not exists device_id uuid;
 
 do $$
 begin
