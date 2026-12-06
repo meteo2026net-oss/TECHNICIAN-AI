@@ -774,6 +774,23 @@ def main() -> None:
     ):
         fail("organizations: authenticated EXECUTE grant missing for specialty entitlement helper")
 
+    # Subscription entitlement rows are server-managed; clients may read only.
+    if not re.search(
+        r"grant\\s+select\\s+on\\s+public\\.specialty_subscriptions\\s+to\\s+authenticated",
+        organizations, re.I,
+    ):
+        fail("organizations: authenticated read grant missing for specialty subscriptions")
+    if re.search(
+        r"grant\\s+(?:insert|update|delete|all\\s+privileges)[^;]*on\\s+public\\.specialty_subscriptions",
+        organizations, re.I | re.S,
+    ):
+        fail("organizations: clients must not receive direct specialty subscription write grants")
+    if re.search(
+        r"create\\s+policy\\s+[\\w\\\"]+\\s+on\\s+public\\.specialty_subscriptions\\s+for\\s+(?:insert|update|delete|all)\\b",
+        organizations, re.I,
+    ):
+        fail("organizations: direct specialty subscription write policies are forbidden")
+
     print("PASS: SQL draft guardrails verified, including atomic commerce RPC invariants (static checks only; not a PostgreSQL, concurrency, or live RLS test).")
 
 if __name__ == "__main__":
