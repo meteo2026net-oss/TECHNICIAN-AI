@@ -401,6 +401,43 @@ begin
 end;
 $$;
 
+-- Enforce that every non-null branch belongs to the row's organization.
+-- The data gate above ensures all existing rows are complete before validation.
+-- NOT VALID avoids an immediate table scan during ADD; VALIDATE below confirms
+-- the complete backfilled data set. The constraint protects subsequent writes.
+do $
+declare
+  v_table text;
+  v_constraint text;
+  v_tables text[] := array[
+    'customers', 'work_orders', 'work_order_status_history',
+    'parts_inventory', 'customer_devices', 'inventory_movements',
+    'workshop_suppliers', 'purchase_orders', 'purchase_order_lines',
+    'purchase_order_receipts', 'workshop_invoices', 'invoice_payments',
+    'workshop_expenses'
+  ];
+begin
+  foreach v_table in array v_tables loop
+    v_constraint := v_table || '_branch_org_fk';
+    if not exists (
+      select 1
+        from pg_constraint c
+       where c.conname = v_constraint
+         and c.conrelid = format('public.%I', v_table)::regclass
+    ) then
+      execute format(
+        'alter table public.%I add constraint %I foreign key (branch_id, organization_id) references public.branches (id, organization_id) on delete restrict not valid',
+        v_table, v_constraint
+      );
+    end if;
+    execute format(
+      'alter table public.%I validate constraint %I',
+      v_table, v_constraint
+    );
+  end loop;
+end;
+$;
+
 -- Deliberately not setting NOT NULL or replacing policies here. Those are
 -- separate reviewed steps after application repositories carry explicit
 -- organization/branch scope and cross-tenant RLS tests pass.
