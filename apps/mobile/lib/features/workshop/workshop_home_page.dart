@@ -402,55 +402,103 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
     final title = TextEditingController();
     final description = TextEditingController();
     String? customerId;
+    String? selectedDeviceId;
     try {
-      final customers = await _repository.listCustomers();
+      final values = await Future.wait<Object>([
+        _repository.listCustomers(),
+        _repository.listDevices(),
+      ]);
       if (!mounted) return;
+      final customers = values[0] as List<WorkshopCustomer>;
+      final devices = values[1] as List<CustomerDevice>;
       if (customers.isEmpty) {
         _showError('أضف عميلاً أولاً قبل إنشاء أمر صيانة.');
         return;
       }
       customerId = customers.first.id;
+      final firstCustomerDevices =
+          devices.where((device) => device.customerId == customerId).toList();
+      selectedDeviceId =
+          firstCustomerDevices.isEmpty ? null : firstCustomerDevices.first.id;
       final saved = await showDialog<bool>(
         context: context,
         builder: (dialogContext) => StatefulBuilder(
-          builder: (context, setDialogState) => AlertDialog(
-            title: const Text('أمر صيانة جديد'),
-            content: SingleChildScrollView(
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                DropdownButtonFormField<String>(
-                  initialValue: customerId,
-                  decoration: const InputDecoration(labelText: 'العميل'),
-                  items: customers.map((c) => DropdownMenuItem(
-                    value: c.id, child: Text(c.name))).toList(),
-                  onChanged: (value) => setDialogState(() => customerId = value),
-                ),
-                TextField(controller: title,
-                  decoration: const InputDecoration(labelText: 'عنوان العطل أو الطلب')),
-                TextField(controller: description, maxLines: 3,
-                  decoration: const InputDecoration(labelText: 'وصف إضافي')),
-              ]),
-            ),
-            actions: [
-              TextButton(onPressed: () => Navigator.pop(dialogContext, false),
-                child: const Text('إلغاء')),
-              FilledButton(
-                onPressed: () => Navigator.pop(
-                  dialogContext, title.text.trim().isNotEmpty && customerId != null),
-                child: const Text('إنشاء')),
-            ],
-          ),
+          builder: (context, setDialogState) {
+            final customerDevices = devices
+                .where((device) => device.customerId == customerId)
+                .toList(growable: false);
+            return AlertDialog(
+              title: const Text('أمر صيانة جديد'),
+              content: SingleChildScrollView(
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  DropdownButtonFormField<String>(
+                    initialValue: customerId,
+                    decoration: const InputDecoration(labelText: 'العميل'),
+                    items: customers.map((c) => DropdownMenuItem(
+                      value: c.id, child: Text(c.name))).toList(),
+                    onChanged: (value) => setDialogState(() {
+                      customerId = value;
+                      final matchingDevices = devices
+                          .where((device) => device.customerId == value);
+                      selectedDeviceId = matchingDevices.isEmpty
+                          ? null
+                          : matchingDevices.first.id;
+                    }),
+                  ),
+                  const SizedBox(height: 8),
+                  DropdownButtonFormField<String?>(
+                    initialValue: selectedDeviceId,
+                    decoration: const InputDecoration(
+                      labelText: 'الجهاز المرتبط (اختياري)',
+                    ),
+                    items: [
+                      const DropdownMenuItem<String?>(
+                        value: null,
+                        child: Text('دون ربط جهاز محدد'),
+                      ),
+                      ...customerDevices.map((device) => DropdownMenuItem<String?>(
+                        value: device.id,
+                        child: Text(
+                          '${device.brand} ${device.model} • ${device.deviceType}',
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      )),
+                    ],
+                    onChanged: (value) =>
+                        setDialogState(() => selectedDeviceId = value),
+                  ),
+                  TextField(controller: title,
+                    decoration: const InputDecoration(labelText: 'عنوان العطل أو الطلب')),
+                  TextField(controller: description, maxLines: 3,
+                    decoration: const InputDecoration(labelText: 'وصف إضافي')),
+                ]),
+              ),
+              actions: [
+                TextButton(onPressed: () => Navigator.pop(dialogContext, false),
+                  child: const Text('إلغاء')),
+                FilledButton(
+                  onPressed: () => Navigator.pop(
+                    dialogContext, title.text.trim().isNotEmpty && customerId != null),
+                  child: const Text('إنشاء')),
+              ],
+            );
+          },
         ),
       );
       if (saved == true && customerId != null) {
         await _repository.createWorkOrder(
-          customerId: customerId!, title: title.text,
-          description: description.text);
+          customerId: customerId!,
+          deviceId: selectedDeviceId,
+          title: title.text,
+          description: description.text,
+        );
         _refresh();
       }
     } catch (_) {
       _showError('تعذر إنشاء أمر الصيانة. تحقق من إعداد قاعدة البيانات.');
     } finally {
-      title.dispose(); description.dispose();
+      title.dispose();
+      description.dispose();
     }
   }
 
