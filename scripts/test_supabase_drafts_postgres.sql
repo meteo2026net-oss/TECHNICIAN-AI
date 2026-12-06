@@ -291,6 +291,60 @@ select not private.can_manage_org_branch(
 \endif
 reset role;
 
+-- Verify the organization/member and branch-assignment read policies:
+-- managers can inspect the organization; technicians can inspect only self.
+set role authenticated;
+select set_config('request.jwt.claim.sub',
+  '70000000-0000-4000-8000-000000000007', false);
+select count(*) = 6
+  from public.organization_members
+ where organization_id = '30000000-0000-4000-8000-000000000003'
+\gset
+\if :?column?
+  \echo "PASS: manager can read organization membership"
+\else
+  \echo "FAIL: manager cannot read organization membership"
+  \quit 1
+\endif
+
+select count(*) = 2
+  from public.branch_members
+ where organization_id = '30000000-0000-4000-8000-000000000003'
+\gset
+\if :?column?
+  \echo "PASS: manager can inspect branch assignments"
+\else
+  \echo "FAIL: manager cannot inspect branch assignments"
+  \quit 1
+\endif
+reset role;
+
+set role authenticated;
+select set_config('request.jwt.claim.sub',
+  '20000000-0000-4000-8000-000000000002', false);
+select count(*) = 1
+  from public.organization_members
+ where organization_id = '30000000-0000-4000-8000-000000000003'
+\gset
+\if :?column?
+  \echo "PASS: technician sees only own organization membership row"
+\else
+  \echo "FAIL: technician membership read scope is not self-only"
+  \quit 1
+\endif
+
+select count(*) = 1
+  from public.branch_members
+ where organization_id = '30000000-0000-4000-8000-000000000003'
+\gset
+\if :?column?
+  \echo "PASS: technician sees only own branch assignment"
+\else
+  \echo "FAIL: technician branch assignment read scope is not self-only"
+  \quit 1
+\endif
+reset role;
+
 -- Revoke branch access and verify both deletion and the audit event.
 set role authenticated;
 select set_config('request.jwt.claim.sub',
