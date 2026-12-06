@@ -122,7 +122,7 @@ begin
     );
   end loop;
 end;
-$;
+$$;
 
 -- Preserve relational scope across the existing owner-scoped foreign-key graph.
 -- Rows still in their owner's generated personal workspace inherit the exact
@@ -361,7 +361,7 @@ begin
         is distinct from (p.organization_id, p.branch_id)
   ) then raise exception 'workshop_expenses scope differs from supplier scope'; end if;
 end;
-$;
+$$;
 
 -- Fail closed if any legacy row could not be mapped. Do not proceed to
 -- NOT NULL, composite foreign keys, or policy replacement until resolved.
