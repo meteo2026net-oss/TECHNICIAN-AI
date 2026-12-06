@@ -183,6 +183,25 @@ void main() {
     );
   });
 
+  test('rejects opening stock and reorder levels above PostgreSQL INTEGER range', () {
+    expect(
+      repository.createInventoryPart(
+        name: 'Replacement part',
+        quantity: 2147483648,
+        reorderLevel: 0,
+      ),
+      throwsA(isA<ArgumentError>()),
+    );
+    expect(
+      repository.createInventoryPart(
+        name: 'Replacement part',
+        quantity: 0,
+        reorderLevel: 2147483648,
+      ),
+      throwsA(isA<ArgumentError>()),
+    );
+  });
+
   test('requires authentication before creating an inventory part', () {
     expect(
       repository.createInventoryPart(
