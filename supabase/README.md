@@ -24,3 +24,8 @@ When a dedicated project is ready:
 
 Never put the database password, secret key, or service-role key in this repository
 or in a mobile build.
+
+
+## Deployment procedure
+
+Before converting any draft into a migration, follow [`DEPLOYMENT_RUNBOOK.md`](./DEPLOYMENT_RUNBOOK.md). It defines the staged migration order, legacy-data verification, organization/branch authorization matrix, concurrency checks, rollback expectations, and production release gates. A passing static guardrail check is not a substitute for applying and testing migrations against a dedicated staging database.
