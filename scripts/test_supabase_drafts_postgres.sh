@@ -37,8 +37,9 @@ expect_denied "You cannot change your own branch scope" \
 expect_denied "Owner branch scope is protected" \
   "set role authenticated; select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false); select public.set_organization_member_branches('30000000-0000-4000-8000-000000000003', '60000000-0000-4000-8000-000000000006', array[]::uuid[]);"
 
+legacy_branch_id="$(psql -At -c "select default_branch_id from private.legacy_owner_workspaces where owner_id = '10000000-0000-4000-8000-000000000001'")"
 expect_denied "A requested branch does not belong to this organization" \
-  "set role authenticated; select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false); select public.set_organization_member_branches('30000000-0000-4000-8000-000000000003', '20000000-0000-4000-8000-000000000002', array[(select default_branch_id from private.legacy_owner_workspaces where owner_id = '10000000-0000-4000-8000-000000000001')]::uuid[]);"
+  "set role authenticated; select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false); select public.set_organization_member_branches('30000000-0000-4000-8000-000000000003', '20000000-0000-4000-8000-000000000002', array['${legacy_branch_id}']::uuid[]);"
 
 expect_denied "Duplicate branch assignment supplied" \
   "set role authenticated; select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false); select public.set_organization_member_branches('30000000-0000-4000-8000-000000000003', '20000000-0000-4000-8000-000000000002', array['40000000-0000-4000-8000-000000000004','40000000-0000-4000-8000-000000000004']::uuid[]);"
