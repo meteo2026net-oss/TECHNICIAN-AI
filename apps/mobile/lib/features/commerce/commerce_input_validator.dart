@@ -44,7 +44,27 @@ abstract final class CommerceInputValidator {
   /// Accepts zero (for optional tax) and rejects values outside signed BIGINT.
   static int parseAmountMinor(String value) {
     final normalized = value.trim();
-    if (!RegExp(r'^\d+(?:\.\d{1,2})?
+    final pieces = normalized.split('.');
+    if (pieces.isEmpty ||
+        !RegExp(r'^[0-9]+$').hasMatch(pieces.first) ||
+        pieces.length > 2 ||
+        (pieces.length == 2 &&
+            (pieces[1].isEmpty ||
+                pieces[1].length > 2 ||
+                !RegExp(r'^[0-9]+$').hasMatch(pieces[1])))) {
+      throw const FormatException('أدخل مبلغاً صحيحاً حتى منزلتين عشريتين.');
+    }
+    final whole = int.parse(pieces.first);
+    final fraction = pieces.length == 1
+        ? 0
+        : int.parse(pieces[1].padRight(2, '0'));
+    if (whole > (_maxSafeMinor - fraction) ~/ 100) {
+      throw const FormatException('المبلغ يتجاوز الحد المالي المسموح.');
+    }
+    return whole * 100 + fraction;
+  }
+
+  static int positiveAmountMinor(int value, String field) {
     if (value <= 0 || value > _maxSafeMinor) {
       throw ArgumentError.value(value, field, 'يجب أن يكون المبلغ أكبر من صفر.');
     }
