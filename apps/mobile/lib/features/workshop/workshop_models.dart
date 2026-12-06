@@ -100,7 +100,7 @@ class WorkshopCustomer {
     final phone = _WorkshopJson.optionalText(json, 'phone', maxLength: 40);
     final email = _WorkshopJson.optionalText(json, 'email', maxLength: 254);
     if (email != null &&
-        !RegExp(r'^[^@\\s]+@[^@\\s]+\\.[^@\\s]+
+        !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+
 
   Map<String, dynamic> toInsertJson() => {
         'name': name,
