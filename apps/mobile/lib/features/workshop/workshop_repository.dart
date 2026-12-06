@@ -21,7 +21,8 @@ class WorkshopRepository {
         .from('customers')
         .select()
         .eq('owner_id', _ownerId)
-        .order('created_at', ascending: false);
+        .order('created_at', ascending: false)
+        .limit(500);
     return rows.map(WorkshopCustomer.fromJson).toList();
   }
 
@@ -79,7 +80,8 @@ class WorkshopRepository {
         .from('customer_devices')
         .select()
         .eq('owner_id', _ownerId)
-        .order('created_at', ascending: false);
+        .order('created_at', ascending: false)
+        .limit(500);
     return rows.map(CustomerDevice.fromJson).toList();
   }
 
@@ -164,7 +166,8 @@ class WorkshopRepository {
         .from('work_orders')
         .select()
         .eq('owner_id', _ownerId)
-        .order('created_at', ascending: false);
+        .order('created_at', ascending: false)
+        .limit(500);
     return rows.map(WorkOrder.fromJson).toList();
   }
 
@@ -234,7 +237,8 @@ class WorkshopRepository {
         .from('parts_inventory')
         .select()
         .eq('owner_id', _ownerId)
-        .order('name', ascending: true);
+        .order('name', ascending: true)
+        .limit(500);
     return rows.map(InventoryPart.fromJson).toList();
   }
 
@@ -246,7 +250,8 @@ class WorkshopRepository {
         .select()
         .eq('owner_id', ownerId)
         .eq('part_id', validatedPartId)
-        .order('created_at', ascending: false);
+        .order('created_at', ascending: false)
+        .limit(200);
     return rows.map(InventoryMovement.fromJson).toList();
   }
 
@@ -311,22 +316,26 @@ class WorkshopRepository {
     required int reorderLevel,
     String? sku,
   }) async {
+    final validatedName =
+        WorkshopInputValidator.requiredText(name, 'name', maxLength: 180);
     WorkshopInputValidator.nonNegativeQuantity(quantity, 'quantity');
     WorkshopInputValidator.nonNegativeQuantity(reorderLevel, 'reorderLevel');
+    final validatedSku = WorkshopInputValidator.optionalText(sku, maxLength: 80);
+    final ownerId = _ownerId;
     final createdId = await _client.rpc(
       'create_inventory_part',
       params: {
-        'p_name': WorkshopInputValidator.requiredText(name, 'name'),
+        'p_name': validatedName,
         'p_quantity': quantity,
         'p_reorder_level': reorderLevel,
-        'p_sku': WorkshopInputValidator.optionalText(sku, maxLength: 80),
+        'p_sku': validatedSku,
       },
     ) as String;
     final row = await _client
         .from('parts_inventory')
         .select()
         .eq('id', createdId)
-        .eq('owner_id', _ownerId)
+        .eq('owner_id', ownerId)
         .single();
     return InventoryPart.fromJson(row);
   }
