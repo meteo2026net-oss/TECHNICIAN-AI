@@ -283,6 +283,25 @@ select
   \quit 1
 \endif
 
+select exists (
+  select 1
+    from public.work_orders w
+    join public.customer_devices d
+      on d.id = w.device_id
+     and d.owner_id = w.owner_id
+   where w.id = 'c3000000-0000-4000-8000-000000000001'
+     and w.customer_id = d.customer_id
+     and (w.organization_id, w.branch_id) =
+         (d.organization_id, d.branch_id)
+) as work_order_device_scope_consistent
+\gset
+\if :work_order_device_scope_consistent
+  \echo "PASS: work order device belongs to the same customer and branch scope"
+\else
+  \echo "FAIL: work order device/customer scope mismatch"
+  \quit 1
+\endif
+
 select
   (select (po.organization_id, po.branch_id) =
           (s.organization_id, s.branch_id)
