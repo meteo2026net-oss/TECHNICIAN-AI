@@ -63,5 +63,12 @@ void main() {
       }),
       throwsFormatException,
     );
+    expect(
+      () => OrganizationOperationalScope.fromJson({
+        ...valid,
+        'role': 'superuser',
+      }),
+      throwsFormatException,
+    );
   });
 }
