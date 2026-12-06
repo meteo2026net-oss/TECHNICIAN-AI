@@ -626,6 +626,43 @@ def main() -> None:
         if not re.search(pattern, backfill, re.I | re.S):
             fail(f"organization backfill draft: {message}")
 
+
+    entitlement = re.search(
+        r"create\\s+or\\s+replace\\s+function\\s+private\\.has_active_specialty_entitlement[\\s\\S]*?\\$\\$;",
+        organizations,
+        re.I,
+    )
+    if not entitlement:
+        fail("organizations: server-side specialty entitlement helper missing")
+    for pattern, message in (
+        (r"security\\s+definer", "specialty entitlement helper must be private SECURITY DEFINER"),
+        (r"set\\s+search_path\\s*=\\s*''", "specialty entitlement helper must pin an empty search_path"),
+        (r"auth\\.uid\\(\\)", "specialty entitlement helper must derive the caller from auth.uid()"),
+        (r"membership_status\\s*=\\s*'active'", "specialty entitlement helper must reject inactive memberships"),
+        (r"status\\s+in\\s*\\('trialing',\\s*'active'\\)", "specialty entitlement helper must allow only trialing or active subscriptions"),
+        (r"grace_ends_at\\s*>\\s*now\\(\\)", "specialty entitlement helper must bound grace periods"),
+    ):
+        if not re.search(pattern, entitlement.group(0), re.I | re.S):
+            fail(message)
+    if not re.search(
+        r"create\\s+or\\s+replace\\s+function\\s+public\\.has_active_specialty_entitlement[\\s\\S]*?security\\s+invoker",
+        organizations,
+        re.I | re.S,
+    ):
+        fail("organizations: public invoker wrapper missing for specialty entitlement check")
+    if not re.search(
+        r"revoke\\s+all\\s+on\\s+function\\s+private\\.has_active_specialty_entitlement\\s*\\(\\s*uuid\\s*,\\s*text\\s*\\)\\s+from\\s+public\\s*,\\s*anon",
+        organizations,
+        re.I,
+    ):
+        fail("organizations: PUBLIC/anon execution not revoked for specialty entitlement helper")
+    if not re.search(
+        r"grant\\s+execute\\s+on\\s+function\\s+private\\.has_active_specialty_entitlement\\s*\\(\\s*uuid\\s*,\\s*text\\s*\\)[\\s\\S]*?to\\s+authenticated",
+        organizations,
+        re.I,
+    ):
+        fail("organizations: authenticated EXECUTE grant missing for specialty entitlement helper")
+
     print("PASS: SQL draft guardrails verified, including atomic commerce RPC invariants (static checks only; not a PostgreSQL, concurrency, or live RLS test).")
 
 if __name__ == "__main__":
