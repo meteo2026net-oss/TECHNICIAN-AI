@@ -168,6 +168,7 @@ class CommerceRepository {
   Future<List<Map<String, dynamic>>> listPurchaseOrderReceipts(
     String purchaseOrderId,
   ) async {
+    _requireAuthenticated();
     final rows = await _client
         .from('purchase_order_receipts')
         .select(
@@ -196,15 +197,14 @@ class CommerceRepository {
       'p_amount_minor': amountMinor,
       'p_method': CommerceInputValidator.requiredText(
         method, 'method', maxLength: 40),
-      'p_reference': reference?.trim().isEmpty == true
-          ? null
-          : reference?.trim(),
+      'p_reference': _optionalText(reference, 120),
     }) as String;
   }
 
   Future<List<InvoicePayment>> listInvoicePayments(
     String invoiceId,
   ) async {
+    _requireAuthenticated();
     final rows = await _client
         .from('invoice_payments')
         .select()
