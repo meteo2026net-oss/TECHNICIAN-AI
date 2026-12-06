@@ -82,8 +82,8 @@ void main() {
   test('blocks membership suspension without a session', () {
     expect(
       repository.manageMember(
-        organizationId: 'org-1',
-        memberUserId: 'user-2',
+        organizationId: '00000000-0000-4000-8000-000000000001',
+        memberUserId: '00000000-0000-4000-8000-000000000002',
         newStatus: 'suspended',
       ),
       throwsA(isA<AuthException>()),
