@@ -596,10 +596,14 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
       final values = await Future.wait<Object>([
         _repository.listWorkOrderStatusHistory(order.id),
         _repository.listWorkOrderInventoryMovements(order.id),
+        _inventory,
       ]);
       if (!mounted) return;
       final events = values[0] as List<WorkOrderStatusEvent>;
       final movements = values[1] as List<InventoryMovement>;
+      final partNames = {
+        for (final part in values[2] as List<InventoryPart>) part.id: part.name,
+      };
       await showModalBottomSheet<void>(
         context: context,
         showDragHandle: true,
@@ -649,10 +653,15 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
                               '${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
                           return ListTile(
                             leading: const Icon(Icons.build_circle_outlined),
-                            title: Text('صُرف عدد ${movement.quantity}'),
+                            title: Text(
+                              '${movement.movementType == 'out' ? 'صرف' : 'إضافة'}: '
+                              '${partNames[movement.partId] ?? 'قطعة غير معروفة'} '
+                              '• الكمية: ${movement.quantity}',
+                            ),
                             subtitle: Text([
                               timestamp,
-                              if ((movement.note ?? '').isNotEmpty) movement.note!,
+                              if ((movement.note ?? '').trim().isNotEmpty)
+                                movement.note!.trim(),
                             ].join(' • ')),
                           );
                         }),
