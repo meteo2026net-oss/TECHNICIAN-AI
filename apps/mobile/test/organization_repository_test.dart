@@ -16,7 +16,7 @@ void main() {
 
   tearDown(() => client.dispose());
 
-  test('blocks specialty subscription reads without a session', () {
+  test('blocks operational scope reads without a session', () {\n    expect(\n      repository.listMyOperationalScopes(),\n      throwsA(isA<AuthException>()),\n    );\n  });\n\n  test('blocks specialty subscription reads without a session', () {
     expect(
       repository.listMySpecialtySubscriptions('org-1'),
       throwsA(isA<AuthException>()),
