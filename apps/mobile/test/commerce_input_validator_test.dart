@@ -17,6 +17,30 @@ void main() {
     });
   });
 
+  group('CommerceInputValidator.positiveIntegerQuantity', () {
+    test('rejects quantities outside PostgreSQL INTEGER range', () {
+      expect(
+        () => CommerceInputValidator.positiveIntegerQuantity(
+          2147483648,
+          'quantity',
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        () => CommerceInputValidator.positiveIntegerQuantity(0, 'quantity'),
+        throwsArgumentError,
+      );
+      expect(
+        () => CommerceInputValidator.positiveIntegerQuantity(
+          2147483647,
+          'quantity',
+        ),
+        2147483647,
+      );
+    });
+
+  });
+
   group('CommerceInputValidator.requiredText', () {
     test('trims valid text', () {
       expect(
