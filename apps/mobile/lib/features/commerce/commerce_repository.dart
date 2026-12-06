@@ -276,7 +276,7 @@ class CommerceRepository {
     return rows.map(WorkshopInvoice.fromJson).toList(growable: false);
   }
 
-  Future<WorkshopFinancialSummary> getFinancialSummary({
+  Future<WorkshopFinancialReport> getFinancialSummary({
     required DateTime fromInclusive,
     required DateTime toExclusive,
   }) async {
@@ -294,7 +294,7 @@ class CommerceRepository {
     if (result is! Map) {
       throw StateError('استجابة تقرير الحسابات غير صالحة.');
     }
-    return WorkshopFinancialSummary.fromJson(
+    return WorkshopFinancialReport.fromJson(
       Map<String, dynamic>.from(result),
     );
   }
