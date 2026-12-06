@@ -268,16 +268,17 @@ class WorkshopRepository {
     String? note,
   }) async {
     final validatedPartId = WorkshopInputValidator.uuid(partId, 'partId');
-    _ownerId;
+    final validatedNote = WorkshopInputValidator.optionalText(note, maxLength: 500);
     if (movementType != 'in' && movementType != 'out') {
       throw ArgumentError.value(movementType, 'movementType');
     }
     WorkshopInputValidator.positiveQuantity(quantity, 'quantity');
+    _ownerId;
     await _client.rpc('record_inventory_movement', params: {
       'p_part_id': validatedPartId,
       'p_movement_type': movementType,
       'p_quantity': quantity,
-      'p_note': WorkshopInputValidator.optionalText(note, maxLength: 500),
+      'p_note': validatedNote,
     });
   }
 
@@ -290,12 +291,13 @@ class WorkshopRepository {
     WorkshopInputValidator.positiveQuantity(quantity, 'quantity');
     final validatedWorkOrderId = WorkshopInputValidator.uuid(workOrderId, 'workOrderId');
     final validatedPartId = WorkshopInputValidator.uuid(partId, 'partId');
+    final validatedNote = WorkshopInputValidator.optionalText(note, maxLength: 500);
     _ownerId;
     await _client.rpc('issue_part_to_work_order', params: {
       'p_work_order_id': validatedWorkOrderId,
       'p_part_id': validatedPartId,
       'p_quantity': quantity,
-      'p_note': WorkshopInputValidator.optionalText(note, maxLength: 500),
+      'p_note': validatedNote,
     });
   }
 
