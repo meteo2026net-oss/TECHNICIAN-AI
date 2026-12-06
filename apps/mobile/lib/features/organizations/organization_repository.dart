@@ -157,11 +157,8 @@ class OrganizationRepository {
     _userId;
     final scopeId = OrganizationInputValidator.id(organizationId, field: 'organizationId');
     final memberId = OrganizationInputValidator.id(memberUserId, field: 'memberUserId');
-    const roles = {'admin', 'manager', 'technician', 'accountant', 'viewer'};
     const statuses = {'active', 'suspended'};
-    if (newRole != null && !roles.contains(newRole)) {
-      throw ArgumentError.value(newRole, 'newRole');
-    }
+    if (newRole != null) OrganizationInputValidator.role(newRole);
     if (newStatus != null && !statuses.contains(newStatus)) {
       throw ArgumentError.value(newStatus, 'newStatus');
     }
