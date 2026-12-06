@@ -52,8 +52,8 @@ class WorkshopRepository {
     String? email,
     String? notes,
   }) async {
-    final ownerId = _ownerId;
     final validatedCustomerId = WorkshopInputValidator.uuid(customerId, 'customerId');
+    final ownerId = _ownerId;
     final row = await _client.from('customers').update({
       'name': WorkshopInputValidator.requiredText(name, 'name', maxLength: 160),
       'phone': WorkshopInputValidator.optionalText(phone, maxLength: 40),
@@ -107,9 +107,9 @@ class WorkshopRepository {
     String? serialNumber,
     String? notes,
   }) async {
-    final ownerId = _ownerId;
     final validatedDeviceId = WorkshopInputValidator.uuid(deviceId, 'deviceId');
     final validatedCustomerId = WorkshopInputValidator.uuid(customerId, 'customerId');
+    final ownerId = _ownerId;
     final row = await _client.from('customer_devices').update({
       'customer_id': validatedCustomerId,
       'device_type': WorkshopInputValidator.requiredText(deviceType, 'deviceType', maxLength: 100),
@@ -122,8 +122,8 @@ class WorkshopRepository {
   }
 
   Future<void> deleteDevice(String deviceId) async {
-    final ownerId = _ownerId;
     final validatedDeviceId = WorkshopInputValidator.uuid(deviceId, 'deviceId');
+    final ownerId = _ownerId;
     await _client.from('customer_devices').delete()
         .eq('id', validatedDeviceId).eq('owner_id', ownerId);
   }
@@ -186,8 +186,8 @@ class WorkshopRepository {
   Future<List<WorkOrderStatusEvent>> listWorkOrderStatusHistory(
     String workOrderId,
   ) async {
-    final ownerId = _ownerId;
     final validatedWorkOrderId = WorkshopInputValidator.uuid(workOrderId, 'workOrderId');
+    final ownerId = _ownerId;
     final rows = await _client
         .from('work_order_status_history')
         .select('id, old_status, new_status, changed_at, changed_by')
@@ -207,8 +207,8 @@ class WorkshopRepository {
   }
 
   Future<List<InventoryMovement>> listInventoryMovements(String partId) async {
-    final ownerId = _ownerId;
     final validatedPartId = WorkshopInputValidator.uuid(partId, 'partId');
+    final ownerId = _ownerId;
     final rows = await _client
         .from('inventory_movements')
         .select()
@@ -221,8 +221,8 @@ class WorkshopRepository {
   Future<List<InventoryMovement>> listWorkOrderInventoryMovements(
     String workOrderId,
   ) async {
-    final ownerId = _ownerId;
     final validatedWorkOrderId = WorkshopInputValidator.uuid(workOrderId, 'workOrderId');
+    final ownerId = _ownerId;
     final rows = await _client
         .from('inventory_movements')
         .select()
@@ -239,8 +239,8 @@ class WorkshopRepository {
     required int quantity,
     String? note,
   }) async {
-    _ownerId;
     final validatedPartId = WorkshopInputValidator.uuid(partId, 'partId');
+    _ownerId;
     if (movementType != 'in' && movementType != 'out') {
       throw ArgumentError.value(movementType, 'movementType');
     }
