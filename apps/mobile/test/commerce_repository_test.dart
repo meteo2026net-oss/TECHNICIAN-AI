@@ -37,6 +37,10 @@ void main() {
     );
   });
 
+  test('blocks purchase order reads when no authenticated session exists', () {
+    expect(repository.listPurchaseOrders(), throwsA(isA<AuthException>()));
+  });
+
   test('blocks receipt history reads when no authenticated session exists', () {
     expect(
       repository.listPurchaseOrderReceipts('order-1'),
