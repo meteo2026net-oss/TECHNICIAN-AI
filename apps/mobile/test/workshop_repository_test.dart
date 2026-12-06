@@ -135,6 +135,18 @@ void main() {
     );
   });
 
+  test('rejects oversized inventory movement notes before requiring a session', () {
+    expect(
+      repository.recordInventoryMovement(
+        partId: 'dddddddd-eeee-4fff-8aaa-bbbbbbbbbbbb',
+        movementType: 'in',
+        quantity: 1,
+        note: List.filled(501, 'x').join(),
+      ),
+      throwsArgumentError,
+    );
+  });
+
   test('blocks work-order parts history when no authenticated session exists', () {
     expect(
       repository.listWorkOrderInventoryMovements('aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee'),
