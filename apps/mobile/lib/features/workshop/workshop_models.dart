@@ -1,3 +1,32 @@
+class _WorkshopJson {
+  static String requiredText(
+    Map<String, dynamic> json,
+    String key, {
+    required int maxLength,
+  }) {
+    final value = json[key];
+    if (value is! String ||
+        value.trim().isEmpty ||
+        value.runes.length > maxLength) {
+      throw FormatException('حقل غير صالح في بيانات الورشة: $key.');
+    }
+    return value;
+  }
+
+  static String? optionalText(
+    Map<String, dynamic> json,
+    String key, {
+    required int maxLength,
+  }) {
+    final value = json[key];
+    if (value == null) return null;
+    if (value is! String || value.runes.length > maxLength) {
+      throw FormatException('حقل اختياري غير صالح في بيانات الورشة: $key.');
+    }
+    return value;
+  }
+}
+
 abstract final class WorkOrderStatus {
   static const received = 'received';
   static const diagnosing = 'diagnosing';
@@ -105,15 +134,33 @@ class WorkOrder {
   final String? deviceId;
   final String? description;
 
-  factory WorkOrder.fromJson(Map<String, dynamic> json) => WorkOrder(
-        id: json['id'] as String,
-        ownerId: json['owner_id'] as String,
-        customerId: json['customer_id'] as String,
-        title: json['title'] as String,
-        status: json['status'] as String,
-        deviceId: json['device_id'] as String?,
-        description: json['description'] as String?,
-      );
+  factory WorkOrder.fromJson(Map<String, dynamic> json) {
+    final id = _WorkshopJson.requiredText(json, 'id', maxLength: 64);
+    final ownerId =
+        _WorkshopJson.requiredText(json, 'owner_id', maxLength: 64);
+    final customerId =
+        _WorkshopJson.requiredText(json, 'customer_id', maxLength: 64);
+    final title = _WorkshopJson.requiredText(json, 'title', maxLength: 180);
+    final status = _WorkshopJson.requiredText(json, 'status', maxLength: 40);
+    if (!WorkOrderStatus.isKnown(status)) {
+      throw const FormatException('حالة أمر الصيانة الواردة غير معروفة.');
+    }
+    final deviceId = _WorkshopJson.optionalText(
+      json, 'device_id', maxLength: 64,
+    );
+    final description = _WorkshopJson.optionalText(
+      json, 'description', maxLength: 2000,
+    );
+    return WorkOrder(
+      id: id,
+      ownerId: ownerId,
+      customerId: customerId,
+      title: title,
+      status: status,
+      deviceId: deviceId,
+      description: description,
+    );
+  }
 
   Map<String, dynamic> toInsertJson() => {
         'customer_id': customerId,
@@ -221,14 +268,22 @@ class CustomerDevice {
 
   factory CustomerDevice.fromJson(Map<String, dynamic> json) =>
       CustomerDevice(
-        id: json['id'] as String,
-        ownerId: json['owner_id'] as String,
-        customerId: json['customer_id'] as String,
-        deviceType: json['device_type'] as String,
-        brand: json['brand'] as String,
-        model: json['model'] as String,
-        serialNumber: json['serial_number'] as String?,
-        notes: json['notes'] as String?,
+        id: _WorkshopJson.requiredText(json, 'id', maxLength: 64),
+        ownerId: _WorkshopJson.requiredText(
+          json, 'owner_id', maxLength: 64,
+        ),
+        customerId: _WorkshopJson.requiredText(
+          json, 'customer_id', maxLength: 64,
+        ),
+        deviceType: _WorkshopJson.requiredText(
+          json, 'device_type', maxLength: 100,
+        ),
+        brand: _WorkshopJson.requiredText(json, 'brand', maxLength: 100),
+        model: _WorkshopJson.requiredText(json, 'model', maxLength: 120),
+        serialNumber: _WorkshopJson.optionalText(
+          json, 'serial_number', maxLength: 160,
+        ),
+        notes: _WorkshopJson.optionalText(json, 'notes', maxLength: 2000),
       );
 
   /// Only client-editable fields. Owner and row identifiers are server-owned.
