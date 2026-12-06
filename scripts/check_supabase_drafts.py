@@ -536,8 +536,8 @@ def main() -> None:
         (r"invoice_payments[\s\S]*?owner_id\s*=\s*v_owner_id", "payment totals must be scoped to caller"),
         (r"workshop_expenses[\s\S]*?owner_id\s*=\s*v_owner_id", "expense totals must be scoped to caller"),
         (r"status\s*<>\s*'void'", "void invoices must be excluded from billed totals"),
-        (r"v_invoiced\\s+numeric", "financial summary aggregates must use numeric accumulators"),
-        (r"greatest\\(v_invoiced,\\s*v_received,\\s*v_outstanding,\\s*v_expenses\\)[\\s\\S]*?9223372036854775807::numeric", "financial summary must bound aggregate totals before returning"),
+        (r"v_invoiced\s+numeric", "financial summary aggregates must use numeric accumulators"),
+        (r"greatest\(v_invoiced,\s*v_received,\s*v_outstanding,\s*v_expenses\)[\s\S]*?9223372036854775807::numeric", "financial summary must bound aggregate totals before returning"),
     ):
         if not re.search(pattern, financial_summary.group(0), re.I | re.S):
             fail(message)
