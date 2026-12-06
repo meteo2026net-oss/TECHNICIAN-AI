@@ -5,6 +5,14 @@ The only project visible in the connected account belongs to another product and
 is inactive, so it must not be reused for this application.
 
 The SQL under `schema/` is a design draft, not an applied migration.
+
+The current draft review has made these security boundaries explicit:
+- Privileged database routines are implemented under the non-API `private` schema.
+- The callable `public` RPC functions are `SECURITY INVOKER` wrappers only.
+- Private routines validate `auth.uid()`, use an empty `search_path`, and have execution revoked from `public` and `anon`.
+- Organization creation also creates its default main branch in the same transaction.
+
+A static source check confirmed balanced dollar-quoted function bodies, no `SECURITY DEFINER` declarations in the public wrappers, and RLS enabled in the draft for all listed tables. This is **not** a PostgreSQL execution test; SQL syntax, permissions, and RLS behavior remain unverified against a live database.
 When a dedicated project is ready:
 
 1. Install and inspect the current Supabase CLI.
