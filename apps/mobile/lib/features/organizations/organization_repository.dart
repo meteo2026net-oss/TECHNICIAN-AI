@@ -72,6 +72,23 @@ class OrganizationRepository {
     return rows.map(OrganizationMember.fromJson).toList(growable: false);
   }
 
+  Future<List<OrganizationMemberEvent>> listMemberEvents(
+    String organizationId,
+  ) async {
+    _userId;
+    final rows = await _client
+        .from('organization_member_events')
+        .select(
+          'id, organization_id, member_user_id, actor_user_id, event_type, old_role, new_role, old_status, new_status, created_at',
+        )
+        .eq('organization_id', organizationId)
+        .order('created_at', ascending: false)
+        .limit(100);
+    return rows
+        .map(OrganizationMemberEvent.fromJson)
+        .toList(growable: false);
+  }
+
   Future<void> manageMember({
     required String organizationId,
     required String memberUserId,
