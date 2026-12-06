@@ -225,6 +225,7 @@ class InventoryMovement {
     required this.quantity,
     required this.createdAt,
     this.note,
+    this.workOrderId,
   });
 
   final String id;
@@ -233,6 +234,7 @@ class InventoryMovement {
   final int quantity;
   final DateTime createdAt;
   final String? note;
+  final String? workOrderId;
 
   factory InventoryMovement.fromJson(Map<String, dynamic> json) =>
       InventoryMovement(
@@ -242,6 +244,7 @@ class InventoryMovement {
         quantity: json['quantity'] as int,
         createdAt: DateTime.parse(json['created_at'] as String),
         note: json['note'] as String?,
+        workOrderId: json['work_order_id'] as String?,
       );
 }
 
