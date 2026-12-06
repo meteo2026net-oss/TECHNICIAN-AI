@@ -29,7 +29,7 @@ void main() {
     test('rejects purchase line multiplication overflow', () {
       expect(
         () => CommerceInputValidator.validatePurchaseOrderLine(
-          partId: 'part-1',
+          partId: '11111111-2222-4333-8444-555555555555',
           description: 'Screen',
           quantity: 2,
           unitCostMinor: 0x4000000000000000,
@@ -83,7 +83,7 @@ void main() {
   group('CommerceInputValidator', () {
     test('validates purchase order line fields and receipt bounds', () {
       CommerceInputValidator.validatePurchaseOrderLine(
-        partId: 'part-1',
+        partId: '11111111-2222-4333-8444-555555555555',
         description: 'Screen',
         quantity: 4,
         unitCostMinor: 1200,
@@ -91,7 +91,7 @@ void main() {
       );
       expect(
         () => CommerceInputValidator.validatePurchaseOrderLine(
-          partId: 'part-1',
+          partId: '11111111-2222-4333-8444-555555555555',
           description: 'Screen',
           quantity: 0,
           unitCostMinor: 1200,
@@ -100,7 +100,7 @@ void main() {
       );
       expect(
         () => CommerceInputValidator.validatePurchaseOrderLine(
-          partId: 'part-1',
+          partId: '11111111-2222-4333-8444-555555555555',
           description: 'Screen',
           quantity: 4,
           unitCostMinor: -1,
@@ -109,7 +109,7 @@ void main() {
       );
       expect(
         () => CommerceInputValidator.validatePurchaseOrderLine(
-          partId: 'part-1',
+          partId: '11111111-2222-4333-8444-555555555555',
           description: 'Screen',
           quantity: 4,
           unitCostMinor: 1200,
@@ -173,13 +173,13 @@ void main() {
 
     test('requires valid positive invoice payments', () {
       CommerceInputValidator.validatePayment(
-        invoiceId: 'invoice-1',
+        invoiceId: 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee',
         amountMinor: 2500,
         method: 'cash',
       );
       expect(
         () => CommerceInputValidator.validatePayment(
-          invoiceId: 'invoice-1',
+          invoiceId: 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee',
           amountMinor: 0,
           method: 'cash',
         ),
@@ -242,7 +242,7 @@ void main() {
   group('PurchaseOrderLine', () {
     test('calculates line totals and outstanding quantities', () {
       const line = PurchaseOrderLine(
-        partId: 'part-1',
+        partId: '11111111-2222-4333-8444-555555555555',
         description: 'Screen',
         quantity: 5,
         unitCostMinor: 1250,
@@ -256,7 +256,7 @@ void main() {
 
     test('recognizes a fully received line', () {
       const line = PurchaseOrderLine(
-        partId: 'part-1',
+        partId: '11111111-2222-4333-8444-555555555555',
         description: 'Screen',
         quantity: 3,
         unitCostMinor: 1250,
@@ -324,7 +324,7 @@ void main() {
           createdAt: DateTime.utc(2026, 12, 6),
           lines: [
             PurchaseOrderLine(
-              partId: 'part-1',
+              partId: '11111111-2222-4333-8444-555555555555',
               description: 'Display',
               quantity: 5,
               unitCostMinor: 1000,
@@ -341,7 +341,7 @@ void main() {
 
     test('records partial receipt and preserves original order', () {
       final original = makeOrder();
-      final updated = original.recordReceipt(partId: 'part-1', quantity: 2);
+      final updated = original.recordReceipt(partId: '11111111-2222-4333-8444-555555555555', quantity: 2);
 
       expect(original.totalReceivedUnits, 0);
       expect(updated.totalReceivedUnits, 2);
@@ -364,12 +364,12 @@ void main() {
     test('rejects receipts for draft and terminal orders', () {
       expect(
         () => makeOrder(status: PurchaseOrderStatus.draft)
-            .recordReceipt(partId: 'part-1', quantity: 1),
+            .recordReceipt(partId: '11111111-2222-4333-8444-555555555555', quantity: 1),
         throwsStateError,
       );
       expect(
         () => makeOrder(status: PurchaseOrderStatus.cancelled)
-            .recordReceipt(partId: 'part-1', quantity: 1),
+            .recordReceipt(partId: '11111111-2222-4333-8444-555555555555', quantity: 1),
         throwsStateError,
       );
     });
@@ -459,7 +459,7 @@ void main() {
         createdAt: DateTime.utc(2026, 12, 6),
         lines: const [
           PurchaseOrderLine(
-            partId: 'part-1',
+            partId: '11111111-2222-4333-8444-555555555555',
             description: 'Screen',
             quantity: 5,
             unitCostMinor: 1000,
