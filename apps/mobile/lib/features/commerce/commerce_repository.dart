@@ -194,13 +194,13 @@ class CommerceRepository {
     required int taxMinor,
     DateTime? dueAt,
   }) async {
-    _requireAuthenticated();
     CommerceInputValidator.requiredText(customerId, 'customerId');
     CommerceInputValidator.validateInvoiceTotals(
       subtotalMinor: subtotalMinor,
       taxMinor: taxMinor,
       totalMinor: subtotalMinor + taxMinor,
     );
+    _requireAuthenticated();
     return await _client.rpc('create_workshop_invoice', params: {
       'p_customer_id': customerId,
       'p_work_order_id': _optionalText(workOrderId, 80),
