@@ -908,9 +908,9 @@ def main() -> None:
             fail(f"organization backfill draft: missing legacy table {table}")
     for pattern, message in (
         (r"begin\s*;", "backfill must be transactional"),
-        (r"coalesce\(t\.organization_id,\s*m\.organization_id\)", "backfill must preserve existing organization assignments"),
-        (r"coalesce\(t\.branch_id,\s*m\.branch_id\)", "backfill must preserve existing branch assignments"),
-        (r"t\.organization_id\s+is\s+null\s+or\s+t\.branch_id\s+is\s+null", "backfill must update only rows with missing scope"),
+        (r"t\.organization_id\s+is\s+null\s+and\s+t\.branch_id\s+is\s+null", "fully unscoped legacy rows must map to the dedicated personal workspace"),
+        (r"t\.organization_id\s*=\s*b\.organization_id[\s\S]*?b\.is_default[\s\S]*?t\.branch_id\s+is\s+null", "partially scoped rows must keep their existing organization and use its default branch"),
+        (r"t\.branch_id\s*=\s*b\.id[\s\S]*?t\.organization_id\s+is\s+null", "branch-only rows must derive organization from that exact branch"),
         (r"create\s+table\s+if\s+not\s+exists\s+private\.legacy_owner_workspaces", "legacy owner mapping must have a dedicated private mapping table"),
         (r"owner_id\s+uuid\s+primary\s+key", "legacy owner mapping must be one-to-one per owner"),
         (r"default_branch_id\s+uuid\s+not\s+null\s+unique", "legacy owner mapping must pin its own default branch"),
