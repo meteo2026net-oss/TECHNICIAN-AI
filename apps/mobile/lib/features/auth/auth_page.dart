@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'auth_service.dart';
 import 'auth_input_validator.dart';
+import 'auth_error_message.dart';
 
 class AuthPage extends StatefulWidget {
   const AuthPage({super.key});
@@ -61,7 +62,7 @@ class _AuthPageState extends State<AuthPage> {
         }
       }
     } on AuthException catch (error) {
-      if (mounted) setState(() => _message = error.message);
+      if (mounted) setState(() => _message = authErrorMessage(error.message));
     } catch (_) {
       if (mounted) setState(() => _message = 'تعذر إتمام الطلب. حاول لاحقاً.');
     } finally {
