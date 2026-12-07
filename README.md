@@ -90,3 +90,7 @@ docs/                 المعمارية وخارطة الطريق وحالة ا
 - قاعدة Supabase ما زالت مسودات غير منشورة، وحزم Android الحالية موقعة للاختبار وليست إنتاجية.
 
 - تحديث: CI #794 و#795 فشلا في اختبار التاريخ بسبب نمط Regex غير صحيح؛ صُحح في commit `b08cccc`، وCI #796 وصل إلى بناء Android Debug بعد نجاح الاختبارات. لا تُعد نتيجة #796 نهائية حتى اكتمال APK/AAB.
+
+- CI #796 اكتمل بنجاح: Flutter Analyze وFlutter Tests وPostgreSQL 16 وSQL guard وبناء Debug APK وRelease Test APK وAAB. أحجام الحزم: 72.53 MB و24.86 MB و43.46 MB على الترتيب. الحزم اختبارية وليست إنتاجية.
+- [فتح CI #796 وتنزيل Artifacts](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47807160624).
+- تم توضيح أن اختبارات RLS والعزل المؤسسي على PostgreSQL 16 المؤقت اكتملت، بينما النشر واختبارات Supabase staging المستضاف لم تكتمل.
