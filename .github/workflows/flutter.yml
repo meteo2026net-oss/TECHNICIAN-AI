@@ -85,17 +85,25 @@ jobs:
           fi
           python - <<'PY'
           import os
+          import re
           from urllib.parse import urlparse
           url = os.environ["SUPABASE_URL"]
           key = os.environ["SUPABASE_PUBLISHABLE_KEY"]
           parsed = urlparse(url)
-          if (parsed.scheme != "https" or not parsed.hostname
-              or not parsed.hostname.endswith(".supabase.co")
-              or parsed.username or parsed.password or parsed.port not in (None, 443)
+          hostname = parsed.hostname or ""
+          valid_host = re.fullmatch(r"[a-z0-9-]+\\.supabase\\.co", hostname) is not None
+          try:
+              valid_port = parsed.port in (None, 443)
+          except ValueError:
+              valid_port = False
+          if (url.strip() != url or parsed.scheme != "https" or not valid_host
+              or parsed.username or parsed.password or not valid_port
               or parsed.path not in ("", "/") or parsed.query or parsed.fragment):
               raise SystemExit("TECHNICIAN_AI_SUPABASE_URL is not a valid Supabase project URL.")
-          if not key.startswith("sb_publishable_") or key.strip() != key:
-              raise SystemExit("TECHNICIAN_AI_SUPABASE_PUBLISHABLE_KEY must be a publishable key.")
+          prefix = "sb_publishable_"
+          if (key.strip() != key or not key.startswith(prefix)
+              or len(key) <= len(prefix)):
+              raise SystemExit("TECHNICIAN_AI_SUPABASE_PUBLISHABLE_KEY must be a non-empty publishable key.")
           print("Hosted Supabase build configuration validated; key value is not logged.")
           PY
 
