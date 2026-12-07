@@ -35,3 +35,20 @@
 - معالجة تحذيرات استخدام BuildContext بعد await، مع اختبارات الانحدار المرتبطة بها.
 
 المصدر المرجعي التفصيلي: [docs/DELIVERY_STATUS.md](./DELIVERY_STATUS.md).
+
+## تحديث بعد إغلاق CI #824 و#825
+
+اكتمل التشغيلان [#824](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47816565189) و[#825](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47816650246) بنجاح كامل، بما في ذلك SQL guard وPostgreSQL 16 وFlutter Analyze وFlutter Tests وDebug APK وRelease Test APK وRelease Test AAB.
+
+- #824: Debug APK ‏72,538,617 B؛ Release Test APK ‏24,859,832 B؛ Release Test AAB ‏43,460,667 B.
+- #825: Debug APK ‏72,538,844 B؛ Release Test APK ‏24,860,141 B؛ Release Test AAB ‏43,460,930 B.
+
+## تحسين تمرير إعداد Backend إلى حزم Android
+
+- commit `97b5b50`: أضيف تمرير `TECHNICIAN_AI_SUPABASE_URL` و`TECHNICIAN_AI_SUPABASE_PUBLISHABLE_KEY` من GitHub Actions Secrets إلى أوامر بناء Flutter عبر `--dart-define`.
+- يرفض CI حالة ضبط أحد المتغيرين دون الآخر، ويتحقق من صيغة رابط Supabase ومن بادئة المفتاح العام دون طباعة قيمته.
+- إذا لم تُضبط القيمتان، تبقى حزم CI حزم اختبار غير مهيأة وتعرض شاشة إعداد الاتصال؛ لا يدّعي CI وجود Backend.
+- وثّق `apps/mobile/README.md` أسماء الأسرار المطلوبة وطريقة إعدادها بعد توفير مشروع Supabase مخصص.
+- CI #826 على commit `97b5b50` و#827 على تحديث التوثيق بدأا للتحقق من تغييرات مسار البناء؛ لا تُسجل نتيجة نهائية قبل اكتمالهما.
+
+هذا التحسين يجهّز خط البناء لحقن إعدادات مشروع مخصص عند توفره، لكنه لا ينشئ مشروع Supabase ولا ينشر SQL ولا يحوّل حزم الاختبار إلى توقيع إنتاجي.
