@@ -322,7 +322,7 @@ class WorkshopRepository {
   Future<List<InventoryMovement>> listInventoryMovements(String partId) async {
     final validatedPartId = WorkshopInputValidator.uuid(partId, 'partId');
     final ownerId = _ownerId;
-    final rows = await _client
+    var query = _client
         .from('inventory_movements')
         .select()
         .eq('part_id', validatedPartId);
