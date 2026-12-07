@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'commerce_models.dart';
+import 'minor_currency_format.dart';
 import 'commerce_input_validator.dart';
 import 'commerce_repository.dart';
 import 'invoice_settlement.dart';
@@ -65,7 +66,7 @@ class _CommerceManagementPageState extends State<CommerceManagementPage> {
         _ => status,
       };
 
-  String _money(int minor) => (minor / 100).toStringAsFixed(2);
+  String _money(int minor) => MinorCurrencyFormat.format(minor);
   Widget _financialSummaryCard() => FutureBuilder<WorkshopFinancialReport>(
         future: _financialSummary,
         builder: (context, snapshot) {
