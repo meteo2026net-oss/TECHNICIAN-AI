@@ -76,7 +76,7 @@ jobs:
         run: python ../../scripts/validate_supabase_build_config.py
 
       - name: Test Supabase build configuration validator
-        run: python -m unittest ../../scripts/test_supabase_build_config.py
+        run: python ../../scripts/test_supabase_build_config.py
 
       - name: Analyze
         run: flutter analyze
