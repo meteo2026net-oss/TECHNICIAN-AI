@@ -129,6 +129,35 @@ void main() {
       expect(find.text('متاح'), findsOneWidget);
     });
 
+    testWidgets('reloads server authorization when selected specialties change',
+        (tester) async {
+      final checked = <String>[];
+      Widget buildPage(List<String> ids) => MaterialApp(
+            home: SpecialtyAccessPage(
+              organizationId: '00000000-0000-4000-8000-000000000001',
+              specialtyIds: ids,
+              accessCheck: ({
+                required String organizationId,
+                required String specialtyId,
+              }) async {
+                checked.add(specialtyId);
+                return specialtyId == 'computers';
+              },
+            ),
+          );
+
+      await tester.pumpWidget(buildPage(const ['hvac']));
+      await tester.pumpAndSettle();
+      expect(find.text('غير مشترك'), findsOneWidget);
+
+      await tester.pumpWidget(buildPage(const ['computers']));
+      await tester.pumpAndSettle();
+
+      expect(checked, ['hvac', 'computers']);
+      expect(find.text('الكمبيوتر واللابتوب'), findsOneWidget);
+      expect(find.text('متاح'), findsOneWidget);
+    });
+
     testWidgets('shows an empty state when no specialty is selected',
         (tester) async {
       await tester.pumpWidget(
