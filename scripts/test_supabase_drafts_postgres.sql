@@ -911,6 +911,7 @@ select 'PASS: PostgreSQL draft integration, tenant isolation and suspended-membe
 -- Apply the organization/branch RLS transition only after the complete legacy
 -- backfill and all existing baseline membership tests have passed.
 \ir ../supabase/schema/OPERATIONAL_MULTI_MEMBER_RELATIONS_DRAFT.sql
+\ir ../supabase/schema/OPERATIONAL_SCOPE_RPCS_DRAFT.sql
 \ir ../supabase/schema/OPERATIONAL_SCOPE_POLICIES_DRAFT.sql
 
 -- Technician access is limited to explicitly assigned branches, even when
@@ -1111,6 +1112,41 @@ select count(*) = 1 as technician_can_read_cross_creator_work_order
   \echo "FAIL: cross-creator work order was not visible in assigned branch"
   \quit 1
 \endif
+
+select public.transition_work_order_status_scoped(
+  :'technician_work_order_id'::uuid,
+  'diagnosing',
+  '30000000-0000-4000-8000-000000000003',
+  '40000000-0000-4000-8000-000000000004'
+);
+select count(*) = 1 as technician_scoped_status_history_written
+  from public.work_order_status_history
+ where work_order_id = :'technician_work_order_id'::uuid
+   and new_status = 'diagnosing'
+   and changed_by = '20000000-0000-4000-8000-000000000002'
+   and organization_id = '30000000-0000-4000-8000-000000000003'
+   and branch_id = '40000000-0000-4000-8000-000000000004'
+\gset
+\if :technician_scoped_status_history_written
+  \echo "PASS: scoped status RPC writes actor-attributed history atomically"
+\else
+  \echo "FAIL: scoped status history row is missing or incorrectly scoped"
+  \quit 1
+\endif
+
+DO $
+BEGIN
+  PERFORM public.transition_work_order_status_scoped(
+    :'technician_work_order_id'::uuid,
+    'awaiting_approval',
+    '30000000-0000-4000-8000-000000000003',
+    '50000000-0000-4000-8000-000000000005'
+  );
+  RAISE EXCEPTION 'Unassigned branch status transition unexpectedly succeeded';
+EXCEPTION WHEN insufficient_privilege THEN
+  RAISE NOTICE 'PASS: scoped status RPC rejects unassigned branch';
+END;
+$;
 reset role;
 
 select count(*) = 16 as all_multi_member_relationship_fks_validated
