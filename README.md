@@ -2,7 +2,7 @@
 
 منصة متعددة التخصصات لدعم الفنيين وإدارة الورش ومراكز الصيانة.
 
- > **الحالة الحالية (7 ديسمبر 2026):** تطبيق Flutter فعلي مع واجهات الورشة والمشتريات والمحاسبة، واختيار المؤسسة والفرع، ومستودعات Flutter مرتبطة بنطاق الفرع. اجتازت مسودات الخلفية scoped اختبارات PostgreSQL 16 مؤقتة في تشغيلات سابقة، لكن أحدث تشغيل Flutter Analyze فشل قبل إصلاح مواضع const في اختبارات الاشتراكات؛ الإصلاحات والاختبارات اللاحقة مرفوعة وتنتظر تشغيل CI جديداً. لا يوجد مشروع Supabase مخصص منشور حتى الآن، ولا يزال التطبيق غير جاهز للإنتاج.
+ > **الحالة الحالية (7 ديسمبر 2026):** تطبيق Flutter فعلي مع وحدات الورشة والعملاء والأجهزة وأوامر الصيانة والمخزون والمشتريات والفواتير والمدفوعات والمصروفات وإدارة المؤسسة والفروع والتخصصات. نجح [CI #782](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47803926666) بالكامل: SQL guard وPostgreSQL 16 وFlutter Analyze والاختبارات وبناء Android Debug APK وRelease Test APK وAAB. تشغيل #783 اجتاز Flutter Analyze والاختبارات وPostgreSQL، وما زال بناء Android قيد التنفيذ عند آخر تحقق. أضيفت بعد ذلك تحسينات تحقق بيانات المخزون في #784 و#785، وما زالت تشغيلاتها قيد التنفيذ. لا يوجد مشروع Supabase مخصص منشور حتى الآن، وحزم Android الحالية تجريبية التوقيع، لذلك التطبيق غير جاهز للإنتاج.
 
 ## القرارات المعتمدة
 - تطبيق الهاتف: Flutter.
@@ -69,7 +69,7 @@ docs/                 المعمارية وخارطة الطريق وحالة ا
 - RPCs scoped ذرية لحالات أوامر الصيانة، المخزون وصرف القطع، الفواتير والمدفوعات والمصروفات والملخص المالي، وأوامر الشراء والاستلام.
 - اختبارات PostgreSQL 16 مؤقتة لعزل الفروع والمؤسسات، وتدفقات متعددة الأعضاء، ومنع الدفع الزائد والاستلام الزائد ونقص المخزون.
 - GitHub Actions لتحليل Flutter والاختبارات وبناء APK Debug وRelease Test وAAB تجريبي.
-- [CI #743](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47727260882): نجاح كامل لتحليل Flutter واختباراته وPostgreSQL 16 وبناء APK وAAB التجريبي.
+- [CI #782](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47803926666): أحدث نجاح كامل موثق حتى الآن لتحليل Flutter واختباراته وPostgreSQL 16 وبناء APK وAAB التجريبي. [CI #783](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47805123538): اجتاز تحليل Flutter والاختبارات وPostgreSQL؛ كان بناء Android قيد التنفيذ عند آخر تحقق.
 
 ### آخر دليل CI
 - [CI #711](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47724613534): نجح PostgreSQL 16 وSQL guard وFlutter Analyze وFlutter Tests؛ ملفات Android Debug وRelease Test APK وAAB أُنتجت أو رُفعت ضمن التشغيل.
