@@ -958,8 +958,8 @@ class _CommerceManagementPageState extends State<CommerceManagementPage> {
                 title: Text('بيانات هذا الفرع فقط'),
                 subtitle: Text(
                   'تُفلتر القراءات حسب المؤسسة والفرع النشطين. '
-                  'عمليات أوامر الشراء واستلامها تبقى محجوبة '
-                  'حتى نشر RPCs التي تتحقق من نطاق المؤسسة والفرع.',
+                  'عمليات المخزون والمشتريات والفواتير والمدفوعات والمصروفات '
+                  'تُنفذ عبر وظائف خادمية تتحقق من صلاحيات الفرع وتسجل الحركات ذرياً.',
                 ),
               ),
             ),
@@ -1076,7 +1076,7 @@ class _CommerceManagementPageState extends State<CommerceManagementPage> {
             future: _purchaseOrders, emptyText: 'لا توجد طلبات شراء.',
             action: IconButton(
               tooltip: 'إنشاء طلب شراء',
-              onPressed: widget.scope == null ? _addPurchaseOrder : null,
+              onPressed: _addPurchaseOrder,
               icon: const Icon(Icons.add_shopping_cart_outlined),
             ),
             builder: (order) => ExpansionTile(
@@ -1092,16 +1092,12 @@ class _CommerceManagementPageState extends State<CommerceManagementPage> {
                         if (order.status == PurchaseOrderStatus.draft)
                           IconButton(
                             tooltip: 'إرسال للمورد',
-                            onPressed: widget.scope == null
-                                ? () => _submitPurchaseOrder(order)
-                                : null,
+                            onPressed: () => _submitPurchaseOrder(order),
                             icon: const Icon(Icons.send_outlined),
                           ),
                         IconButton(
                           tooltip: 'إلغاء طلب الشراء',
-                          onPressed: widget.scope == null
-                              ? () => _cancelPurchaseOrder(order)
-                              : null,
+                          onPressed: () => _cancelPurchaseOrder(order),
                           icon: const Icon(Icons.cancel_outlined),
                         ),
                       ],
@@ -1117,9 +1113,7 @@ class _CommerceManagementPageState extends State<CommerceManagementPage> {
                       line.remainingQuantity > 0
                       ? IconButton(
                           tooltip: 'تسجيل الاستلام',
-                          onPressed: widget.scope != null || line.id == null
-                              ? null
-                              : () => _receiveLine(line),
+                          onPressed: line.id == null ? null : () => _receiveLine(line),
                           icon: const Icon(Icons.add_task_outlined),
                         )
                       : null,
