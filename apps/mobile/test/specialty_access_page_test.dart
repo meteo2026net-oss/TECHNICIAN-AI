@@ -64,6 +64,36 @@ void main() {
       expect(find.text('إعادة المحاولة'), findsOneWidget);
     });
 
+    testWidgets('retries a failed server check and displays the new result',
+        (tester) async {
+      var attempts = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: SpecialtyAccessPage(
+            organizationId: '00000000-0000-4000-8000-000000000001',
+            specialtyIds: const ['hvac'],
+            accessCheck: ({
+              required String organizationId,
+              required String specialtyId,
+            }) async {
+              attempts++;
+              if (attempts == 1) throw StateError('temporary network failure');
+              return true;
+            },
+          ),
+        ),
+      );
+
+      await tester.pumpAndSettle();
+      expect(find.textContaining('لم يتم افتراض وجود اشتراك'), findsOneWidget);
+
+      await tester.tap(find.text('إعادة المحاولة'));
+      await tester.pumpAndSettle();
+
+      expect(attempts, 2);
+      expect(find.text('متاح'), findsOneWidget);
+    });
+
     testWidgets('shows an empty state when no specialty is selected',
         (tester) async {
       await tester.pumpWidget(
