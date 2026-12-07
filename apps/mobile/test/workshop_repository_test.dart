@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:technician_ai/features/workshop/workshop_repository.dart';
+import 'package:technician_ai/features/organizations/organization_scope.dart';
 
 void main() {
   late SupabaseClient client;
@@ -16,6 +17,67 @@ void main() {
 
   tearDown(() => client.dispose());
 
+
+
+  test('scoped inventory writes fail closed until matching atomic RPCs are deployed', () {
+    final scopedRepository = WorkshopRepository(
+      client,
+      scope: const OrganizationOperationalScope(
+        organizationId: '30000000-0000-4000-8000-000000000003',
+        organizationName: 'Test organization',
+        role: 'technician',
+        branchId: '40000000-0000-4000-8000-000000000004',
+        branchName: 'Main branch',
+        isDefaultBranch: true,
+      ),
+    );
+
+    expect(
+      scopedRepository.recordInventoryMovement(
+        partId: 'dddddddd-eeee-4fff-8aaa-bbbbbbbbbbbb',
+        movementType: 'in',
+        quantity: 1,
+      ),
+      throwsA(isA<UnsupportedError>()),
+    );
+    expect(
+      scopedRepository.issuePartToWorkOrder(
+        workOrderId: 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee',
+        partId: 'dddddddd-eeee-4fff-8aaa-bbbbbbbbbbbb',
+        quantity: 1,
+      ),
+      throwsA(isA<UnsupportedError>()),
+    );
+    expect(
+      scopedRepository.createInventoryPart(
+        name: 'Scoped part',
+        quantity: 0,
+        reorderLevel: 0,
+      ),
+      throwsA(isA<UnsupportedError>()),
+    );
+  });
+
+  test('scoped work-order status transition still requires an authenticated actor', () {
+    final scopedRepository = WorkshopRepository(
+      client,
+      scope: const OrganizationOperationalScope(
+        organizationId: '30000000-0000-4000-8000-000000000003',
+        organizationName: 'Test organization',
+        role: 'technician',
+        branchId: '40000000-0000-4000-8000-000000000004',
+        branchName: 'Main branch',
+        isDefaultBranch: true,
+      ),
+    );
+    expect(
+      scopedRepository.updateWorkOrderStatus(
+        workOrderId: 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee',
+        status: 'diagnosing',
+      ),
+      throwsA(isA<AuthException>()),
+    );
+  });
 
   test('rejects blank customer name before requiring a session', () {
     expect(
