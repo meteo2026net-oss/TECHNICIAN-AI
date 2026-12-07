@@ -1,3 +1,23 @@
+# تحقق CI رقم 858 — 2026-12-07
+
+- commit: `f52447ab3fd4524855998e1e1c7c06265f60dd21`.
+- التشغيل: https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47827318609
+- النتيجة النهائية: **success** لكل من `mobile` و`postgres-drafts`.
+- نجح `flutter analyze` و`flutter test` وSQL guard واختبار مسودات SQL على PostgreSQL 16.
+- نجحت عمليات بناء ورفع الحزم الثلاث:
+  - `technician-ai-debug-apk`: 72,544,474 bytes.
+  - `technician-ai-release-test-apk`: 24,877,646 bytes.
+  - `technician-ai-release-test-aab`: 43,477,571 bytes.
+- بصمات SHA-256 للحزم كما أبلغ GitHub Actions:
+  - Debug APK: `a1e0d1c2a3332d6e171c9879e1780daf6b33b1ab00d4e396f636483ddbca780d`.
+  - Release test APK: `50a83af10582df734070ed378e62e7fe95a552928bf4031c396110c995aec5ad`.
+  - Release test AAB: `7cf5d7de9b04f532c6b95f5b750e14d7fed5214aff5b2efaf64167bccefbd792`.
+- تنتهي صلاحية artifacts في 2026-12-21. التنزيل من تبويب Artifacts في صفحة التشغيل أعلاه.
+- **قيد أساسي:** هذه حزم اختبار موقعة بتوقيع CI، وليست موقعة بمفتاح إصدار المالك. لم يتم تمرير إعداد Supabase إلى هذا التشغيل؛ لذلك تفتح الحزمة شاشة إعداد الاتصال ولا تتصل بخلفية مستضافة.
+- لا يثبت هذا التشغيل نشر migrations أو اختبار RLS على Supabase حي. لا يوجد مشروع Supabase مخصص لهذا المستودع حتى تاريخ هذا التقرير.
+
+---
+
 
 
 ## تحقق حديث لحزم Flutter — 2026-12-07
