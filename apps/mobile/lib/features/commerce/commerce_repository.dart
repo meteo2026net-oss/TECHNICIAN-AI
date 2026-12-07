@@ -27,14 +27,6 @@ class CommerceRepository {
     };
   }
 
-  void _requireLegacyRpcScope() {
-    if (scope != null) {
-      throw UnsupportedError(
-        'هذه العملية تتطلب نشر إصدار RPC يتحقق من المؤسسة والفرع النشطين.',
-      );
-    }
-  }
-
   dynamic _applyScope(dynamic query) {
     final active = scope;
     if (active != null) {
