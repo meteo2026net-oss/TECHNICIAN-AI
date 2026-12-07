@@ -1197,3 +1197,16 @@
 - اكتملت [CI #802](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47808783484) بنجاح كامل: SQL guard، PostgreSQL 16، Flutter Analyze، Flutter Tests، Android Debug APK، Release Test APK، وAAB.
 - Artifacts #802: Debug APK 72,535,023 bytes؛ Release Test APK 24,860,754 bytes؛ Release Test AAB 43,461,481 bytes. الصلاحية حتى 21 ديسمبر 2026.
 - الحزم موقعة بمفتاح اختبار CI وليست إنتاجية. قاعدة Supabase لم تُنشر، ولا توجد اختبارات E2E على خادم مستضاف.
+
+
+## دقة تنسيق المبالغ وإغلاق CI #804–#805 — 7 ديسمبر 2026
+- أضيف `MinorCurrencyFormat` لتنسيق المبالغ بوحدات العملة الصغرى باستخدام قسمة وباقي أعداد صحيحة فقط، بدلاً من تحويل القيمة إلى `double`؛ وهذا يمنع فقدان الدقة عند القيم الكبيرة.
+- أصبحت شاشة إدارة التجارة تستخدم المنسّق الجديد، وأضيفت اختبارات للصفر، والكسور، والقيم السالبة، والحد الأعلى لـ BIGINT الموقّع.
+- فشل CI #803 لأن تشغيله سبق وصول ملف المنسّق إلى الفرع أثناء سلسلة commits متتابعة؛ فشل التحليل بسبب الملف المفقود، وليس بسبب منطق المنسّق. لم تُحتسب هذه الجولة نجاحاً.
+- اكتملت [CI #804](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47810225619) و[CI #805](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47810232281) بنجاح كامل. شملت كل منهما SQL guard، وPostgreSQL 16 المؤقت، وFlutter Analyze، وFlutter Tests، وبناء Debug APK وRelease Test APK وAAB.
+- Artifacts #805:
+  - Debug APK: 72,535,750 bytes.
+  - Release Test APK: 24,858,913 bytes.
+  - Release Test AAB: 43,462,074 bytes.
+  - تنتهي صلاحيتها في 21 ديسمبر 2026.
+- هذه حزم اختبار موقعة بمفتاح CI التجريبي، وليست إنتاجية. لا تزال مسودات Supabase غير منشورة، ولا توجد اختبارات E2E على خادم مستضاف أو توقيع إنتاجي بمفتاح المالك.
