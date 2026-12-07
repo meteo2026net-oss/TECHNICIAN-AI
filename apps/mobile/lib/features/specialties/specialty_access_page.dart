@@ -48,16 +48,17 @@ class _SpecialtyAccessPageState extends State<SpecialtyAccessPage> {
 
   Future<void> _load() async {
     final specialties = SpecialtyCatalog.resolveSelection(widget.specialtyIds);
-    final check = widget.accessCheck ??
-        ({
+    final SpecialtyAccessCheck check = widget.accessCheck ??
+        (({
           required String organizationId,
           required String specialtyId,
-        }) =>
-            OrganizationRepository(Supabase.instance.client)
-                .hasSpecialtyEntitlement(
-          organizationId: organizationId,
-          specialtyId: specialtyId,
-        );
+        }) {
+          return OrganizationRepository(Supabase.instance.client)
+              .hasSpecialtyEntitlement(
+            organizationId: organizationId,
+            specialtyId: specialtyId,
+          );
+        });
 
     final future = Future.wait(specialties.map((specialty) async {
       final allowed = await check(
