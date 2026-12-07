@@ -70,3 +70,16 @@
 - أضيفت إعادة محاولة مستقلة عند فشل تحميل الفروع وأعضاء المؤسسة وسجل التدقيق والدعوات واشتراكات التخصصات في commit `96b9815`. يجري التحقق في [#850](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47825066705)؛ كانت وظائف PostgreSQL وFlutter لا تزال قيد التنفيذ عند آخر تحديث.
 - #847 و#848 فشلا في Flutter Analyze بسبب تعبير `const` الشرطي في شاشة بدء التطبيق؛ عولج السبب في `8f4beb3` ويغطيه #849. لا تُحتسب تلك التشغيلات نجاحاً.
 - جميع حزم Release المذكورة حزم اختبار بتوقيع CI وليست موقعة بمفتاح إنتاج المالك. مسودات Supabase لم تُنشر على مشروع مخصص، لذلك لا تزال اختبارات التكامل المستضاف وتوقيع الإنتاج بوابات مفتوحة.
+
+## تحديث متابعة التسليم — إصلاحات 7 ديسمبر (CI #849 إلى #852)
+
+- اكتمل [#849](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47824580968) على commit `8f4beb3` بنجاح كامل: PostgreSQL 16 وSQL guard وFlutter Analyze وFlutter Tests وDebug APK وRelease test APK وRelease test AAB.
+  - Debug APK: 72,542,330 bytes.
+  - Release test APK: 24,859,997 bytes.
+  - Release test AAB: 43,463,454 bytes.
+  - تنتهي صلاحية artifacts في 21 ديسمبر 2026؛ حمّلها من تبويب Artifacts في صفحة التشغيل قبل ذلك التاريخ.
+- فشل [#850](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47825066705) و[#851](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47825358670) في Flutter Analyze بسبب أربع تأكيدات null غير لازمة في صفحة إدارة المؤسسة؛ كانت اختبارات PostgreSQL ناجحة في التشغيلين.
+- عولجت التأكيدات غير اللازمة في commit `98c7c96`، ويجري التحقق منه في [#852](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47825409106). عند آخر فحص نجح PostgreSQL 16 وSQL guard وFlutter Analyze وFlutter Tests، وكان بناء Android Debug APK جارياً؛ لم تكن حزم هذا التشغيل قد رُفعت بعد.
+- commit `5293e30` أضاف حالات إعادة محاولة آمنة في سجلات التجارة، وcommit `98c7c96` أزال التحذيرات التي ظهرت بعد ذلك. لا تُنسب نتيجة #852 إلى هذه التغييرات حتى يكتمل التشغيل.
+- تظل حالة Backend كما هي: مسودات SQL غير منشورة، ولا يوجد مشروع Supabase مخصص موصول بالتطبيق. كما أن حزم #849 بتوقيع اختبار CI وليست إصداراً إنتاجياً موقعاً بمفتاح المالك.
+
