@@ -1385,3 +1385,17 @@
   - تنتهي صلاحية الحزم في 21 ديسمبر 2026.
 - **حدود التحقق:** اختبارات استعادة كلمة المرور الحالية تغطي التحقق من المدخلات؛ لم يُختبر بعد مسار البريد الفعلي والعودة عبر Android deep link على مشروع Supabase مخصص. يجب ضبط Redirect URLs وintent filters واختبار cold/warm start على staging.
 - هذه الحزم موقعة بمفتاح اختبار CI. لم يُنشر Backend؛ ملفات SQL ما زالت مسودات ولم تُطبق على مشروع Supabase مخصص. لا يوجد توقيع Android إنتاجي.
+
+
+## أحدث تحقق شامل لتطبيق Flutter ومسودات Backend — 7 ديسمبر 2026
+
+- أحدث تشغيل مكتمل تم التحقق منه: [CI run 47838517885](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47838517885)، commit `6e2519787ecdcba66eb747dfeea45b3a3efff029`، والنتيجة النهائية **success** لكلا job: `mobile` و`postgres-drafts`.
+- نجح SQL draft guard، والتحقق من إعداد Supabase الاختياري، واختبارات validator، وFlutter Analyze، وFlutter Tests، وبناء ورفع حزم Android الثلاث.
+- الحزم الأحدث:
+  - Debug APK: artifact `16068013041`، الحجم 72,547,101 bytes.
+  - Release test APK: artifact `16066754929`، الحجم 24,894,379 bytes.
+  - Release test AAB: artifact `16068187305`، الحجم 43,486,969 bytes.
+- تنتهي صلاحية artifacts في 21 ديسمبر 2026. روابط التنزيل المباشر: [Debug APK](https://api.github.com/repos/meteo2026net-oss/TECHNICIAN-AI/actions/artifacts/16068013041/zip) · [Release test APK](https://api.github.com/repos/meteo2026net-oss/TECHNICIAN-AI/actions/artifacts/16066754929/zip) · [Release test AAB](https://api.github.com/repos/meteo2026net-oss/TECHNICIAN-AI/actions/artifacts/16068187305/zip).
+- هذه ملفات اختبار موقعة بمفتاح CI وليست توقيع إنتاج يملكه صاحب التطبيق. لا تعتبر صالحة للنشر على المتجر قبل إعداد مفتاح توقيع إنتاجي.
+- اختبارات PostgreSQL تمت على قاعدة مؤقتة في CI؛ لم يتم نشر SQL إلى Supabase حي. لا يوجد مشروع Supabase مخصص لهذا التطبيق، ولا يجوز استخدام مشروع Meteorology Science Academy الموجود في الحساب لهذا الغرض.
+- النتيجة العملية: مصدر Flutter اجتاز التحليل والاختبارات وبناء Android، ومسودات SQL اجتازت اختبار PostgreSQL المؤقت. ما زال تشغيل التطبيق بكامل خدماته عن بعد غير مكتمل حتى إنشاء مشروع Supabase مستقل واعتماد إعداداته، ونشر migrations بعد مراجعتها واختبار RLS على بيئة staging.
