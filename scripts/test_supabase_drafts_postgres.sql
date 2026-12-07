@@ -1328,6 +1328,40 @@ select count(*) = 1 as invoice_status_partially_paid
   \quit 1
 \endif
 
+DO $
+DECLARE
+  v_invoice_id uuid;
+BEGIN
+  SELECT id INTO v_invoice_id
+    FROM public.workshop_invoices
+   WHERE organization_id = '30000000-0000-4000-8000-000000000003'
+     AND branch_id = '40000000-0000-4000-8000-000000000004'
+     AND status = 'partially_paid'
+   ORDER BY created_at DESC
+   LIMIT 1;
+  BEGIN
+    PERFORM public.record_invoice_payment_scoped(
+      v_invoice_id, 800, 'cash', 'OVERPAY-TEST',
+      '30000000-0000-4000-8000-000000000003',
+      '40000000-0000-4000-8000-000000000004'
+    );
+    RAISE EXCEPTION 'Scoped payment unexpectedly exceeded invoice balance';
+  EXCEPTION WHEN check_violation THEN
+    RAISE NOTICE 'PASS: scoped payment RPC rejects overpayment';
+  END;
+  BEGIN
+    PERFORM public.void_workshop_invoice_scoped(
+      v_invoice_id,
+      '30000000-0000-4000-8000-000000000003',
+      '40000000-0000-4000-8000-000000000004'
+    );
+    RAISE EXCEPTION 'Partially paid scoped invoice was unexpectedly voided';
+  EXCEPTION WHEN invalid_parameter_value THEN
+    RAISE NOTICE 'PASS: scoped invoice with payment cannot be voided';
+  END;
+END;
+$;
+
 select public.create_workshop_invoice_scoped(
   'c1000000-0000-4000-8000-000000000002',
   null,
