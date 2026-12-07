@@ -82,7 +82,7 @@ alter table public.inventory_movements drop constraint if exists inventory_movem
 alter table public.work_orders drop constraint if exists work_orders_customer_scope_fk;
 alter table public.customer_devices drop constraint if exists customer_devices_customer_scope_fk;
 alter table public.work_orders drop constraint if exists work_orders_device_customer_scope_fk;
-alter table public.work_order_status_history drop constraint if exists work_order_history_order_scope_fk;
+alter table public.work_order_status_history drop constraint if exists work_order_status_history_work_order_scope_fk;
 alter table public.inventory_movements drop constraint if exists inventory_movements_part_scope_fk;
 alter table public.inventory_movements drop constraint if exists inventory_movements_order_scope_fk;
 alter table public.purchase_orders drop constraint if exists purchase_orders_supplier_scope_fk;
