@@ -69,7 +69,11 @@ void main() {
     expect(config.isConfigured, isFalse);
   });
   test('rejects an empty publishable key suffix and surrounding whitespace', () {
-    for (final key in ['sb_publishable_', ' sb_publishable_test_key ']) {
+    for (final key in [
+      'sb_publishable_',
+      ' sb_publishable_test_key ',
+      'sb_publishable_test key',
+    ]) {
       final config = AppConfig(
         supabaseUrl: 'https://example.supabase.co',
         supabasePublishableKey: key,
