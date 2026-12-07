@@ -427,6 +427,24 @@ class PurchaseOrder {
       };
 }
 
+abstract final class WorkshopInvoiceStatus {
+  static const draft = 'draft';
+  static const issued = 'issued';
+  static const partiallyPaid = 'partially_paid';
+  static const paid = 'paid';
+  static const voided = 'void';
+  static const overdue = 'overdue';
+
+  static const Set<String> values = {
+    draft,
+    issued,
+    partiallyPaid,
+    paid,
+    voided,
+    overdue,
+  };
+}
+
 class WorkshopInvoice {
   const WorkshopInvoice({
     required this.id,
@@ -458,6 +476,12 @@ class WorkshopInvoice {
         subtotal + tax != total) {
       throw const FormatException('إجمالي الفاتورة لا يتطابق مع تفاصيلها.');
     }
+    final status = _CommerceJson.requiredText(
+      json, 'status', maxLength: 40,
+    );
+    if (!WorkshopInvoiceStatus.values.contains(status)) {
+      throw const FormatException('حالة الفاتورة غير معروفة.');
+    }
     final workOrderId =
         _CommerceJson.optionalText(json, 'work_order_id', maxLength: 80);
     final dueAt = json['due_at'] == null
@@ -467,7 +491,7 @@ class WorkshopInvoice {
       id: _CommerceJson.requiredText(json, 'id', maxLength: 80),
       customerId:
           _CommerceJson.requiredText(json, 'customer_id', maxLength: 80),
-      status: _CommerceJson.requiredText(json, 'status', maxLength: 40),
+      status: status,
       subtotalMinor: subtotal,
       taxMinor: tax,
       totalMinor: total,
