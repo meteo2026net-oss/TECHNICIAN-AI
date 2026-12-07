@@ -619,8 +619,8 @@ class WorkshopFinancialReport {
   }
 
   factory WorkshopFinancialReport.fromJson(Map<String, dynamic> json) {
-    final from = DateTime.parse(json['period_from'] as String);
-    final to = DateTime.parse(json['period_to'] as String);
+    final from = _CommerceJson.date(json, 'period_from');
+    final to = _CommerceJson.date(json, 'period_to');
     if (!from.isBefore(to) || to.difference(from) > const Duration(days: 400)) {
       throw const FormatException('فترة التقرير المالي غير صالحة.');
     }
