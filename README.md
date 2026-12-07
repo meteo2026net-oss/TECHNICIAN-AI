@@ -146,3 +146,12 @@ docs/                 المعمارية وخارطة الطريق وحالة ا
 - [Debug APK](https://api.github.com/repos/meteo2026net-oss/TECHNICIAN-AI/actions/artifacts/16067703959/zip) · [Release test APK](https://api.github.com/repos/meteo2026net-oss/TECHNICIAN-AI/actions/artifacts/16067048486/zip) · [Release test AAB](https://api.github.com/repos/meteo2026net-oss/TECHNICIAN-AI/actions/artifacts/16068850472/zip).
 - Backend order/guard verification: [CI #47838517885](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47838517885). SQL guard, PostgreSQL 16, Flutter analysis/tests, and all three Android build/upload steps passed; final cleanup has since completed successfully; both workflow jobs are green.
 - Artifacts are CI test-signed, not owner-production-signed. Supabase SQL remains unpublished drafts; password-recovery deep-link round-trip requires a dedicated staging project.
+
+
+## أحدث تحقق وتسليم Android — 7 ديسمبر 2026
+
+CI [#47841442115](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47841442115) اكتمل بنجاح على commit `233fc9b67cd31048c1030632a2f3c8b41bd8c127`: PostgreSQL 16 draft tests، SQL guard، Flutter Analyze، Flutter Tests، Debug APK، Release test APK وRelease test AAB.
+
+Artifacts المؤقتة متاحة حتى 2026-12-21: [Debug APK](https://api.github.com/repos/meteo2026net-oss/TECHNICIAN-AI/actions/artifacts/16070590576/zip)، [Release test APK](https://api.github.com/repos/meteo2026net-oss/TECHNICIAN-AI/actions/artifacts/16070890431/zip)، [Release test AAB](https://api.github.com/repos/meteo2026net-oss/TECHNICIAN-AI/actions/artifacts/16069564153/zip). هذه حزم اختبار وليست موقعة بمفتاح إنتاج.
+
+لا يزال Backend المستضاف غير جاهز: لا يوجد مشروع Supabase مخصص نشط للتطبيق، وملفات SQL مسودات غير منشورة. لا تستخدم مشروع Meteorology Science Academy لهذا التطبيق. يلزم مشروع مخصص، migrations مراجعة، واختبارات staging متعددة الحسابات قبل تفعيل الاتصال الإنتاجي.
