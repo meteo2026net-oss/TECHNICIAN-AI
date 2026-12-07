@@ -121,6 +121,30 @@ def main() -> None:
     ):
         fail("operational scope RPC: public SECURITY INVOKER wrapper is missing")
 
+    scoped_stock_body = re.search(
+        r"create\s+or\s+replace\s+function\s+private\.record_inventory_movement_scoped[\s\S]*?\$\$;",
+        scoped_status_rpc, re.I,
+    )
+    if not scoped_stock_body:
+        fail("operational scope RPC: scoped inventory movement routine is missing")
+    for pattern, message in (
+        (r"security\s+definer", "scoped inventory RPC must be SECURITY DEFINER"),
+        (r"set\s+search_path\s*=\s*''", "scoped inventory RPC must pin an empty search_path"),
+        (r"auth\.uid\(\)", "scoped inventory RPC must derive actor from auth.uid()"),
+        (r"can_access_org_branch", "scoped inventory RPC must validate active branch membership"),
+        (r"for\s+update", "scoped inventory RPC must lock the part row"),
+        (r"update\s+public\.parts_inventory", "scoped inventory RPC must update the balance"),
+        (r"insert\s+into\s+public\.inventory_movements",
+         "scoped inventory RPC must append the ledger row"),
+    ):
+        if not re.search(pattern, scoped_stock_body.group(0), re.I | re.S):
+            fail(message)
+    if not re.search(
+        r"create\s+or\s+replace\s+function\s+public\.record_inventory_movement_scoped[\s\S]*?security\s+invoker",
+        scoped_status_rpc, re.I | re.S,
+    ):
+        fail("operational scope RPC: public scoped inventory SECURITY INVOKER wrapper is missing")
+
     operational_scope = drafts["operational_scope"]
     operational_scope_lower = operational_scope.lower()
     for legacy_name in (
