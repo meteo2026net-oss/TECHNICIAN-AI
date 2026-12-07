@@ -52,7 +52,7 @@ supabase/schema/      مسودات مخطط SQL وRLS وRPCs
 supabase/             تعليمات النشر وبيان ترتيب المسودات
 scripts/              حراس SQL واختبارات PostgreSQL 16 المؤقتة
 .github/workflows/    تحليل Flutter واختبارات وبناء Android
- docs/                المعمارية وخارطة الطريق وحالة التسليم
+docs/                 المعمارية وخارطة الطريق وحالة التسليم
 ```
 
 لا توجد حالياً لوحة إدارة ويب مستقلة أو Edge Functions أو مجلد migrations منشور؛ هذه عناصر مستقبلية وليست أجزاء مكتملة.
