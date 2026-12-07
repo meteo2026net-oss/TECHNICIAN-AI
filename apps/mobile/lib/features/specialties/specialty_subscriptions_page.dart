@@ -40,6 +40,15 @@ class _SpecialtySubscriptionsPageState
             .listMySpecialtySubscriptions(widget.organizationId);
   }
 
+  @override
+  void didUpdateWidget(covariant SpecialtySubscriptionsPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.organizationId != widget.organizationId ||
+        oldWidget.subscriptionsFuture != widget.subscriptionsFuture) {
+      _load();
+    }
+  }
+
   String _date(DateTime? value) {
     if (value == null) return 'غير محدد';
     final local = value.toLocal();
