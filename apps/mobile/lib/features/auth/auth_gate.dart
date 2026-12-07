@@ -16,11 +16,8 @@ class AuthGate extends StatelessWidget {
         if (client.auth.currentSession != null) {
           return const WorkshopHomePage();
         }
-        if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Scaffold(
-            body: Center(child: CircularProgressIndicator()),
-          );
-        }
+        // Supabase's auth stream may not emit an initial event for a signed-out
+        // user. Render the sign-in page immediately instead of waiting forever.
         return const AuthPage();
       },
     );
