@@ -22,7 +22,6 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
   late WorkshopRepository _repository;
   late final TabController _tabs;
   late Future<List<OrganizationOperationalScope>> _scopeFuture;
-  List<OrganizationOperationalScope> _scopes = const [];
   OrganizationOperationalScope? _activeScope;
   late Future<List<WorkshopCustomer>> _customers;
   late Future<List<WorkOrder>> _orders;
@@ -52,7 +51,6 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
     ).listMyOperationalScopes();
     if (!mounted) return scopes;
     setState(() {
-      _scopes = scopes;
       _activeScope = scopes.isEmpty ? null : scopes.first;
       _repository = WorkshopRepository(
         Supabase.instance.client,
