@@ -40,6 +40,17 @@ void main() {
     expect(find.text('أدخل عنوان بريد إلكتروني صالحاً.'), findsOneWidget);
   });
 
+  testWidgets('registration switches password autofill to new password',
+      (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: AuthPage()));
+
+    await tester.tap(find.text('إنشاء حساب جديد'));
+    await tester.pump();
+
+    final passwordField = tester.widget<TextField>(find.byType(TextField).last);
+    expect(passwordField.autofillHints, contains(AutofillHints.newPassword));
+  });
+
   testWidgets('password visibility control toggles obscuring', (tester) async {
     await tester.pumpWidget(
       const MaterialApp(home: AuthPage()),
