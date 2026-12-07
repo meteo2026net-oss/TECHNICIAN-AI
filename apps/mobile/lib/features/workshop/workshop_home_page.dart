@@ -25,6 +25,7 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
   late final TabController _tabs;
   late Future<List<OrganizationOperationalScope>> _scopeFuture;
   int _scopeLoadGeneration = 0;
+  int _specialtyPreferenceLoadGeneration = 0;
   OrganizationOperationalScope? _activeScope;
   late Future<List<WorkshopCustomer>> _customers;
   late Future<List<WorkOrder>> _orders;
@@ -91,15 +92,22 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
   }
 
   Future<void> _loadSpecialtyPreferences(OrganizationOperationalScope scope) async {
+    final generation = ++_specialtyPreferenceLoadGeneration;
     try {
       final ids = await OrganizationRepository(Supabase.instance.client)
           .listMySpecialtyPreferences(scope.organizationId);
-      if (!mounted || _activeScope?.organizationId != scope.organizationId) return;
+      if (!mounted ||
+          generation != _specialtyPreferenceLoadGeneration ||
+          _activeScope?.organizationId != scope.organizationId) {
+        return;
+      }
       setState(() {
         _selectedSpecialtyIds..clear()..addAll(ids);
       });
     } catch (error) {
-      _showError('تعذر تحميل التخصصات المحفوظة: $error');
+      if (mounted && generation == _specialtyPreferenceLoadGeneration) {
+        _showError('تعذر تحميل التخصصات المحفوظة: $error');
+      }
     }
   }
 
