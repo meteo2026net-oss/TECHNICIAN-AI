@@ -61,6 +61,42 @@ void main() {
     );
   });
 
+  test('rejects malformed organization before specialty preference read', () async {
+    await expectLater(
+      repository.listMySpecialtyPreferences('not-a-uuid'),
+      throwsA(isA<ArgumentError>()),
+    );
+  });
+
+  test('requires authentication to read specialty preferences', () {
+    expect(
+      repository.listMySpecialtyPreferences(
+        '00000000-0000-4000-8000-000000000001',
+      ),
+      throwsA(isA<AuthException>()),
+    );
+  });
+
+  test('rejects unknown specialty before saving preferences', () async {
+    await expectLater(
+      repository.saveMySpecialtyPreferences(
+        organizationId: '00000000-0000-4000-8000-000000000001',
+        specialtyIds: ['hvac', 'unknown-specialty'],
+      ),
+      throwsA(isA<ArgumentError>()),
+    );
+  });
+
+  test('requires authentication to save valid specialty preferences', () {
+    expect(
+      repository.saveMySpecialtyPreferences(
+        organizationId: '00000000-0000-4000-8000-000000000001',
+        specialtyIds: ['hvac', 'smartphones'],
+      ),
+      throwsA(isA<AuthException>()),
+    );
+  });
+
   test('blocks organization member reads without a session', () {
     expect(
       repository.listMembers('org-1'),
