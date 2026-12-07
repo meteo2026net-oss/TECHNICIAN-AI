@@ -1,3 +1,10 @@
+
+
+## تحقق حديث لحزم Flutter — 2026-12-07
+- اكتمل CI [#826](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47817605268) و[#827](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47817612646) بنجاح؛ نجح PostgreSQL 16 وSQL guard وFlutter Analyze والاختبارات وبناء Debug APK وRelease test APK وAAB.
+- في #827: Debug APK 72,538,848 bytes؛ Release test APK 24,860,132 bytes؛ Release test AAB 43,460,938 bytes. الحزم موقعة للتجربة فقط وصالحة حتى 2026-12-21.
+- أضيف فحص إعداد Supabase الاختياري وتمرير الرابط ومفتاح Publishable وقت البناء دون تخزين أسرار في المصدر. إذا لم تضبط القيمتان فالحزمة تعرض شاشة إعداد الاتصال. لا يثبت ذلك اتصال Backend حي.
+- ما زالت بوابة التسليم النهائي مغلقة: لا يوجد مشروع Supabase مخصص منشور، ولا migrations مستضافة مختبرة، ولا توقيع Android إنتاجي. لا تعتبر الحزم الحالية إصدار متجر.
 ## تحقق Flutter وAndroid — تشغيل CI #814 — 2026-12-07
 
 - commit المصدر: `4f46e834dd1fe80ac8490929d2c2885eafadb99a`، ويعالج مسح التخصصات المحددة فور تبديل المؤسسة حتى لا تظهر اختيارات المؤسسة السابقة أثناء تحميل إعدادات المؤسسة الجديدة.
