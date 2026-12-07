@@ -125,7 +125,7 @@ alter table public.specialty_subscriptions enable row level security;
 grant select on public.organizations to authenticated;
 grant update (name) on public.organizations to authenticated;
 grant select on public.organization_members to authenticated;
-grant select, insert on public.branches to authenticated;
+grant select on public.branches to authenticated;
 grant select on public.branch_members to authenticated;
 grant select on public.specialty_subscriptions to authenticated;
 
@@ -182,6 +182,64 @@ as $$
 $$;
 revoke all on function public.create_organization_with_owner(text) from public, anon;
 grant execute on function public.create_organization_with_owner(text) to authenticated;
+
+-- Branch creation is routed through a server-side authorization boundary.
+create or replace function private.create_organization_branch(
+  p_organization_id uuid, p_name text, p_code text default null
+)
+returns jsonb language plpgsql security definer set search_path = ''
+as $
+declare
+  v_actor uuid := auth.uid();
+  v_role text;
+  v_branch public.branches%rowtype;
+  v_name text;
+  v_code text;
+begin
+  if v_actor is null then
+    raise exception 'Authentication required' using errcode = '42501';
+  end if;
+  if p_organization_id is null or p_name is null then
+    raise exception 'Organization and branch name are required' using errcode = '22023';
+  end if;
+  v_name := trim(p_name);
+  v_code := nullif(trim(coalesce(p_code, '')), '');
+  if length(v_name) not between 1 and 120 then
+    raise exception 'Invalid branch name' using errcode = '22023';
+  end if;
+  if v_code is not null and length(v_code) > 40 then
+    raise exception 'Invalid branch code' using errcode = '22023';
+  end if;
+  select m.role into v_role
+    from public.organization_members m
+   where m.organization_id = p_organization_id
+     and m.user_id = v_actor
+     and m.membership_status = 'active'
+   for update;
+  if not found or v_role not in ('owner', 'admin') then
+    raise exception 'Only an active owner or admin may create branches' using errcode = '42501';
+  end if;
+  insert into public.branches (organization_id, name, code, is_default)
+  values (p_organization_id, v_name, v_code, false)
+  returning * into v_branch;
+  return jsonb_build_object(
+    'id', v_branch.id, 'organization_id', v_branch.organization_id,
+    'name', v_branch.name, 'code', v_branch.code, 'is_default', v_branch.is_default
+  );
+end;
+$;
+revoke all on function private.create_organization_branch(uuid, text, text) from public, anon;
+grant execute on function private.create_organization_branch(uuid, text, text) to authenticated;
+
+create or replace function public.create_organization_branch(
+  p_organization_id uuid, p_name text, p_code text default null
+)
+returns jsonb language sql security invoker set search_path = ''
+as $
+  select private.create_organization_branch(p_organization_id, p_name, p_code);
+$;
+revoke all on function public.create_organization_branch(uuid, text, text) from public, anon;
+grant execute on function public.create_organization_branch(uuid, text, text) to authenticated;
 
 -- An organization creator may read it before the first membership row exists.
 create policy organizations_read_member_or_creator
@@ -240,16 +298,6 @@ create policy branches_read_member
         and bm.organization_id = branches.organization_id
         and bm.user_id = (select auth.uid())
     )
-  ));
-
-create policy branches_insert_owner_admin
-  on public.branches for insert to authenticated
-  with check (exists (
-    select 1 from public.organization_members m
-    where m.organization_id = branches.organization_id
-      and m.user_id = (select auth.uid())
-      and m.membership_status = 'active'
-      and m.role in ('owner', 'admin')
   ));
 
 create policy branch_members_read_self
