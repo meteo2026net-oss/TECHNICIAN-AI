@@ -67,6 +67,7 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
       if (_activeScope != null) {
         _reload();
       } else {
+        _selectedSpecialtyIds.clear();
         _customers = Future.value(const <WorkshopCustomer>[]);
         _orders = Future.value(const <WorkOrder>[]);
         _devices = Future.value(const <CustomerDevice>[]);
@@ -77,7 +78,24 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
         ));
       }
     });
+    final activeScope = _activeScope;
+    if (activeScope != null) {
+      await _loadSpecialtyPreferences(activeScope);
+    }
     return scopes;
+  }
+
+  Future<void> _loadSpecialtyPreferences(OrganizationOperationalScope scope) async {
+    try {
+      final ids = await OrganizationRepository(Supabase.instance.client)
+          .listMySpecialtyPreferences(scope.organizationId);
+      if (!mounted || _activeScope?.organizationId != scope.organizationId) return;
+      setState(() {
+        _selectedSpecialtyIds..clear()..addAll(ids);
+      });
+    } catch (error) {
+      _showError('تعذر تحميل التخصصات المحفوظة: $error');
+    }
   }
 
   Future<void> _openOrganizationManagement() async {
