@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:technician_ai/features/commerce/commerce_repository.dart';
 import 'package:technician_ai/features/commerce/commerce_models.dart';
+import 'package:technician_ai/features/organizations/organization_scope.dart';
 
 void main() {
   late SupabaseClient client;
@@ -16,6 +17,94 @@ void main() {
   });
 
   tearDown(() => client.dispose());
+
+
+  test('scoped financial and inventory mutations fail closed until scoped RPCs exist', () {
+    final scoped = CommerceRepository(
+      client,
+      scope: const OrganizationOperationalScope(
+        organizationId: '30000000-0000-4000-8000-000000000003',
+        organizationName: 'Test organization',
+        role: 'technician',
+        branchId: '40000000-0000-4000-8000-000000000004',
+        branchName: 'Main branch',
+        isDefaultBranch: true,
+      ),
+    );
+
+    expect(
+      scoped.recordPurchaseOrderReceipt(
+        purchaseOrderLineId: 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee',
+        quantity: 1,
+      ),
+      throwsA(isA<UnsupportedError>()),
+    );
+    expect(
+      scoped.recordInventoryMovement(
+        partId: 'dddddddd-eeee-4fff-8aaa-bbbbbbbbbbbb',
+        movementType: 'in',
+        quantity: 1,
+      ),
+      throwsA(isA<UnsupportedError>()),
+    );
+    expect(
+      scoped.createPurchaseOrder(
+        supplierId: 'eeeeeeee-ffff-4aaa-8bbb-cccccccccccc',
+        lines: const [
+          PurchaseOrderLine(
+            partId: 'dddddddd-eeee-4fff-8aaa-bbbbbbbbbbbb',
+            description: 'Test part',
+            quantity: 1,
+            unitCostMinor: 100,
+          ),
+        ],
+      ),
+      throwsA(isA<UnsupportedError>()),
+    );
+    expect(
+      scoped.createInvoice(
+        customerId: '11111111-2222-4333-8444-555555555555',
+        subtotalMinor: 1000,
+        taxMinor: 100,
+      ),
+      throwsA(isA<UnsupportedError>()),
+    );
+    expect(
+      scoped.recordInvoicePayment(
+        invoiceId: 'cccccccc-dddd-4eee-8fff-aaaaaaaaaaaa',
+        amountMinor: 100,
+        method: 'cash',
+      ),
+      throwsA(isA<UnsupportedError>()),
+    );
+    expect(
+      scoped.createExpense(
+        category: 'parts',
+        description: 'Replacement component',
+        amountMinor: 100,
+      ),
+      throwsA(isA<UnsupportedError>()),
+    );
+    expect(
+      scoped.getFinancialSummary(
+        fromInclusive: DateTime.utc(2026, 12, 1),
+        toExclusive: DateTime.utc(2027, 1, 1),
+      ),
+      throwsA(isA<UnsupportedError>()),
+    );
+    expect(
+      scoped.submitPurchaseOrder('ffffffff-aaaa-4bbb-8ccc-dddddddddddd'),
+      throwsA(isA<UnsupportedError>()),
+    );
+    expect(
+      scoped.cancelPurchaseOrder('ffffffff-aaaa-4bbb-8ccc-dddddddddddd'),
+      throwsA(isA<UnsupportedError>()),
+    );
+    expect(
+      scoped.voidInvoice('cccccccc-dddd-4eee-8fff-aaaaaaaaaaaa'),
+      throwsA(isA<UnsupportedError>()),
+    );
+  });
 
   test('rejects malformed purchase and invoice identifiers before backend access', () {
     expect(
