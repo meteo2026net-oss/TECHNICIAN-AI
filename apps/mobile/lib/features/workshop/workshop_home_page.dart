@@ -41,7 +41,10 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
     _orders = Future.value(const <WorkOrder>[]);
     _devices = Future.value(const <CustomerDevice>[]);
     _inventory = Future.value(const <InventoryPart>[]);
-    _dashboard = Future.error(StateError('اختر المؤسسة والفرع أولاً.'));
+    _dashboard = Future.value(WorkshopDashboardMetrics.from(
+      workOrders: const [],
+      inventory: const [],
+    ));
     _scopeFuture = _loadOperationalScopes();
   }
 
@@ -51,7 +54,12 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
     ).listMyOperationalScopes();
     if (!mounted) return scopes;
     setState(() {
-      _activeScope = scopes.isEmpty ? null : scopes.first;
+      _activeScope = scopes.isEmpty
+          ? null
+          : scopes.firstWhere(
+              (scope) => scope.isDefaultBranch,
+              orElse: () => scopes.first,
+            );
       _repository = WorkshopRepository(
         Supabase.instance.client,
         scope: _activeScope,
@@ -63,9 +71,10 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
         _orders = Future.value(const <WorkOrder>[]);
         _devices = Future.value(const <CustomerDevice>[]);
         _inventory = Future.value(const <InventoryPart>[]);
-        _dashboard = Future.error(
-          StateError('لا توجد مؤسسة أو فروع مسندة إلى حسابك.'),
-        );
+        _dashboard = Future.value(WorkshopDashboardMetrics.from(
+          workOrders: const [],
+          inventory: const [],
+        ));
       }
     });
     return scopes;
