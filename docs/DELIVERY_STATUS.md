@@ -1409,3 +1409,17 @@
 - أضيفت اختبارات PostgreSQL مؤقتة لإنشاء الفرع من مالك مخول ورفض الفني غير المخول، وحُدّث SQL static guard لمنع عودة الإدراج المباشر.
 - اجتاز CI [#47841442115](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47841442115) حتى الآن SQL guard وFlutter Analyze وFlutter Tests وPostgreSQL 16 المؤقتة؛ بناء Android ما زال قيد التنفيذ عند تسجيل هذا السطر، لذلك لا تُسجل حزم جديدة بعد.
 - **الحدود:** هذا تعديل في مسودة SQL وليس migration منشوراً. لا توجد قاعدة Supabase حية مخصصة، ولا يثبت CI المؤقت تشغيل الدالة في بيئة Supabase مستضافة.
+
+
+## تسليم Flutter بعد تحصين إنشاء الفروع — CI #47841442115 — 7 ديسمبر 2026
+
+- commit: `233fc9b67cd31048c1030632a2f3c8b41bd8c127`.
+- النتيجة النهائية: **success** للوظيفتين `mobile` و`postgres-drafts`.
+- نجحت SQL guard وPostgreSQL 16 المؤقتة وFlutter Analyze وFlutter Tests وبناء Android Debug وRelease test APK وRelease test AAB.
+- الحزم المرفوعة:
+  - Debug APK: artifact `16070590576`، 72,547,073 bytes.
+  - Release test APK: artifact `16070890431`، 24,894,691 bytes.
+  - Release test AAB: artifact `16069564153`، 43,488,214 bytes.
+- روابط التنزيل عبر GitHub Actions API: [Debug](https://api.github.com/repos/meteo2026net-oss/TECHNICIAN-AI/actions/artifacts/16070590576/zip)، [Release test APK](https://api.github.com/repos/meteo2026net-oss/TECHNICIAN-AI/actions/artifacts/16070890431/zip)، [Release test AAB](https://api.github.com/repos/meteo2026net-oss/TECHNICIAN-AI/actions/artifacts/16069564153/zip). تنتهي صلاحية الملفات في 2026-12-21.
+- الحزم موقعة بتوقيع CI اختباري وليست بمفتاح إصدار إنتاجي.
+- لا توجد بيانات اتصال Supabase مخصصة لهذا التطبيق في البناء، ولا مشروع Supabase مخصص نشط أو migrations مستضافة. لذلك هذه نسخة Flutter قابلة للتثبيت والاختبار وليست بعد تطبيقاً متصلاً بBackend إنتاجي.
