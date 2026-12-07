@@ -904,8 +904,16 @@ class _CommerceManagementPageState extends State<CommerceManagementPage> {
 
   void _showError(Object error) {
     if (!mounted) return;
+    final message = switch (error) {
+      FormatException(:final message) => message ?? 'تحقق من البيانات المدخلة.',
+      ArgumentError(:final message) =>
+        message?.toString() ?? 'تحقق من البيانات المدخلة.',
+      StateError(:final message) => message,
+      _ => 'تعذر إتمام العملية. تحقق من الاتصال والصلاحيات ثم أعد المحاولة.',
+    };
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('تعذر إتمام العملية: $error')));
+      SnackBar(content: Text(message)),
+    );
   }
 
   Widget _section<T>({
