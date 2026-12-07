@@ -937,7 +937,20 @@ class _CommerceManagementPageState extends State<CommerceManagementPage> {
         FutureBuilder<List<T>>(
           future: future,
           builder: (context, snapshot) {
-            if (snapshot.hasError) return Text('تعذر التحميل: ${snapshot.error}');
+            if (snapshot.hasError) {
+              return Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 8,
+                children: [
+                  const Text('تعذر تحميل هذا القسم. تحقق من الاتصال والصلاحيات.'),
+                  TextButton.icon(
+                    onPressed: _refresh,
+                    icon: const Icon(Icons.refresh, size: 18),
+                    label: const Text('إعادة المحاولة'),
+                  ),
+                ],
+              );
+            }
             if (!snapshot.hasData) {
               return const Padding(
                 padding: EdgeInsets.all(12),
@@ -1033,7 +1046,12 @@ class _CommerceManagementPageState extends State<CommerceManagementPage> {
                         dense: true,
                         leading: const Icon(Icons.error_outline),
                         title: const Text('تعذر تحميل سجل حركة الصنف'),
-                        subtitle: Text('${snapshot.error}'),
+                        subtitle: const Text('تحقق من الاتصال والصلاحيات ثم أعد المحاولة.'),
+                        trailing: IconButton(
+                          tooltip: 'إعادة تحميل سجل الحركة',
+                          onPressed: _refresh,
+                          icon: const Icon(Icons.refresh),
+                        ),
                       );
                     }
                     final movements =
@@ -1146,7 +1164,12 @@ class _CommerceManagementPageState extends State<CommerceManagementPage> {
                         dense: true,
                         leading: const Icon(Icons.error_outline),
                         title: const Text('تعذر تحميل سجل الاستلام'),
-                        subtitle: Text('${snapshot.error}'),
+                        subtitle: const Text('تحقق من الاتصال والصلاحيات ثم أعد المحاولة.'),
+                        trailing: IconButton(
+                          tooltip: 'إعادة تحميل سجل الاستلام',
+                          onPressed: _refresh,
+                          icon: const Icon(Icons.refresh),
+                        ),
                       );
                     }
                     final receipts = snapshot.data ?? const <Map<String, dynamic>>[];
@@ -1240,7 +1263,12 @@ class _CommerceManagementPageState extends State<CommerceManagementPage> {
                         dense: true,
                         leading: const Icon(Icons.error_outline),
                         title: const Text('تعذر تحميل سجل الدفعات'),
-                        subtitle: Text('${snapshot.error}'),
+                        subtitle: const Text('تحقق من الاتصال والصلاحيات ثم أعد المحاولة.'),
+                        trailing: IconButton(
+                          tooltip: 'إعادة تحميل سجل الدفعات',
+                          onPressed: _refresh,
+                          icon: const Icon(Icons.refresh),
+                        ),
                       );
                     }
                     final payments = snapshot.data ?? const <InvoicePayment>[];
