@@ -1455,6 +1455,55 @@ set role authenticated;
 select set_config('request.jwt.claim.sub',
   '70000000-0000-4000-8000-000000000007', false);
 
+-- The Flutter supplier form writes directly to workshop_suppliers. Prove that
+-- the branch-scoped RLS policy admits managers/accountants, but not technicians.
+insert into public.workshop_suppliers (
+  id, owner_id, organization_id, branch_id, name
+) values (
+  'c6000000-0000-4000-8000-000000000003',
+  '70000000-0000-4000-8000-000000000007',
+  '30000000-0000-4000-8000-000000000003',
+  '40000000-0000-4000-8000-000000000004',
+  'Manager-created branch supplier'
+);
+select count(*) = 1 as manager_can_create_branch_supplier
+  from public.workshop_suppliers
+ where id = 'c6000000-0000-4000-8000-000000000003'
+   and owner_id = '70000000-0000-4000-8000-000000000007'
+   and organization_id = '30000000-0000-4000-8000-000000000003'
+   and branch_id = '40000000-0000-4000-8000-000000000004'
+\\gset
+\\if :manager_can_create_branch_supplier
+  \\echo "PASS: manager can create a supplier in the assigned branch"
+\\else
+  \\echo "FAIL: manager supplier creation was denied"
+  \\quit 1
+\\endif
+
+select set_config('request.jwt.claim.sub',
+  '20000000-0000-4000-8000-000000000002', false);
+DO $supplier_role_guard$
+BEGIN
+  BEGIN
+    INSERT INTO public.workshop_suppliers (
+      id, owner_id, organization_id, branch_id, name
+    ) VALUES (
+      'c6000000-0000-4000-8000-000000000004',
+      '20000000-0000-4000-8000-000000000002',
+      '30000000-0000-4000-8000-000000000003',
+      '40000000-0000-4000-8000-000000000004',
+      'Technician supplier must be rejected'
+    );
+    RAISE EXCEPTION 'Technician unexpectedly created a supplier';
+  EXCEPTION WHEN insufficient_privilege THEN
+    RAISE NOTICE 'PASS: supplier RLS denies technician create';
+  END;
+END;
+$supplier_role_guard$;
+
+select set_config('request.jwt.claim.sub',
+  '70000000-0000-4000-8000-000000000007', false);
+
 select public.create_workshop_invoice_scoped(
   'c1000000-0000-4000-8000-000000000002',
   :'technician_work_order_id'::uuid,
