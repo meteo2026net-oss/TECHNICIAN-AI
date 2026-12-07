@@ -280,10 +280,20 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
 
   void _refresh() => setState(_reload);
 
+  bool _isActiveScope(OrganizationOperationalScope scope) {
+    final active = _activeScope;
+    return mounted &&
+        active != null &&
+        active.organizationId == scope.organizationId &&
+        active.branchId == scope.branchId;
+  }
+
   Future<void> _showCustomerDetails(WorkshopCustomer customer) async {
+    final scope = _activeScope;
+    if (scope == null) return;
     try {
       final values = await Future.wait<Object>([_devices, _orders]);
-      if (!mounted) return;
+      if (!_isActiveScope(scope)) return;
       final devices = (values[0] as List<CustomerDevice>)
           .where((device) => device.customerId == customer.id)
           .toList(growable: false);
@@ -365,15 +375,17 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
   }
 
   Future<void> _showWorkOrderParts(WorkOrder order) async {
+    final scope = _activeScope;
+    if (scope == null) return;
     try {
       final values = await Future.wait<Object>([
         _inventory,
         CommerceRepository(
           Supabase.instance.client,
-          scope: _activeScope,
+          scope: scope,
         ).listWorkOrderInventoryMovements(order.id),
       ]);
-      if (!mounted) return;
+      if (!_isActiveScope(scope)) return;
       final parts = {
         for (final part in values[0] as List<InventoryPart>) part.id: part.name,
       };
