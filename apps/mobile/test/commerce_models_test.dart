@@ -956,6 +956,31 @@ void main() {
       expect(summary.netCashMinor, 68000);
     });
 
+    test('rejects non-text and malformed financial report dates', () {
+      final valid = {
+        'invoiced_minor': 100,
+        'received_minor': 80,
+        'outstanding_minor': 20,
+        'expenses_minor': 10,
+        'period_from': '2026-12-01T00:00:00Z',
+        'period_to': '2027-01-01T00:00:00Z',
+      };
+      expect(
+        () => WorkshopFinancialReport.fromJson({
+          ...valid,
+          'period_from': 42,
+        }),
+        throwsFormatException,
+      );
+      expect(
+        () => WorkshopFinancialReport.fromJson({
+          ...valid,
+          'period_to': 'not-a-date',
+        }),
+        throwsFormatException,
+      );
+    });
+
     test('supports integer JSON values from PostgREST', () {
       final summary = WorkshopFinancialReport.fromJson({
         'invoiced_minor': 100,
