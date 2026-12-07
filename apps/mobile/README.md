@@ -1,44 +1,70 @@
 # تطبيق TECHNICIAN AI — Flutter
 
-التطبيق الأساسي للهاتف مبني بـ Flutter، بواجهة عربية أولية وتكامل مصادقة Supabase. تتضمن النسخة الحالية وحدات تأسيسية للعملاء والأجهزة وأوامر الصيانة والمخزون.
+Flutter هو تطبيق الهاتف الأساسي. يتضمن المصدر الحالي واجهات العملاء والأجهزة وأوامر الصيانة والمخزون، والمشتريات والفواتير والمدفوعات والمصروفات، وإدارة المؤسسات والفروع والتخصصات. بعض وحدات الخلفية ما زالت مسودات غير منشورة؛ راجع حدود الاتصال أدناه قبل اعتبار النسخة تشغيلية على خادم حقيقي.
 
 ## المتطلبات
 
 - Flutter 3.41.5
-- Dart المتوافق مع إصدار Flutter المحدد
-- مشروع Supabase مخصص للتطبيق عند اختبار المصادقة والبيانات
+- Java 17 وAndroid SDK لبناء Android
+- مشروع Supabase مخصص لـ TECHNICIAN AI بعد نشر migrations المعتمدة
 
-## إعداد Android لأول مرة
+## إعداد Android والتحقق
 
-مجلد منصة Android يولّده Flutter. من هذا المجلد نفّذ:
+يُنشأ مجلد Android من Flutter في بيئة البناء:
 
-```bash
+```powershell
+cd apps/mobile
 flutter create --platforms=android --project-name technician_ai --org com.technicianai --no-pub .
-```
-
-ثم:
-
-```bash
 flutter pub get
 flutter analyze
 flutter test
+```
+
+## تشغيل التطبيق مع Supabase
+
+استبدل القيم ببيانات مشروع Supabase المخصص:
+
+```powershell
+flutter run --dart-define=SUPABASE_URL=https://YOUR-PROJECT-REF.supabase.co --dart-define=SUPABASE_PUBLISHABLE_KEY=sb_publishable_YOUR_PUBLIC_KEY
+```
+
+إذا لم تُمرر القيمتان، يعرض التطبيق شاشة «يلزم إعداد الاتصال بالخلفية» بدلاً من محاولة اتصال غير مهيأ.
+
+## بناء APK وAAB
+
+```powershell
 flutter build apk --debug
 ```
 
-## إعداد Supabase
+لبناء APK إصدار اختبار أو إصدار مضبوط ببيانات مشروع مخصص:
 
-مرّر الإعدادات وقت البناء باستخدام القيم العامة فقط:
-
-```bash
-flutter run --dart-define=SUPABASE_URL=https://YOUR_PROJECT.supabase.co --dart-define=SUPABASE_PUBLISHABLE_KEY=YOUR_PUBLISHABLE_KEY
+```powershell
+flutter build apk --release --dart-define=SUPABASE_URL=https://YOUR-PROJECT-REF.supabase.co --dart-define=SUPABASE_PUBLISHABLE_KEY=sb_publishable_YOUR_PUBLIC_KEY
 ```
 
-لا تضع Secret أو Service Role key داخل التطبيق. لا تستخدم مخطط SQL الموجود قبل مراجعته وتحويله إلى migration وتطبيقه على مشروع Supabase مستقل.
+ولإنشاء App Bundle:
 
-## بناء APK عبر GitHub Actions
+```powershell
+flutter build appbundle --release --dart-define=SUPABASE_URL=https://YOUR-PROJECT-REF.supabase.co --dart-define=SUPABASE_PUBLISHABLE_KEY=sb_publishable_YOUR_PUBLIC_KEY
+```
 
-يشغّل workflow إعداد Flutter، ويولّد ملفات Android، ثم ينفذ التحليل والاختبارات وبناء APK تجريبي. عند نجاح العملية يُرفع APK كـ artifact باسم `technician-ai-debug-apk`.
+المخرجات:
+- APK: `build/app/outputs/flutter-apk/app-release.apk`
+- AAB: `build/app/outputs/bundle/release/app-release.aab`
 
-## حدود النسخة الحالية
+## قواعد المفاتيح
 
-هذه نسخة تطويرية وليست إصدار إنتاج. وحدات العملاء والأجهزة وأوامر الصيانة والمخزون أولية، ومخطط SQL مسودة لم تُطبق على قاعدة حية. لا توجد بعد دورة فواتير ومدفوعات ومحاسبة مكتملة، أو إدارة فروع وشركات واشتراكات، أو بوابة AI منشورة، أو إعداد توقيع إصدار Android.
+- استخدم مفتاح `sb_publishable_...` العام فقط في تطبيق الهاتف.
+- لا تضع `service_role` أو `sb_secret_...` أو كلمة مرور قاعدة البيانات في Flutter أو Git.
+- المفتاح العام لا يمنح صلاحية الوصول وحده؛ يجب أن تفرض RLS وRPCs التحقق من الهوية والعضوية والنطاق.
+
+## حالة Backend
+
+الملفات تحت `supabase/schema/` مسودات تصميم واختبار، وليست migrations منشورة. اجتياز اختبارات PostgreSQL 16 المؤقتة لا يعني أن التطبيق متصل بخادم مستضاف. قبل التشغيل المتصل يلزم مشروع Supabase مخصص، وتحويل المسودات إلى migrations مراجعة، ونشرها على staging، واجتياز اختبارات RLS والعزل والتزامن على الخادم المستضاف.
+
+راجع:
+- [بيان ترتيب المسودات](../../supabase/MIGRATION_MANIFEST.md)
+- [دليل نشر Supabase](../../supabase/DEPLOYMENT_RUNBOOK.md)
+- [حالة التسليم](../../docs/DELIVERY_STATUS.md)
+
+حزم GitHub Actions العامة لا تحتوي على إعدادات مشروع أو مفاتيح؛ وهي حزم اختبار وليست إصدارات إنتاج موقعة بمفتاح المالك.
