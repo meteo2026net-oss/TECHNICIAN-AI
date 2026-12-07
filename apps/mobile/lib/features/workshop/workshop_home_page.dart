@@ -224,6 +224,11 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
   Widget _dashboardSummary() => FutureBuilder<WorkshopDashboardMetrics>(
         future: _dashboard,
         builder: (context, snapshot) {
+          // A replacement future can retain the previous branch's metrics
+          // while the new scope is loading. Never display those stale values.
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const LinearProgressIndicator(minHeight: 2);
+          }
           if (snapshot.hasError) {
             return Card(
               margin: const EdgeInsets.fromLTRB(12, 10, 12, 4),
