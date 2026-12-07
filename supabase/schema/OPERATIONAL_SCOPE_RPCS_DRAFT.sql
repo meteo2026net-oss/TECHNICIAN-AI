@@ -900,3 +900,444 @@ revoke all on function public.get_workshop_financial_summary_scoped(timestamptz,
   from public, anon;
 grant execute on function public.get_workshop_financial_summary_scoped(timestamptz, timestamptz, uuid, uuid)
   to authenticated;
+
+
+-- Create a purchase order with supplier and every inventory line constrained
+-- to one branch. Duplicate part IDs are rejected to keep receipt matching clear.
+create or replace function private.create_purchase_order_scoped(
+  p_supplier_id uuid,
+  p_reference text,
+  p_notes text,
+  p_lines jsonb,
+  p_organization_id uuid,
+  p_branch_id uuid
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_actor uuid := auth.uid();
+  v_order_id uuid;
+  v_line jsonb;
+  v_part_id uuid;
+  v_description text;
+  v_quantity integer;
+  v_unit_cost_minor bigint;
+  v_seen_part_ids uuid[] := array[]::uuid[];
+  v_order_total_minor numeric := 0;
+begin
+  if v_actor is null then
+    raise exception 'Authentication required' using errcode = '42501';
+  end if;
+  if p_supplier_id is null or p_organization_id is null or p_branch_id is null then
+    raise exception 'Supplier and operational scope are required' using errcode = '22023';
+  end if;
+  if not private.can_access_org_branch(
+    p_organization_id, p_branch_id,
+    array['owner','admin','manager','accountant']::text[]
+  ) then
+    raise exception 'Purchasing branch permission required' using errcode = '42501';
+  end if;
+  if not exists (
+    select 1 from public.workshop_suppliers s
+     where s.id = p_supplier_id
+       and s.organization_id = p_organization_id
+       and s.branch_id = p_branch_id
+  ) then
+    raise exception 'Supplier not found in selected branch' using errcode = 'P0002';
+  end if;
+  if p_lines is null or jsonb_typeof(p_lines) <> 'array'
+     or jsonb_array_length(p_lines) = 0 then
+    raise exception 'At least one purchase line is required' using errcode = '22023';
+  end if;
+  if length(trim(coalesce(p_reference, ''))) > 120
+     or length(trim(coalesce(p_notes, ''))) > 1000 then
+    raise exception 'Purchase order text is too long' using errcode = '22023';
+  end if;
+
+  for v_line in select value from jsonb_array_elements(p_lines)
+  loop
+    v_part_id := (v_line ->> 'part_id')::uuid;
+    v_description := trim(coalesce(v_line ->> 'description', ''));
+    v_quantity := (v_line ->> 'quantity')::integer;
+    v_unit_cost_minor := (v_line ->> 'unit_cost_minor')::bigint;
+
+    if v_part_id is null or v_description = '' or length(v_description) > 240
+       or v_quantity is null or v_quantity <= 0
+       or v_unit_cost_minor is null or v_unit_cost_minor < 0 then
+      raise exception 'Invalid purchase order line' using errcode = '22023';
+    end if;
+    if v_part_id = any(v_seen_part_ids) then
+      raise exception 'Duplicate inventory item in purchase order' using errcode = '22023';
+    end if;
+    v_seen_part_ids := array_append(v_seen_part_ids, v_part_id);
+    v_order_total_minor := v_order_total_minor
+      + (v_quantity::numeric * v_unit_cost_minor::numeric);
+    if v_order_total_minor > 9223372036854775807::numeric then
+      raise exception 'Purchase order total exceeds supported range' using errcode = '22003';
+    end if;
+    if not exists (
+      select 1 from public.parts_inventory p
+       where p.id = v_part_id
+         and p.organization_id = p_organization_id
+         and p.branch_id = p_branch_id
+    ) then
+      raise exception 'Inventory item not found in selected branch' using errcode = 'P0002';
+    end if;
+  end loop;
+
+  insert into public.purchase_orders (
+    owner_id, supplier_id, reference, notes, organization_id, branch_id
+  ) values (
+    v_actor, p_supplier_id,
+    nullif(trim(coalesce(p_reference, '')), ''),
+    nullif(trim(coalesce(p_notes, '')), ''),
+    p_organization_id, p_branch_id
+  ) returning id into v_order_id;
+
+  for v_line in select value from jsonb_array_elements(p_lines)
+  loop
+    v_part_id := (v_line ->> 'part_id')::uuid;
+    v_description := trim(coalesce(v_line ->> 'description', ''));
+    v_quantity := (v_line ->> 'quantity')::integer;
+    v_unit_cost_minor := (v_line ->> 'unit_cost_minor')::bigint;
+    insert into public.purchase_order_lines (
+      owner_id, purchase_order_id, part_id, description, quantity,
+      unit_cost_minor, organization_id, branch_id
+    ) values (
+      v_actor, v_order_id, v_part_id, v_description, v_quantity,
+      v_unit_cost_minor, p_organization_id, p_branch_id
+    );
+  end loop;
+  return v_order_id;
+end;
+$$;
+revoke all on function private.create_purchase_order_scoped(uuid, text, text, jsonb, uuid, uuid)
+  from public, anon;
+grant execute on function private.create_purchase_order_scoped(uuid, text, text, jsonb, uuid, uuid)
+  to authenticated;
+
+create or replace function public.create_purchase_order_scoped(
+  p_supplier_id uuid,
+  p_reference text,
+  p_notes text,
+  p_lines jsonb,
+  p_organization_id uuid,
+  p_branch_id uuid
+)
+returns uuid
+language sql
+security invoker
+set search_path = ''
+as $$
+  select private.create_purchase_order_scoped(
+    p_supplier_id, p_reference, p_notes, p_lines,
+    p_organization_id, p_branch_id
+  );
+$$;
+revoke all on function public.create_purchase_order_scoped(uuid, text, text, jsonb, uuid, uuid)
+  from public, anon;
+grant execute on function public.create_purchase_order_scoped(uuid, text, text, jsonb, uuid, uuid)
+  to authenticated;
+
+create or replace function private.submit_purchase_order_scoped(
+  p_purchase_order_id uuid,
+  p_organization_id uuid,
+  p_branch_id uuid
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_status text;
+begin
+  if auth.uid() is null then
+    raise exception 'Authentication required' using errcode = '42501';
+  end if;
+  if not private.can_access_org_branch(
+    p_organization_id, p_branch_id,
+    array['owner','admin','manager','accountant']::text[]
+  ) then
+    raise exception 'Purchasing branch permission required' using errcode = '42501';
+  end if;
+  select po.status into v_status
+    from public.purchase_orders po
+   where po.id = p_purchase_order_id
+     and po.organization_id = p_organization_id
+     and po.branch_id = p_branch_id
+   for update;
+  if not found then
+    raise exception 'Purchase order not found in selected branch' using errcode = 'P0002';
+  end if;
+  if v_status <> 'draft' then
+    raise exception 'Only draft purchase orders can be submitted' using errcode = '22023';
+  end if;
+  if not exists (
+    select 1 from public.purchase_order_lines l
+     where l.purchase_order_id = p_purchase_order_id
+       and l.organization_id = p_organization_id
+       and l.branch_id = p_branch_id
+  ) then
+    raise exception 'Cannot submit an empty purchase order' using errcode = '22023';
+  end if;
+  update public.purchase_orders
+     set status = 'submitted', updated_at = now()
+   where id = p_purchase_order_id
+     and organization_id = p_organization_id
+     and branch_id = p_branch_id;
+  return p_purchase_order_id;
+end;
+$$;
+revoke all on function private.submit_purchase_order_scoped(uuid, uuid, uuid)
+  from public, anon;
+grant execute on function private.submit_purchase_order_scoped(uuid, uuid, uuid)
+  to authenticated;
+
+create or replace function public.submit_purchase_order_scoped(
+  p_purchase_order_id uuid,
+  p_organization_id uuid,
+  p_branch_id uuid
+)
+returns uuid
+language sql
+security invoker
+set search_path = ''
+as $$
+  select private.submit_purchase_order_scoped(
+    p_purchase_order_id, p_organization_id, p_branch_id
+  );
+$$;
+revoke all on function public.submit_purchase_order_scoped(uuid, uuid, uuid)
+  from public, anon;
+grant execute on function public.submit_purchase_order_scoped(uuid, uuid, uuid)
+  to authenticated;
+
+create or replace function private.cancel_purchase_order_scoped(
+  p_purchase_order_id uuid,
+  p_organization_id uuid,
+  p_branch_id uuid
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_status text;
+begin
+  if auth.uid() is null then
+    raise exception 'Authentication required' using errcode = '42501';
+  end if;
+  if not private.can_access_org_branch(
+    p_organization_id, p_branch_id,
+    array['owner','admin','manager','accountant']::text[]
+  ) then
+    raise exception 'Purchasing branch permission required' using errcode = '42501';
+  end if;
+  select po.status into v_status
+    from public.purchase_orders po
+   where po.id = p_purchase_order_id
+     and po.organization_id = p_organization_id
+     and po.branch_id = p_branch_id
+   for update;
+  if not found then
+    raise exception 'Purchase order not found in selected branch' using errcode = 'P0002';
+  end if;
+  if v_status not in ('draft', 'submitted') then
+    raise exception 'Only draft or unreceived submitted orders can be cancelled'
+      using errcode = '22023';
+  end if;
+  if exists (
+    select 1 from public.purchase_order_receipts r
+     where r.purchase_order_id = p_purchase_order_id
+       and r.organization_id = p_organization_id
+       and r.branch_id = p_branch_id
+  ) then
+    raise exception 'Orders with receipt history cannot be cancelled'
+      using errcode = '23514';
+  end if;
+  update public.purchase_orders
+     set status = 'cancelled', updated_at = now()
+   where id = p_purchase_order_id
+     and organization_id = p_organization_id
+     and branch_id = p_branch_id;
+  return p_purchase_order_id;
+end;
+$$;
+revoke all on function private.cancel_purchase_order_scoped(uuid, uuid, uuid)
+  from public, anon;
+grant execute on function private.cancel_purchase_order_scoped(uuid, uuid, uuid)
+  to authenticated;
+
+create or replace function public.cancel_purchase_order_scoped(
+  p_purchase_order_id uuid,
+  p_organization_id uuid,
+  p_branch_id uuid
+)
+returns uuid
+language sql
+security invoker
+set search_path = ''
+as $$
+  select private.cancel_purchase_order_scoped(
+    p_purchase_order_id, p_organization_id, p_branch_id
+  );
+$$;
+revoke all on function public.cancel_purchase_order_scoped(uuid, uuid, uuid)
+  from public, anon;
+grant execute on function public.cancel_purchase_order_scoped(uuid, uuid, uuid)
+  to authenticated;
+
+create or replace function private.receive_purchase_order_line_scoped(
+  p_purchase_order_line_id uuid,
+  p_quantity integer,
+  p_organization_id uuid,
+  p_branch_id uuid
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_actor uuid := auth.uid();
+  v_order_id uuid;
+  v_order_status text;
+  v_part_id uuid;
+  v_ordered integer;
+  v_received integer;
+  v_stock integer;
+  v_receipt_id uuid;
+  v_all_received boolean;
+begin
+  if v_actor is null then
+    raise exception 'Authentication required' using errcode = '42501';
+  end if;
+  if p_purchase_order_line_id is null or p_quantity is null or p_quantity <= 0 then
+    raise exception 'Receipt line and positive quantity are required' using errcode = '22023';
+  end if;
+  if not private.can_access_org_branch(
+    p_organization_id, p_branch_id,
+    array['owner','admin','manager','accountant']::text[]
+  ) then
+    raise exception 'Purchasing branch permission required' using errcode = '42501';
+  end if;
+
+  select po.id, po.status into v_order_id, v_order_status
+    from public.purchase_orders po
+    join public.purchase_order_lines l
+      on l.purchase_order_id = po.id
+     and l.organization_id = po.organization_id
+     and l.branch_id = po.branch_id
+   where l.id = p_purchase_order_line_id
+     and po.organization_id = p_organization_id
+     and po.branch_id = p_branch_id
+   for update of po;
+  if not found then
+    raise exception 'Purchase order line not found in selected branch' using errcode = 'P0002';
+  end if;
+  if v_order_status not in ('submitted', 'partially_received') then
+    raise exception 'Purchase order is not open for receipt' using errcode = '22023';
+  end if;
+
+  select l.part_id, l.quantity, l.received_quantity
+    into v_part_id, v_ordered, v_received
+    from public.purchase_order_lines l
+   where l.id = p_purchase_order_line_id
+     and l.purchase_order_id = v_order_id
+     and l.organization_id = p_organization_id
+     and l.branch_id = p_branch_id
+   for update;
+  if not found then
+    raise exception 'Purchase order line not found' using errcode = 'P0002';
+  end if;
+  if p_quantity > v_ordered - v_received then
+    raise exception 'Receipt exceeds remaining quantity' using errcode = '23514';
+  end if;
+
+  select p.quantity into v_stock
+    from public.parts_inventory p
+   where p.id = v_part_id
+     and p.organization_id = p_organization_id
+     and p.branch_id = p_branch_id
+   for update;
+  if not found then
+    raise exception 'Inventory item not found in selected branch' using errcode = 'P0002';
+  end if;
+  if v_stock < 0 or v_stock > 2147483647 - p_quantity then
+    raise exception 'Inventory quantity exceeds supported integer range'
+      using errcode = '22003';
+  end if;
+
+  update public.purchase_order_lines
+     set received_quantity = received_quantity + p_quantity
+   where id = p_purchase_order_line_id
+     and organization_id = p_organization_id
+     and branch_id = p_branch_id;
+  update public.parts_inventory
+     set quantity = quantity + p_quantity
+   where id = v_part_id
+     and organization_id = p_organization_id
+     and branch_id = p_branch_id;
+
+  insert into public.inventory_movements (
+    owner_id, part_id, movement_type, quantity, note, created_by,
+    organization_id, branch_id
+  ) values (
+    v_actor, v_part_id, 'in', p_quantity,
+    'Purchase order receipt ' || v_order_id::text, v_actor,
+    p_organization_id, p_branch_id
+  );
+
+  insert into public.purchase_order_receipts (
+    owner_id, purchase_order_id, purchase_order_line_id,
+    part_id, quantity, received_by, organization_id, branch_id
+  ) values (
+    v_actor, v_order_id, p_purchase_order_line_id,
+    v_part_id, p_quantity, v_actor, p_organization_id, p_branch_id
+  ) returning id into v_receipt_id;
+
+  select bool_and(l.received_quantity = l.quantity)
+    into v_all_received
+    from public.purchase_order_lines l
+   where l.purchase_order_id = v_order_id
+     and l.organization_id = p_organization_id
+     and l.branch_id = p_branch_id;
+  update public.purchase_orders
+     set status = case when coalesce(v_all_received, false)
+                       then 'received' else 'partially_received' end,
+         updated_at = now()
+   where id = v_order_id
+     and organization_id = p_organization_id
+     and branch_id = p_branch_id;
+  return v_receipt_id;
+end;
+$$;
+revoke all on function private.receive_purchase_order_line_scoped(uuid, integer, uuid, uuid)
+  from public, anon;
+grant execute on function private.receive_purchase_order_line_scoped(uuid, integer, uuid, uuid)
+  to authenticated;
+
+create or replace function public.receive_purchase_order_line_scoped(
+  p_purchase_order_line_id uuid,
+  p_quantity integer,
+  p_organization_id uuid,
+  p_branch_id uuid
+)
+returns uuid
+language sql
+security invoker
+set search_path = ''
+as $$
+  select private.receive_purchase_order_line_scoped(
+    p_purchase_order_line_id, p_quantity, p_organization_id, p_branch_id
+  );
+$$;
+revoke all on function public.receive_purchase_order_line_scoped(uuid, integer, uuid, uuid)
+  from public, anon;
+grant execute on function public.receive_purchase_order_line_scoped(uuid, integer, uuid, uuid)
+  to authenticated;
