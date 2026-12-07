@@ -10,7 +10,7 @@ void main() {
       expect(MinorCurrencyFormat.format(12345), '123.45');
     });
 
-    test('preserves precision for large signed BIGINT values', () {
+    test('formats the full signed BIGINT range without overflow', () {
       expect(
         MinorCurrencyFormat.format(0x7FFFFFFFFFFFFFFF),
         '92233720368547758.07',
@@ -18,6 +18,10 @@ void main() {
       expect(
         MinorCurrencyFormat.format(-0x7FFFFFFFFFFFFFFF),
         '-92233720368547758.07',
+      );
+      expect(
+        MinorCurrencyFormat.format(-0x8000000000000000),
+        '-92233720368547758.08',
       );
     });
   });
