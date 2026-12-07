@@ -122,6 +122,26 @@ void main() {
       expect(find.text('التكييف والتبريد'), findsNothing);
     });
 
+    testWidgets('shows a recoverable error state when loading fails',
+        (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: SpecialtySubscriptionsPage(
+            organizationId: '00000000-0000-4000-8000-000000000001',
+            subscriptionsFuture: Future<List<SpecialtySubscription>>.error(
+              StateError('network unavailable'),
+            ),
+          ),
+        ),
+      );
+
+      await tester.pumpAndSettle();
+
+      expect(find.text('تعذر تحميل الاشتراكات من الخادم.'), findsOneWidget);
+      expect(find.text('إعادة المحاولة'), findsOneWidget);
+      expect(find.byIcon(Icons.cloud_off_outlined), findsOneWidget);
+    });
+
     testWidgets('explains when the organization has no subscriptions',
         (tester) async {
       await tester.pumpWidget(
