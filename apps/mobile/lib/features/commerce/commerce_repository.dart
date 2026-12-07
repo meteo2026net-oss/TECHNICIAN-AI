@@ -86,8 +86,18 @@ class CommerceRepository {
     }
     CommerceInputValidator.positiveIntegerQuantity(quantity, 'quantity');
     final validatedNote = _optionalText(note, 500);
-    _requireLegacyRpcScope();
     _requireAuthenticated();
+    final active = scope;
+    if (active != null) {
+      return await _client.rpc('record_inventory_movement_scoped', params: {
+        'p_part_id': validatedPartId,
+        'p_movement_type': movementType,
+        'p_quantity': quantity,
+        'p_note': validatedNote,
+        'p_organization_id': active.organizationId,
+        'p_branch_id': active.branchId,
+      }) as String;
+    }
     return await _client.rpc('record_inventory_movement', params: {
       'p_part_id': validatedPartId,
       'p_movement_type': movementType,
