@@ -15,6 +15,29 @@ void main() {
     );
   });
 
+  testWidgets('rejects an invalid email before attempting sign in',
+      (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: AuthPage()));
+
+    await tester.enterText(find.byType(TextField).first, 'not-an-email');
+    await tester.enterText(find.byType(TextField).last, 'valid-password');
+    await tester.tap(find.widgetWithText(FilledButton, 'دخول'));
+    await tester.pump();
+
+    expect(find.text('أدخل عنوان بريد إلكتروني صالحاً.'), findsOneWidget);
+  });
+
+  testWidgets('password recovery validates email before contacting backend',
+      (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: AuthPage()));
+
+    await tester.enterText(find.byType(TextField).first, 'invalid');
+    await tester.tap(find.text('نسيت كلمة المرور؟'));
+    await tester.pump();
+
+    expect(find.text('أدخل عنوان بريد إلكتروني صالحاً.'), findsOneWidget);
+  });
+
   testWidgets('password visibility control toggles obscuring', (tester) async {
     await tester.pumpWidget(
       const MaterialApp(home: AuthPage()),
