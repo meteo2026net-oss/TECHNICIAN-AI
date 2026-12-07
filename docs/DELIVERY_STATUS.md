@@ -1314,3 +1314,18 @@
 - جرى تحديث README ليشير إلى أحدث دليل CI المؤكد #858 بدلاً من عرض تشغيلات أقدم على أنها الأحدث. commit التوثيق: `65db3b10bd0cb265089b6cdf185ca653267d9582`.
 - بقيت بوابات التسليم غير المحسومة: إنشاء مشروع Supabase مخصص للتطبيق، تحويل مسودات SQL إلى migrations مراجعة، تطبيقها على staging، اختبار RLS وعمليات RPC بحسابات منفصلة على البيئة المستضافة، ثم إعداد توقيع Android إنتاجي.
 - لم تُنشأ قاعدة بيانات أو تُنشر migrations، ولم تُستخدم بيانات اعتماد المشروع الآخر. لا يمكن إنتاج نسخة متصلة بخلفية حية أو إصدار متجر قبل إغلاق هذه البوابات.
+
+## إغلاق CI #861 وتحديث حزم Flutter — 7 ديسمبر 2026
+
+- اكتمل CI [#861](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47830408948) بنجاح نهائي في الوظيفتين `mobile` و`postgres-drafts`، بما في ذلك جميع خطوات التنظيف.
+- اجتاز `mobile`: SQL guard، إعداد Flutter وJava، تثبيت الاعتماديات، التحقق من إعداد الخلفية الاختياري، Flutter Analyze، Flutter Tests، وبناء ورفع Debug APK وRelease Test APK وRelease Test AAB.
+- اجتاز `postgres-drafts`: تشغيل مسودات SQL على PostgreSQL 16 مؤقت، بما في ذلك اختبارات صلاحيات الموردين وعزل المؤسسة والفرع.
+- حزم CI #861:
+  - Debug APK: 72,544,477 bytes — [تنزيل ZIP](https://api.github.com/repos/meteo2026net-oss/TECHNICIAN-AI/actions/artifacts/16064862782/zip).
+  - Release Test APK: 24,877,649 bytes — [تنزيل ZIP](https://api.github.com/repos/meteo2026net-oss/TECHNICIAN-AI/actions/artifacts/16063943805/zip).
+  - Release Test AAB: 43,477,593 bytes — [تنزيل ZIP](https://api.github.com/repos/meteo2026net-oss/TECHNICIAN-AI/actions/artifacts/16064983092/zip).
+  - تنتهي صلاحية الحزم في 21 ديسمبر 2026.
+- هذه الحزم اختبارية وموقعة بمفتاح CI، وليست إصدار متجر موقعاً بمفتاح المالك.
+- لا تزال مسودات Supabase غير منشورة، ولا يوجد مشروع Supabase مخصص ومصرح به لهذا التطبيق؛ لذلك لا نصف الخلفية بأنها مستضافة أو متصلة فعلياً. الخطوات المتبقية للإصدار الإنتاجي: مشروع مخصص، migrations مراجعة، نشر staging واختبارات RLS/RPC حية، ثم مفتاح توقيع إنتاجي.
+- Commit الكود الذي بُنيت منه الحزم: `71995cb843f7cb64d883f6922309378f16cc091f`. Commit توثيق هذا السجل مستقل عن الكود.
+
