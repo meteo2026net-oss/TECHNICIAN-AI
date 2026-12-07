@@ -83,6 +83,45 @@ void main() {
       expect(find.text('التكييف والتبريد'), findsNothing);
     });
 
+    testWidgets('refreshes when the subscription data source changes',
+        (tester) async {
+      const organizationId =
+          '00000000-0000-4000-8000-000000000001';
+      final first = SpecialtySubscription(
+        id: 'sub-first',
+        organizationId: organizationId,
+        subscriberUserId: 'user-1',
+        specialtyId: 'hvac',
+        status: 'active',
+      );
+      final second = SpecialtySubscription(
+        id: 'sub-second',
+        organizationId: organizationId,
+        subscriberUserId: 'user-1',
+        specialtyId: 'computers',
+        status: 'trialing',
+      );
+
+      Widget buildPage(Future<List<SpecialtySubscription>> source) =>
+          MaterialApp(
+            home: SpecialtySubscriptionsPage(
+              organizationId: organizationId,
+              subscriptionsFuture: source,
+            ),
+          );
+
+      await tester.pumpWidget(buildPage(Future.value([first])));
+      await tester.pumpAndSettle();
+      expect(find.text('التكييف والتبريد'), findsOneWidget);
+
+      await tester.pumpWidget(buildPage(Future.value([second])));
+      await tester.pumpAndSettle();
+
+      expect(find.text('الكمبيوتر واللابتوب'), findsOneWidget);
+      expect(find.text('فترة تجريبية'), findsOneWidget);
+      expect(find.text('التكييف والتبريد'), findsNothing);
+    });
+
     testWidgets('explains when the organization has no subscriptions',
         (tester) async {
       await tester.pumpWidget(
