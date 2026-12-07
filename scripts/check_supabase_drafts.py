@@ -1076,6 +1076,26 @@ def main() -> None:
     ):
         fail("commerce transactions: financial summary public invoker wrapper missing")
 
+    branch_create = re.search(
+        r"create\\s+or\\s+replace\\s+function\\s+private\\.create_organization_branch[\\s\\S]*?\\$\\$;",
+        organizations, re.I,
+    )
+    if not branch_create:
+        fail("organizations: private branch creation RPC missing")
+    for pattern, message in (
+        (r"security\\s+definer", "branch creation must be a private SECURITY DEFINER routine"),
+        (r"set\\s+search_path\\s*=\\s*''", "branch creation must pin an empty search_path"),
+        (r"auth\\.uid\\(\\)", "branch creation must derive actor from auth.uid()"),
+        (r"v_role\\s+not\\s+in\\s*\\('owner',\\s*'admin'\\)", "branch creation must restrict actors to owner/admin"),
+        (r"insert\\s+into\\s+public\\.branches", "branch creation must insert only after server authorization"),
+    ):
+        if not re.search(pattern, branch_create.group(0), re.I | re.S):
+            fail(message)
+    if re.search(r"grant\\s+select\\s*,\\s*insert\\s+on\\s+public\\.branches\\s+to\\s+authenticated", organizations, re.I):
+        fail("organizations: authenticated clients must not receive direct branch INSERT")
+    if re.search(r"create\\s+policy\\s+branches_insert_owner_admin", organizations, re.I):
+        fail("organizations: direct branch INSERT policy must be removed")
+
     branch_assignment = re.search(
         r"create\s+or\s+replace\s+function\s+private\.set_organization_member_branches[\s\S]*?\$\$;",
         organizations, re.I,
