@@ -57,7 +57,41 @@ def read(name: str) -> str:
         fail(f"missing SQL draft: {path.relative_to(ROOT)}")
     return path.read_text(encoding="utf-8")
 
+EXPECTED_APPLY_ORDER = (
+    "ORGANIZATION_MODEL_DRAFT.sql",
+    "WORKSHOP_SCHEMA_DRAFT.sql",
+    "COMMERCE_SCHEMA_DRAFT.sql",
+    "COMMERCE_TRANSACTIONS_RPC_DRAFT.sql",
+    "COMMERCE_PRIVILEGE_HARDENING_DRAFT.sql",
+    "ORGANIZATION_DATA_ACCESS_DRAFT.sql",
+    "WORKSHOP_ORGANIZATION_BACKFILL_DRAFT.sql",
+    "OPERATIONAL_MULTI_MEMBER_RELATIONS_DRAFT.sql",
+    "OPERATIONAL_SCOPE_RPCS_DRAFT.sql",
+    "OPERATIONAL_SCOPE_POLICIES_DRAFT.sql",
+)
+
+
+def verify_migration_order() -> None:
+    test_sql = (ROOT / "scripts" / "test_supabase_drafts_postgres.sql").read_text(
+        encoding="utf-8"
+    )
+    actual = re.findall(r"^\\s*\\\\ir\\s+(\\S+)\\s*$", test_sql, re.M)
+    expected = [f"../supabase/schema/{name}" for name in EXPECTED_APPLY_ORDER]
+    if actual != expected:
+        fail("PostgreSQL test include order differs from the reviewed migration manifest")
+
+    manifest = (ROOT / "supabase" / "MIGRATION_MANIFEST.md").read_text(
+        encoding="utf-8"
+    )
+    for index, name in enumerate(EXPECTED_APPLY_ORDER, start=1):
+        expected_source = f"`schema/{name}`"
+        row = r"^\|\s*" + str(index) + r"\s*\|\s*" + re.escape(expected_source) + r"\s*\|"
+        if not re.search(row, manifest, re.M):
+            fail(f"migration manifest order {index} is missing or incorrect: {name}")
+
+
 def main() -> None:
+    verify_migration_order()
     drafts = {name: read(name) for name in FILES}
     for name, sql in drafts.items():
         if "DESIGN DRAFT ONLY" not in sql and "DESIGN DRAFT" not in sql:
