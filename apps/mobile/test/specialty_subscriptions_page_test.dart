@@ -142,6 +142,48 @@ void main() {
       expect(find.byIcon(Icons.cloud_off_outlined), findsOneWidget);
     });
 
+    testWidgets('retry requests a fresh subscription result after failure',
+        (tester) async {
+      var attempts = 0;
+      final recovered = SpecialtySubscription(
+        id: 'sub-recovered',
+        organizationId: '00000000-0000-4000-8000-000000000001',
+        subscriberUserId: 'user-1',
+        specialtyId: 'hvac',
+        status: 'active',
+      );
+
+      Future<List<SpecialtySubscription>> load() {
+        attempts += 1;
+        if (attempts == 1) {
+          return Future<List<SpecialtySubscription>>.error(
+            StateError('temporary network failure'),
+          );
+        }
+        return Future.value([recovered]);
+      }
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: SpecialtySubscriptionsPage(
+            organizationId: '00000000-0000-4000-8000-000000000001',
+            subscriptionsLoader: load,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(attempts, 1);
+      expect(find.text('تعذر تحميل الاشتراكات من الخادم.'), findsOneWidget);
+
+      await tester.tap(find.text('إعادة المحاولة'));
+      await tester.pumpAndSettle();
+
+      expect(attempts, 2);
+      expect(find.text('التكييف والتبريد'), findsOneWidget);
+      expect(find.text('تعذر تحميل الاشتراكات من الخادم.'), findsNothing);
+    });
+
     testWidgets('explains when the organization has no subscriptions',
         (tester) async {
       await tester.pumpWidget(
