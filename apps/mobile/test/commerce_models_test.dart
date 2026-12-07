@@ -306,6 +306,21 @@ void main() {
         throwsFormatException,
       );
     });
+
+    test('rejects impossible calendar dates instead of normalizing them', () {
+      expect(
+        () => WorkshopFinancialReport.fromJson(report(
+          from: '2026-02-30T00:00:00.000Z',
+        )),
+        throwsFormatException,
+      );
+      expect(
+        () => WorkshopFinancialReport.fromJson(report(
+          to: '2026-13-01T00:00:00.000Z',
+        )),
+        throwsFormatException,
+      );
+    });
   });
 
   group('PurchaseOrderStatus', () {
