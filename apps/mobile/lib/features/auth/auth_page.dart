@@ -85,7 +85,7 @@ class _AuthPageState extends State<AuthPage> {
         setState(() => _message = 'إذا كان البريد مسجلاً فستصلك رسالة استعادة.');
       }
     } on AuthException catch (error) {
-      if (mounted) setState(() => _message = error.message);
+      if (mounted) setState(() => _message = authErrorMessage(error.message));
     } catch (_) {
       if (mounted) setState(() => _message = 'تعذر إرسال طلب الاستعادة. حاول لاحقاً.');
     } finally {
