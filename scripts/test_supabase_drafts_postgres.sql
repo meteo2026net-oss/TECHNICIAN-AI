@@ -1250,6 +1250,22 @@ select count(*) = 1 as work_order_part_issue_decrements_stock
 \endif
 
 
+DO $stock_guard$
+BEGIN
+  BEGIN
+    PERFORM public.record_inventory_movement_scoped(
+      'c5000000-0000-4000-8000-000000000002',
+      'out', 6, 'Insufficient stock test',
+      '30000000-0000-4000-8000-000000000003',
+      '40000000-0000-4000-8000-000000000004'
+    );
+    RAISE EXCEPTION 'Scoped inventory movement unexpectedly made stock negative';
+  EXCEPTION WHEN invalid_parameter_value THEN
+    RAISE NOTICE 'PASS: scoped inventory movement rejects insufficient stock';
+  END;
+END;
+$stock_guard$;
+
 reset role;
 insert into public.branch_members (organization_id, branch_id, user_id)
 values (
@@ -1452,6 +1468,29 @@ select id as scoped_purchase_order_line_id
   from public.purchase_order_lines
  where purchase_order_id = :'scoped_purchase_order_id'::uuid
 \gset
+DO $receipt_guard$
+DECLARE
+  v_line_id uuid;
+BEGIN
+  SELECT l.id INTO v_line_id
+    FROM public.purchase_order_lines l
+    JOIN public.purchase_orders po ON po.id = l.purchase_order_id
+   WHERE po.reference = 'PO-SCOPE-1'
+     AND po.organization_id = '30000000-0000-4000-8000-000000000003'
+     AND po.branch_id = '40000000-0000-4000-8000-000000000004';
+  BEGIN
+    PERFORM public.receive_purchase_order_line_scoped(
+      v_line_id, 6,
+      '30000000-0000-4000-8000-000000000003',
+      '40000000-0000-4000-8000-000000000004'
+    );
+    RAISE EXCEPTION 'Scoped receipt unexpectedly exceeded ordered quantity';
+  EXCEPTION WHEN check_violation THEN
+    RAISE NOTICE 'PASS: scoped receipt rejects quantity above ordered amount';
+  END;
+END;
+$receipt_guard$;
+
 select public.receive_purchase_order_line_scoped(
   :'scoped_purchase_order_line_id'::uuid,
   2,
