@@ -323,6 +323,49 @@ void main() {
     });
   });
 
+  group('WorkOrderStatusEvent validation', () {
+    final valid = {
+      'id': 'event-1',
+      'old_status': WorkOrderStatus.received,
+      'new_status': WorkOrderStatus.diagnosing,
+      'changed_at': '2026-12-07T10:30:00.000Z',
+      'changed_by': 'user-1',
+    };
+
+    test('parses a valid allowed status transition', () {
+      final event = WorkOrderStatusEvent.fromJson(valid);
+      expect(event.oldStatus, WorkOrderStatus.received);
+      expect(event.newStatus, WorkOrderStatus.diagnosing);
+      expect(event.changedAt.isUtc, isTrue);
+    });
+
+    test('rejects unknown and impossible status transitions', () {
+      expect(
+        () => WorkOrderStatusEvent.fromJson({...valid, 'new_status': 'unknown'}),
+        throwsFormatException,
+      );
+      expect(
+        () => WorkOrderStatusEvent.fromJson({
+          ...valid,
+          'old_status': WorkOrderStatus.delivered,
+          'new_status': WorkOrderStatus.received,
+        }),
+        throwsFormatException,
+      );
+    });
+
+    test('rejects malformed timestamps and non-text audit fields', () {
+      expect(
+        () => WorkOrderStatusEvent.fromJson({...valid, 'changed_at': 'not-a-date'}),
+        throwsFormatException,
+      );
+      expect(
+        () => WorkOrderStatusEvent.fromJson({...valid, 'changed_by': 42}),
+        throwsFormatException,
+      );
+    });
+  });
+
   group('InventoryPart', () {
     test('parses stock quantities and reorder level', () {
       final part = InventoryPart.fromJson({
