@@ -1413,21 +1413,19 @@ select count(*) = 1 as manager_expense_written
   \quit 1
 \endif
 
-with scoped_summary as (
-  select public.get_workshop_financial_summary_scoped(
-    '2026-12-01T00:00:00Z',
-    '2027-01-01T00:00:00Z',
-    '30000000-0000-4000-8000-000000000003',
-    '40000000-0000-4000-8000-000000000004'
-  ) as summary_json
-)
+select public.get_workshop_financial_summary_scoped(
+  '2026-12-01T00:00:00Z',
+  '2027-01-01T00:00:00Z',
+  '30000000-0000-4000-8000-000000000003',
+  '40000000-0000-4000-8000-000000000004'
+) as scoped_summary_json
+\gset
 select
-  (scoped_summary.summary_json->>'invoiced_minor')::numeric = 2200
-  and (scoped_summary.summary_json->>'received_minor')::numeric = 900
-  and (scoped_summary.summary_json->>'outstanding_minor')::numeric = 1300
-  and (scoped_summary.summary_json->>'expenses_minor')::numeric = 250
+  (:'scoped_summary_json'::jsonb->>'invoiced_minor')::numeric = 2200
+  and (:'scoped_summary_json'::jsonb->>'received_minor')::numeric = 900
+  and (:'scoped_summary_json'::jsonb->>'outstanding_minor')::numeric = 1300
+  and (:'scoped_summary_json'::jsonb->>'expenses_minor')::numeric = 250
   as scoped_financial_summary_correct
-from scoped_summary
 \gset
 \if :scoped_financial_summary_correct
   \echo "PASS: financial summary aggregates only the selected branch"
