@@ -926,7 +926,7 @@ select set_config('request.jwt.claim.sub',
   '20000000-0000-4000-8000-000000000002', false);
 select count(*) = 1 as technician_reads_assigned_branch_customer
   from public.customers
- where id = 'c1000000-0000-4000-8000-000000000002';
+ where id = 'c1000000-0000-4000-8000-000000000002'
 \gset
 \if :technician_reads_assigned_branch_customer
   \echo "PASS: technician reads customer in assigned branch"
@@ -937,7 +937,7 @@ select count(*) = 1 as technician_reads_assigned_branch_customer
 
 select count(*) = 0 as technician_cannot_read_unassigned_branch_customer
   from public.customers
- where id = 'c1000000-0000-4000-8000-000000000004';
+ where id = 'c1000000-0000-4000-8000-000000000004'
 \gset
 \if :technician_cannot_read_unassigned_branch_customer
   \echo "PASS: technician cannot read customer in unassigned branch"
@@ -957,7 +957,7 @@ insert into public.customers (
 );
 select count(*) = 1 as technician_can_create_assigned_branch_customer
   from public.customers
- where id = 'c9000000-0000-4000-8000-000000000001';
+ where id = 'c9000000-0000-4000-8000-000000000001'
 \gset
 \if :technician_can_create_assigned_branch_customer
   \echo "PASS: technician creates customer in assigned branch"
@@ -1020,7 +1020,7 @@ select count(*) = 0 as no_legacy_customer_owner_policies
   from pg_policies
  where schemaname = 'public'
    and tablename = 'customers'
-   and policyname like '%owner%';
+   and policyname like '%owner%'
 \gset
 \if :no_legacy_customer_owner_policies
   \echo "PASS: legacy customer owner policies were removed"
