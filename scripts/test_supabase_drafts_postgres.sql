@@ -1419,13 +1419,13 @@ with scoped_summary as (
     '2027-01-01T00:00:00Z',
     '30000000-0000-4000-8000-000000000003',
     '40000000-0000-4000-8000-000000000004'
-  ) as data
+  ) as summary_json
 )
 select
-  (data->>'invoiced_minor')::numeric = 2200
-  and (data->>'received_minor')::numeric = 900
-  and (data->>'outstanding_minor')::numeric = 1300
-  and (data->>'expenses_minor')::numeric = 250
+  (scoped_summary.summary_json->>'invoiced_minor')::numeric = 2200
+  and (scoped_summary.summary_json->>'received_minor')::numeric = 900
+  and (scoped_summary.summary_json->>'outstanding_minor')::numeric = 1300
+  and (scoped_summary.summary_json->>'expenses_minor')::numeric = 250
   as scoped_financial_summary_correct
 from scoped_summary
 \gset
