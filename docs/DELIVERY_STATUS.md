@@ -1160,3 +1160,11 @@
 - لم يتم تغيير وضع النشر: قاعدة البيانات ما زالت مسودات، ولا يوجد مشروع Supabase إنتاجي أو توقيع Android إنتاجي.
 
 - تحديث متابعة CI: #786 اجتاز Flutter Analyze وFlutter Tests وSQL guard وPostgreSQL 16، وبناء Android Debug قيد التنفيذ. #787 اجتاز Flutter Analyze وSQL guard وPostgreSQL 16، واختبارات Flutter قيد التنفيذ. لم تُعلن أي من هاتين التشغيلتين نجاحاً كاملاً بعد.
+
+
+## اكتمال جولات تحقق المشتريات والمالية — 7 ديسمبر 2026
+- اكتملت التشغيلات [#786](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47805856580) و[#787](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47805895835) و[#788](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47805968086) و[#789](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47805986401) بنتيجة **success**.
+- شملت التشغيلات فحوص SQL guard واختبارات PostgreSQL 16 وتحليل Flutter واختباراته وبناء APK Debug وRelease test APK وAAB.
+- شُدد تحليل ردود الموردين وأوامر الشراء وبنودها وتقرير الحسابات المالية؛ وأضيفت اختبارات للحقول ذات الأنواع أو الأطوال غير الصحيحة والتواريخ غير الصالحة.
+- في commits التالية أضيف رفض القيم المالية ذات نوع floating-point حتى لو بدت كأعداد صحيحة، والتحقق من حالات الفواتير وفق حالات قاعدة البيانات، ورفض تواريخ التقويم المستحيلة. التشغيلات #790–#795 تتحقق من هذه المجموعة الأحدث، ولا تُعتمد نتائجها قبل اكتمال CI.
+- لا يزال Backend Supabase في مرحلة المسودات غير المنشورة؛ نجاح PostgreSQL المؤقت لا يعني وجود قاعدة بيانات مستضافة أو ربط إنتاجي. كما أن توقيع Android المستخدم في CI تجريبي وليس مفتاح إصدار إنتاجي.
