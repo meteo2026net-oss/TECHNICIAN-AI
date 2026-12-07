@@ -104,9 +104,9 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
       setState(() {
         _selectedSpecialtyIds..clear()..addAll(ids);
       });
-    } catch (error) {
+    } catch (_) {
       if (mounted && generation == _specialtyPreferenceLoadGeneration) {
-        _showError('تعذر تحميل التخصصات المحفوظة: $error');
+        _showError('تعذر تحميل التخصصات المحفوظة. تحقق من الاتصال ثم أعد المحاولة.');
       }
     }
   }
@@ -884,8 +884,8 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
           ),
         ),
       );
-    } catch (error) {
-      _showError('تعذر تحميل سجل أمر الصيانة: $error');
+    } catch (_) {
+      _showError('تعذر تحميل سجل أمر الصيانة. تحقق من الاتصال ثم أعد المحاولة.');
     }
   }
 
@@ -933,8 +933,8 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
           ),
         ),
       );
-    } catch (error) {
-      _showError('تعذر تحميل سجل المخزون: $error');
+    } catch (_) {
+      _showError('تعذر تحميل سجل المخزون. تحقق من الاتصال ثم أعد المحاولة.');
     }
   }
 
@@ -1173,8 +1173,8 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('تم حفظ ${savedIds.length} تخصص في حسابك لهذه المؤسسة. الاشتراكات المدفوعة تُدار بشكل مستقل.')),
       );
-    } catch (error) {
-      _showError('تعذر حفظ التخصصات: $error');
+    } catch (_) {
+      _showError('تعذر حفظ التخصصات. تحقق من صلاحيات المؤسسة والاتصال ثم أعد المحاولة.');
     }
   }
 
