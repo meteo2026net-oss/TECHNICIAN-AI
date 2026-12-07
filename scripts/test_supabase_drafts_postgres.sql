@@ -910,6 +910,7 @@ select 'PASS: PostgreSQL draft integration, tenant isolation and suspended-membe
 
 -- Apply the organization/branch RLS transition only after the complete legacy
 -- backfill and all existing baseline membership tests have passed.
+\ir ../supabase/schema/OPERATIONAL_MULTI_MEMBER_RELATIONS_DRAFT.sql
 \ir ../supabase/schema/OPERATIONAL_SCOPE_POLICIES_DRAFT.sql
 
 -- Technician access is limited to explicitly assigned branches, even when
@@ -1068,5 +1069,58 @@ select count(*) = 13 as all_operational_tables_have_scope_read_policy
   \echo "PASS: all 13 operational tables have branch-aware read policies"
 \else
   \echo "FAIL: one or more operational tables lack a scoped read policy"
+  \quit 1
+\endif
+
+-- Multi-member relation proof: a technician can create a device and repair
+-- order for a customer originally entered by another organization member.
+-- Parent identity is org+branch, while owner_id records the row creator.
+insert into public.customer_devices (
+  id, owner_id, customer_id, organization_id, branch_id,
+  device_type, brand, model
+) values (
+  'ca000000-0000-4000-8000-000000000001',
+  '20000000-0000-4000-8000-000000000002',
+  'c1000000-0000-4000-8000-000000000002',
+  '30000000-0000-4000-8000-000000000003',
+  '40000000-0000-4000-8000-000000000004',
+  'CCTV', 'MemberBrand', 'MemberCamera'
+);
+insert into public.work_orders (
+  id, owner_id, customer_id, device_id, organization_id, branch_id, title
+) values (
+  'cb000000-0000-4000-8000-000000000001',
+  '20000000-0000-4000-8000-000000000002',
+  'c1000000-0000-4000-8000-000000000002',
+  'ca000000-0000-4000-8000-000000000001',
+  '30000000-0000-4000-8000-000000000003',
+  '40000000-0000-4000-8000-000000000004',
+  'Technician-created repair for shared customer'
+);
+
+set role authenticated;
+select set_config('request.jwt.claim.sub',
+  '20000000-0000-4000-8000-000000000002', false);
+select count(*) = 1 as technician_can_read_cross_creator_work_order
+  from public.work_orders
+ where id = 'cb000000-0000-4000-8000-000000000001'
+\gset
+\if :technician_can_read_cross_creator_work_order
+  \echo "PASS: technician creates a work order for another member's customer"
+\else
+  \echo "FAIL: cross-creator work order was not visible in assigned branch"
+  \quit 1
+\endif
+reset role;
+
+select count(*) = 16 as all_multi_member_relationship_fks_validated
+  from pg_constraint
+ where conname in ('work_orders_customer_org_branch_fk', 'customer_devices_customer_org_branch_fk', 'work_orders_device_customer_org_branch_fk', 'work_order_history_order_org_branch_fk', 'inventory_movements_part_org_branch_fk', 'inventory_movements_order_org_branch_fk', 'purchase_orders_supplier_org_branch_fk', 'purchase_order_lines_order_org_branch_fk', 'purchase_order_lines_part_org_branch_fk', 'purchase_order_receipts_order_org_branch_fk', 'purchase_order_receipts_line_org_branch_fk', 'purchase_order_receipts_part_org_branch_fk', 'workshop_invoices_customer_org_branch_fk', 'workshop_invoices_order_org_branch_fk', 'invoice_payments_invoice_org_branch_fk', 'workshop_expenses_supplier_org_branch_fk')
+   and convalidated
+\gset
+\if :all_multi_member_relationship_fks_validated
+  \echo "PASS: all 16 multi-member parent relationships are validated"
+\else
+  \echo "FAIL: multi-member parent relationship constraints are incomplete"
   \quit 1
 \endif
