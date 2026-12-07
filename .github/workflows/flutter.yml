@@ -25,6 +25,9 @@ concurrency:
 jobs:
   mobile:
     runs-on: ubuntu-latest
+    env:
+      SUPABASE_URL: ${{ secrets.TECHNICIAN_AI_SUPABASE_URL }}
+      SUPABASE_PUBLISHABLE_KEY: ${{ secrets.TECHNICIAN_AI_SUPABASE_PUBLISHABLE_KEY }}
     defaults:
       run:
         working-directory: apps/mobile
@@ -69,6 +72,33 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      - name: Validate optional hosted backend build configuration
+        shell: bash
+        run: |
+          if [[ -z "$SUPABASE_URL" && -z "$SUPABASE_PUBLISHABLE_KEY" ]]; then
+            echo "No hosted Supabase configuration supplied; artifacts will open the setup-required screen."
+            exit 0
+          fi
+          if [[ -z "$SUPABASE_URL" || -z "$SUPABASE_PUBLISHABLE_KEY" ]]; then
+            echo "Both TECHNICIAN_AI_SUPABASE_URL and TECHNICIAN_AI_SUPABASE_PUBLISHABLE_KEY must be configured together."
+            exit 1
+          fi
+          python - <<'PY'
+          import os
+          from urllib.parse import urlparse
+          url = os.environ["SUPABASE_URL"]
+          key = os.environ["SUPABASE_PUBLISHABLE_KEY"]
+          parsed = urlparse(url)
+          if (parsed.scheme != "https" or not parsed.hostname
+              or not parsed.hostname.endswith(".supabase.co")
+              or parsed.username or parsed.password or parsed.port not in (None, 443)
+              or parsed.path not in ("", "/") or parsed.query or parsed.fragment):
+              raise SystemExit("TECHNICIAN_AI_SUPABASE_URL is not a valid Supabase project URL.")
+          if not key.startswith("sb_publishable_") or key.strip() != key:
+              raise SystemExit("TECHNICIAN_AI_SUPABASE_PUBLISHABLE_KEY must be a publishable key.")
+          print("Hosted Supabase build configuration validated; key value is not logged.")
+          PY
+
       - name: Analyze
         run: flutter analyze
 
@@ -79,7 +109,9 @@ jobs:
         shell: bash
         run: |
           for attempt in 1 2 3; do
-            if flutter build apk --debug; then exit 0; fi
+            if flutter build apk --debug \
+              --dart-define="SUPABASE_URL=${SUPABASE_URL}" \
+              --dart-define="SUPABASE_PUBLISHABLE_KEY=${SUPABASE_PUBLISHABLE_KEY}"; then exit 0; fi
             if [ "$attempt" -lt 3 ]; then
               echo "Android dependency download failed; retrying in $((attempt * 30)) seconds (attempt $attempt/3)."
               sleep $((attempt * 30))
@@ -99,7 +131,9 @@ jobs:
         shell: bash
         run: |
           for attempt in 1 2 3; do
-            if flutter build apk --release; then exit 0; fi
+            if flutter build apk --release \
+              --dart-define="SUPABASE_URL=${SUPABASE_URL}" \
+              --dart-define="SUPABASE_PUBLISHABLE_KEY=${SUPABASE_PUBLISHABLE_KEY}"; then exit 0; fi
             if [ "$attempt" -lt 3 ]; then
               echo "Release dependency download failed; retrying in $((attempt * 30)) seconds (attempt $attempt/3)."
               sleep $((attempt * 30))
@@ -119,7 +153,9 @@ jobs:
         shell: bash
         run: |
           for attempt in 1 2 3; do
-            if flutter build appbundle --release; then exit 0; fi
+            if flutter build appbundle --release \
+              --dart-define="SUPABASE_URL=${SUPABASE_URL}" \
+              --dart-define="SUPABASE_PUBLISHABLE_KEY=${SUPABASE_PUBLISHABLE_KEY}"; then exit 0; fi
             if [ "$attempt" -lt 3 ]; then
               echo "App Bundle dependency download failed; retrying in $((attempt * 30)) seconds (attempt $attempt/3)."
               sleep $((attempt * 30))
