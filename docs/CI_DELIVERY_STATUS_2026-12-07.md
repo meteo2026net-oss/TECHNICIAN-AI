@@ -61,3 +61,12 @@
 - CI [#826](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47817605268) و[#827](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47817612646) اكتمل كلاهما بنجاح: PostgreSQL drafts وSQL guard وFlutter Analyze وFlutter Tests وبناء Android للأنواع الثلاثة.
 - artifacts في #826: Debug APK = 72,538,848 bytes؛ Release test APK = 24,860,141 bytes؛ Release test AAB = 43,460,961 bytes. وفي #827: Debug APK = 72,538,848 bytes؛ Release test APK = 24,860,132 bytes؛ Release test AAB = 43,460,938 bytes. صلاحية الملفات حتى 2026-12-21.
 - توقيع APK/AAB ما زال اختبارياً. لا يوجد مشروع Supabase مخصص منشور أو migrations مستضافة؛ يلزم إعداد أسرار المستودع `TECHNICIAN_AI_SUPABASE_URL` و`TECHNICIAN_AI_SUPABASE_PUBLISHABLE_KEY` بعد توفير مشروع مخصص ونشر migrations المراجعة.
+
+## متابعة أحدث إصلاحات Flutter — CI #844 إلى #850
+
+- اكتملت [#844](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47823837345) بنجاح كامل بعد إصلاح اختبار اتجاه RTL؛ ونجحت وظائف PostgreSQL 16 وSQL guard وFlutter Analyze وFlutter Tests وبناء Debug APK وRelease test APK وAAB.
+- اكتملت [#845](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47823935390) و[#846](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47823942959) بنجاح كامل. #845: Debug APK ‏72,541,581 B، Release test APK ‏24,860,156 B، Release test AAB ‏43,462,601 B. #846: Debug APK ‏72,541,581 B، Release test APK ‏24,860,167 B، Release test AAB ‏43,462,584 B.
+- أصلح commit `8f4beb3` خطأ `const` في شاشة معالجة فشل تهيئة Supabase. في [#849](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47824580968) اجتاز PostgreSQL 16 وSQL guard وFlutter Analyze وFlutter Tests؛ كان بناء Debug APK جارياً عند آخر تحديث، لذلك لا نسجل التشغيل نجاحاً كاملاً أو ننسب إليه حزم Android بعد.
+- أضيفت إعادة محاولة مستقلة عند فشل تحميل الفروع وأعضاء المؤسسة وسجل التدقيق والدعوات واشتراكات التخصصات في commit `96b9815`. يجري التحقق في [#850](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47825066705)؛ كانت وظائف PostgreSQL وFlutter لا تزال قيد التنفيذ عند آخر تحديث.
+- #847 و#848 فشلا في Flutter Analyze بسبب تعبير `const` الشرطي في شاشة بدء التطبيق؛ عولج السبب في `8f4beb3` ويغطيه #849. لا تُحتسب تلك التشغيلات نجاحاً.
+- جميع حزم Release المذكورة حزم اختبار بتوقيع CI وليست موقعة بمفتاح إنتاج المالك. مسودات Supabase لم تُنشر على مشروع مخصص، لذلك لا تزال اختبارات التكامل المستضاف وتوقيع الإنتاج بوابات مفتوحة.
