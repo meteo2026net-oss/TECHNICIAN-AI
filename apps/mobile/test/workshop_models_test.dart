@@ -311,13 +311,13 @@ void main() {
       final event = WorkOrderStatusEvent.fromJson({
         'id': 'history-1',
         'old_status': 'diagnosing',
-        'new_status': 'ready',
+        'new_status': 'in_progress',
         'changed_at': '2026-12-06T00:00:00.000Z',
         'changed_by': 'user-1',
       });
 
       expect(event.oldStatus, 'diagnosing');
-      expect(event.newStatus, 'ready');
+      expect(event.newStatus, 'in_progress');
       expect(event.changedAt.isUtc, isTrue);
       expect(event.changedBy, 'user-1');
     });
