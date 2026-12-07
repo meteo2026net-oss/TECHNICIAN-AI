@@ -125,6 +125,8 @@ docs/                 المعمارية وخارطة الطريق وحالة ا
 - الحزم الناتجة اختبارية وموقعة بمفتاح CI؛ لا تتضمن إعداد اتصال بمشروع Supabase مخصص.
 - مسودات SQL لم تُنشر، ولا يوجد backend مستضاف لهذا التطبيق حتى الآن. لا تضع أي بيانات اعتماد إنتاجية في التطبيق أو المستودع.
 
+- **تدقيق إعداد الاتصال:** أضيف مدقق مستقل لاختبار صحة رابط Supabase ومفتاح Publishable، مع اختبارات سلبية وإيجابية وربطها بـ CI. في [CI #869](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47836023931) نجح التحليل والاختبارات وفحص PostgreSQL؛ بناء Android كان لا يزال جارياً عند آخر تحديث. لا تستبدل هذه الخطوة نشر الخلفية أو اختبارها على مشروع حي.
+
 ### أحدث تحقق كامل — CI #862
 - [CI #862 نجح بالكامل](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47834115497): Flutter Analyze وFlutter Tests وSQL guard واختبارات PostgreSQL 16 وبناء ورفع Debug APK وRelease Test APK وRelease Test AAB.
 - [Debug APK](https://api.github.com/repos/meteo2026net-oss/TECHNICIAN-AI/actions/artifacts/16066432388/zip) · [Release Test APK](https://api.github.com/repos/meteo2026net-oss/TECHNICIAN-AI/actions/artifacts/16066101859/zip) · [Release Test AAB](https://api.github.com/repos/meteo2026net-oss/TECHNICIAN-AI/actions/artifacts/16067340034/zip). تنتهي صلاحية الحزم في 21 ديسمبر 2026.
