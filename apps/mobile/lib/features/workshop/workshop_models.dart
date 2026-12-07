@@ -191,14 +191,37 @@ class WorkOrderStatusEvent {
   final DateTime changedAt;
   final String changedBy;
 
-  factory WorkOrderStatusEvent.fromJson(Map<String, dynamic> json) =>
-      WorkOrderStatusEvent(
-        id: json['id'] as String,
-        oldStatus: json['old_status'] as String,
-        newStatus: json['new_status'] as String,
-        changedAt: DateTime.parse(json['changed_at'] as String),
-        changedBy: json['changed_by'] as String,
-      );
+  factory WorkOrderStatusEvent.fromJson(Map<String, dynamic> json) {
+    final oldStatus = _WorkshopJson.requiredText(
+      json, 'old_status', maxLength: 40,
+    );
+    final newStatus = _WorkshopJson.requiredText(
+      json, 'new_status', maxLength: 40,
+    );
+    if (!WorkOrderStatus.isKnown(oldStatus) ||
+        !WorkOrderStatus.isKnown(newStatus) ||
+        !WorkOrderStatus.canTransition(oldStatus, newStatus)) {
+      throw const FormatException('انتقال حالة الصيانة الوارد غير صالح.');
+    }
+    final changedAtValue = _WorkshopJson.requiredText(
+      json, 'changed_at', maxLength: 64,
+    );
+    DateTime changedAt;
+    try {
+      changedAt = DateTime.parse(changedAtValue);
+    } on FormatException {
+      throw const FormatException('تاريخ تغيير حالة الصيانة غير صالح.');
+    }
+    return WorkOrderStatusEvent(
+      id: _WorkshopJson.requiredText(json, 'id', maxLength: 64),
+      oldStatus: oldStatus,
+      newStatus: newStatus,
+      changedAt: changedAt,
+      changedBy: _WorkshopJson.requiredText(
+        json, 'changed_by', maxLength: 64,
+      ),
+    );
+  }
 }
 
 class InventoryPart {
