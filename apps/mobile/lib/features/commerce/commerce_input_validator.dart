@@ -167,7 +167,25 @@ abstract final class CommerceInputValidator {
   /// DateTime.parse alone may normalize impossible dates such as February 30.
   static DateTime parseDateOnly(String value) {
     final normalized = value.trim();
-    final match = RegExp(r'^(\d{4})-(\d{2})-(\d{2})
+    final match = RegExp(r'^(\d{4})-(\d{2})-(\d{2})')
+        .firstMatch(normalized);
+    if (match == null || normalized.length != 10) {
+      throw const FormatException('أدخل التاريخ بالصيغة YYYY-MM-DD.');
+    }
+    final year = int.parse(match.group(1)!);
+    final month = int.parse(match.group(2)!);
+    final day = int.parse(match.group(3)!);
+    if (year < 1) {
+      throw const FormatException('السنة المدخلة غير صالحة.');
+    }
+    final date = DateTime.utc(year, month, day);
+    if (date.year != year || date.month != month || date.day != day) {
+      throw const FormatException('التاريخ المدخل غير موجود في التقويم.');
+    }
+    return date;
+  }
+
+  static void validatePeriod({
     required DateTime fromInclusive,
     required DateTime toExclusive,
     int maxDays = 400,
