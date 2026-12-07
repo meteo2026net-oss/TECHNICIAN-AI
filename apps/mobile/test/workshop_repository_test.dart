@@ -19,7 +19,7 @@ void main() {
 
 
 
-  test('scoped inventory writes fail closed until matching atomic RPCs are deployed', () {
+  test('scoped inventory mutations require authentication before calling scoped RPCs', () {
     final scopedRepository = WorkshopRepository(
       client,
       scope: const OrganizationOperationalScope(
@@ -38,7 +38,7 @@ void main() {
         movementType: 'in',
         quantity: 1,
       ),
-      throwsA(isA<UnsupportedError>()),
+      throwsA(isA<AuthException>()),
     );
     expect(
       scopedRepository.issuePartToWorkOrder(
@@ -46,7 +46,7 @@ void main() {
         partId: 'dddddddd-eeee-4fff-8aaa-bbbbbbbbbbbb',
         quantity: 1,
       ),
-      throwsA(isA<UnsupportedError>()),
+      throwsA(isA<AuthException>()),
     );
     expect(
       scopedRepository.createInventoryPart(
@@ -54,7 +54,7 @@ void main() {
         quantity: 0,
         reorderLevel: 0,
       ),
-      throwsA(isA<UnsupportedError>()),
+      throwsA(isA<AuthException>()),
     );
   });
 
