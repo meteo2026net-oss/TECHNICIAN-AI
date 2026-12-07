@@ -1180,12 +1180,27 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
       floatingActionButton: AnimatedBuilder(
         animation: _tabs,
         builder: (context, _) => FloatingActionButton.extended(
-          onPressed: _activeScope == null ? null : actions[_tabs.index],
+          onPressed: _activeScope == null || _tabs.index == 3
+              ? null
+              : actions[_tabs.index],
           icon: Icon(icons[_tabs.index]),
           label: Text(labels[_tabs.index])),
       ),
       body: Column(children: [
         _operationalScopeSelector(),
+        if (_activeScope != null)
+          Card(
+            margin: const EdgeInsets.fromLTRB(12, 4, 12, 4),
+            child: const ListTile(
+              leading: Icon(Icons.info_outline),
+              title: Text('إجراءات الورشة ضمن الفرع المحدد'),
+              subtitle: Text(
+                'إضافة العملاء والأجهزة وأوامر الصيانة تعمل بنطاق الفرع. '
+                'تعديلات المخزون وصرف القطع محجوبة مؤقتاً حتى نشر RPCs '
+                'الخاصة بنطاق المؤسسة والفرع.',
+              ),
+            ),
+          ),
         _dashboardSummary(),
         Padding(
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
