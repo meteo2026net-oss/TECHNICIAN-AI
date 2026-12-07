@@ -1178,7 +1178,15 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
     }
   }
 
-  Future<void> _signOut() => Supabase.instance.client.auth.signOut();
+  Future<void> _signOut() async {
+    try {
+      await Supabase.instance.client.auth.signOut();
+    } catch (_) {
+      if (mounted) {
+        _showError('تعذر تسجيل الخروج. تحقق من الاتصال ثم حاول مجدداً.');
+      }
+    }
+  }
 
   Widget _asyncList<T>({
     required Future<List<T>> future,
