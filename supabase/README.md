@@ -44,3 +44,8 @@ PostgreSQL 16 CI evidence: [run #654](https://github.com/meteo2026net-oss/TECHNI
 The mobile workshop and commerce repositories now accept an active organization/branch scope. Scoped SQL RPC drafts cover work-order status, inventory creation and movements, part issue to work orders, invoices, payments, expenses, financial summaries, purchase-order lifecycle, and receipts. The workshop UI selects a permitted branch and passes it into both workspaces. PostgreSQL 16 CI #711 validates representative cross-member workflows and ledger reconciliation.
 
 All of these SQL files remain design drafts tested in ephemeral CI PostgreSQL. They have not been deployed to Supabase. Provision a dedicated project, review migrations, run staging multi-account/RLS tests, and configure production signing before release.
+
+
+## Migration handoff manifest
+
+The ordered draft dependencies, PostgreSQL CI checks, and hosted deployment gates are tracked in [`MIGRATION_MANIFEST.md`](./MIGRATION_MANIFEST.md). This is not yet a timestamped Supabase migration set; no live project has been provisioned or changed.
