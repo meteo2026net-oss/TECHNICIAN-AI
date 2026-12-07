@@ -2,7 +2,7 @@
 
 منصة متعددة التخصصات لدعم الفنيين وإدارة الورش ومراكز الصيانة.
 
- > **الحالة الحالية (7 ديسمبر 2026):** تطبيق Flutter متعدد الوحدات لإدارة الورش والفنيين، يشمل العملاء والأجهزة وأوامر الصيانة والمخزون والمشتريات والفواتير والمدفوعات والمصروفات والمؤسسات والفروع والتخصصات. - **أحدث تحقق كامل مؤكد:** [CI #861](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47830408948)؛ نجحت وظيفتا mobile وpostgres-drafts بالكامل، بما في ذلك Flutter Analyze وFlutter Tests وPostgreSQL 16 وSQL guard وبناء ورفع Debug APK وRelease Test APK وAAB. الحزم اختبارية وليست إنتاجية. لا يوجد مشروع Supabase مخصص منشور لهذا التطبيق، لذلك لا تتصل الحزم الحالية بخلفية مستضافة. يلزم نشر ومراجعة migrations على مشروع مخصص، واختبارات staging حية، وإعداد توقيع Android إنتاجي قبل التسليم النهائي.
+ > **الحالة الحالية (7 ديسمبر 2026):** تطبيق Flutter متعدد الوحدات لإدارة الورش والفنيين، يشمل العملاء والأجهزة وأوامر الصيانة والمخزون والمشتريات والفواتير والمدفوعات والمصروفات والمؤسسات والفروع والتخصصات. - **أحدث تحقق كامل مؤكد:** [CI #862](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47834115497)؛ نجحت وظيفتا mobile وpostgres-drafts بالكامل، بما في ذلك Flutter Analyze وFlutter Tests وPostgreSQL 16 وSQL guard وبناء ورفع Debug APK وRelease Test APK وAAB. الحزم اختبارية وليست إنتاجية. لا يوجد مشروع Supabase مخصص منشور لهذا التطبيق، لذلك لا تتصل الحزم الحالية بخلفية مستضافة. يلزم نشر ومراجعة migrations على مشروع مخصص، واختبارات staging حية، وإعداد توقيع Android إنتاجي قبل التسليم النهائي.
 
 ## القرارات المعتمدة
 - تطبيق الهاتف: Flutter.
@@ -69,11 +69,11 @@ docs/                 المعمارية وخارطة الطريق وحالة ا
 - RPCs scoped ذرية لحالات أوامر الصيانة، المخزون وصرف القطع، الفواتير والمدفوعات والمصروفات والملخص المالي، وأوامر الشراء والاستلام.
 - اختبارات PostgreSQL 16 مؤقتة لعزل الفروع والمؤسسات، وتدفقات متعددة الأعضاء، ومنع الدفع الزائد والاستلام الزائد ونقص المخزون.
 - GitHub Actions لتحليل Flutter والاختبارات وبناء APK Debug وRelease Test وAAB تجريبي.
-- [CI #861](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47830408948): أحدث تحقق كامل؛ اجتاز PostgreSQL 16 وSQL guard وFlutter Analyze وFlutter Tests وبناء حزم Android الثلاث.
+- [CI #862](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47834115497): أحدث تحقق كامل؛ اجتاز PostgreSQL 16 وSQL guard وFlutter Analyze وFlutter Tests وبناء حزم Android الثلاث.
 
 ### آخر دليل CI
-- **أحدث تحقق كامل مؤكد:** [CI #861](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47830408948)؛ نجحت وظيفتا mobile وpostgres-drafts بالكامل، بما في ذلك Flutter Analyze وFlutter Tests وPostgreSQL 16 وSQL guard وبناء ورفع Debug APK وRelease Test APK وAAB. الحزم اختبارية وليست إنتاجية.
-- [حزم CI #861](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47830408948): Debug APK وRelease Test APK وRelease Test AAB متاحة في Artifacts حتى 21 ديسمبر 2026.
+- **أحدث تحقق كامل مؤكد:** [CI #862](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47834115497)؛ نجحت وظيفتا mobile وpostgres-drafts بالكامل، بما في ذلك Flutter Analyze وFlutter Tests وPostgreSQL 16 وSQL guard وبناء ورفع Debug APK وRelease Test APK وAAB. الحزم اختبارية وليست إنتاجية.
+- [حزم CI #862](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47834115497): Debug APK وRelease Test APK وRelease Test AAB متاحة في Artifacts حتى 21 ديسمبر 2026.
 - هذه الملفات موقعة بمفاتيح اختبار، وليست إصدار إنتاج بمفتاح المالك.
 - [بيان ترتيب مسودات قاعدة البيانات](supabase/MIGRATION_MANIFEST.md) و[دليل النشر](supabase/DEPLOYMENT_RUNBOOK.md).
 
@@ -124,3 +124,8 @@ docs/                 المعمارية وخارطة الطريق وحالة ا
 - اجتاز PostgreSQL 16 المؤقت، SQL guard، Flutter Analyze، Flutter Tests، وبناء Debug APK وRelease test APK وAAB.
 - الحزم الناتجة اختبارية وموقعة بمفتاح CI؛ لا تتضمن إعداد اتصال بمشروع Supabase مخصص.
 - مسودات SQL لم تُنشر، ولا يوجد backend مستضاف لهذا التطبيق حتى الآن. لا تضع أي بيانات اعتماد إنتاجية في التطبيق أو المستودع.
+
+### أحدث تحقق كامل — CI #862
+- [CI #862 نجح بالكامل](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47834115497): Flutter Analyze وFlutter Tests وSQL guard واختبارات PostgreSQL 16 وبناء ورفع Debug APK وRelease Test APK وRelease Test AAB.
+- [Debug APK](https://api.github.com/repos/meteo2026net-oss/TECHNICIAN-AI/actions/artifacts/16066432388/zip) · [Release Test APK](https://api.github.com/repos/meteo2026net-oss/TECHNICIAN-AI/actions/artifacts/16066101859/zip) · [Release Test AAB](https://api.github.com/repos/meteo2026net-oss/TECHNICIAN-AI/actions/artifacts/16067340034/zip). تنتهي صلاحية الحزم في 21 ديسمبر 2026.
+- هذه حزم اختبار وليست إصدار إنتاج. لا يزال نشر Supabase المخصص والتوقيع الإنتاجي بوابتين مطلوبتين قبل التسليم النهائي.
