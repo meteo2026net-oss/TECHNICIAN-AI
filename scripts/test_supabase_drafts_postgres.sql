@@ -113,6 +113,15 @@ select not public.has_active_specialty_entitlement(
   \echo "FAIL: specialty preferences incorrectly granted entitlement"
   \quit 1
 \endif
+DO 'BEGIN
+  PERFORM public.has_active_specialty_entitlement(
+    ''30000000-0000-4000-8000-000000000003''::uuid,
+    ''unknown-specialty''
+  );
+  RAISE EXCEPTION ''Unknown entitlement specialty unexpectedly succeeded'';
+EXCEPTION WHEN invalid_parameter_value THEN
+  RAISE NOTICE ''PASS: entitlement lookup rejects unknown specialty IDs'';
+END;';
 select not has_table_privilege('authenticated', 'public.specialty_preferences', 'SELECT')
    and not has_table_privilege('authenticated', 'public.specialty_preferences', 'INSERT')
    and not has_table_privilege('authenticated', 'public.specialty_preferences', 'UPDATE')
