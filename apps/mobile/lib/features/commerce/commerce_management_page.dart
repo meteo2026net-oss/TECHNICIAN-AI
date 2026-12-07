@@ -951,7 +951,7 @@ class _CommerceManagementPageState extends State<CommerceManagementPage> {
       child: ListView(
         children: [
           if (widget.scope != null)
-            Card(
+            const Card(
               margin: const EdgeInsets.fromLTRB(12, 8, 12, 4),
               child: const ListTile(
                 leading: Icon(Icons.security_outlined),
