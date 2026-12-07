@@ -16,6 +16,7 @@ FILES = {
     "organization_backfill": SCHEMA / "WORKSHOP_ORGANIZATION_BACKFILL_DRAFT.sql",
     "operational_scope": SCHEMA / "OPERATIONAL_SCOPE_POLICIES_DRAFT.sql",
     "multi_member_relations": SCHEMA / "OPERATIONAL_MULTI_MEMBER_RELATIONS_DRAFT.sql",
+    "operational_scope_rpcs": SCHEMA / "OPERATIONAL_SCOPE_RPCS_DRAFT.sql",
 }
 EXPECTED_TABLES = {
     "workshop": (
@@ -36,6 +37,7 @@ EXPECTED_TABLES = {
     "organization_access": (),
     "organization_backfill": (),
     "multi_member_relations": (),
+    "operational_scope_rpcs": (),
     "operational_scope": (
         "customers", "work_orders", "work_order_status_history",
         "parts_inventory", "customer_devices", "inventory_movements",
@@ -91,6 +93,33 @@ def main() -> None:
         multi_member_relations, re.I,
     )) != 13:
         fail("multi-member relations must preserve creator references without cascading deletes")
+
+    scoped_status_rpc = drafts["operational_scope_rpcs"]
+    scoped_status_body = re.search(
+        r"create\s+or\s+replace\s+function\s+private\.transition_work_order_status_scoped[\s\S]*?\$\$;",
+        scoped_status_rpc, re.I,
+    )
+    if not scoped_status_body:
+        fail("operational scope RPC: scoped work-order status routine is missing")
+    for pattern, message in (
+        (r"security\s+definer", "scoped status RPC must be private SECURITY DEFINER"),
+        (r"set\s+search_path\s*=\s*''", "scoped status RPC must pin an empty search_path"),
+        (r"auth\.uid\(\)", "scoped status RPC must derive actor from auth.uid()"),
+        (r"can_access_org_branch", "scoped status RPC must validate active branch membership"),
+        (r"for\s+update", "scoped status RPC must lock the work order"),
+        (r"organization_id\s*=\s*p_organization_id[\s\S]*?branch_id\s*=\s*p_branch_id",
+         "scoped status RPC must match the exact organization and branch"),
+        (r"update\s+public\.work_orders", "scoped status RPC must update the work order"),
+        (r"insert\s+into\s+public\.work_order_status_history",
+         "scoped status RPC must append an atomic history event"),
+    ):
+        if not re.search(pattern, scoped_status_body.group(0), re.I | re.S):
+            fail(message)
+    if not re.search(
+        r"create\s+or\s+replace\s+function\s+public\.transition_work_order_status_scoped[\s\S]*?security\s+invoker",
+        scoped_status_rpc, re.I | re.S,
+    ):
+        fail("operational scope RPC: public SECURITY INVOKER wrapper is missing")
 
     operational_scope = drafts["operational_scope"]
     operational_scope_lower = operational_scope.lower()
