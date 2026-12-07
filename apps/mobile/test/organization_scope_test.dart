@@ -119,6 +119,23 @@ void main() {
         isNull,
       );
     });
+
+    test('does not preserve a branch from a different organization', () {
+      final preferredFromOtherOrganization = OrganizationOperationalScope(
+        organizationId: 'f0000000-0000-4000-8000-00000000000f',
+        organizationName: 'مؤسسة أخرى',
+        role: 'owner',
+        branchId: secondaryBranch.branchId,
+        branchName: secondaryBranch.branchName,
+        isDefaultBranch: false,
+      );
+      final selected = selectOperationalScope(
+        scopes: const [mainBranch, secondaryBranch],
+        preferred: preferredFromOtherOrganization,
+      );
+      expect(selected?.organizationId, mainBranch.organizationId);
+      expect(selected?.branchId, mainBranch.branchId);
+    });
   });
 
   group('OrganizationScopePolicy', () {
