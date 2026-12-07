@@ -1366,3 +1366,22 @@
 - أصلح هذا المسار خلل التحقق من hostname في إعداد البناء، وأضاف اختبارات مستقلة لقيم URL ومفتاح Publishable، كما شدد رفض المسافات الداخلية في المفتاح داخل Flutter. اجتازت النسخة المصححة التحليل والاختبارات والبناء.
 - الحزم Release موقعة بمفتاح اختبار CI، وليست موقعة بمفتاح إصدار المالك. كما أن تشغيل CI لم ينشر Supabase ولم يختبر اتصالاً بقاعدة مستضافة.
 - ما زالت بوابة الخلفية الإنتاجية مفتوحة: لا يوجد مشروع Supabase مخصص ومصرح به لهذا التطبيق، ومسودات SQL لم تُنشر. لا تستخدم مشروع Meteorology Science Academy أو أي مشروع آخر لهذا التطبيق. يلزم مشروع مستقل، ومراجعة ثم نشر migrations إلى staging، واختبارات RLS/RPC حية بحسابات منفصلة قبل إعلان Backend تشغيلي.
+
+
+## استعادة كلمة المرور وتحسين ترتيب إعداد Backend — 7 ديسمبر 2026
+
+- أضيفت شاشة إكمال استعادة كلمة المرور، وتوجيه حدث `passwordRecovery` من Supabase Auth إليها، ودالة تحديث كلمة المرور، والتحقق من طول كلمة المرور وتطابق التأكيد.
+- اجتاز CI [#47837383036](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47837383036) بنجاح نهائي: Flutter Analyze، Flutter Tests، PostgreSQL 16، Debug APK، Release test APK وRelease test AAB.
+- حزم CI #47837383036:
+  - Debug APK: 72,547,096 bytes — [تنزيل ZIP](https://api.github.com/repos/meteo2026net-oss/TECHNICIAN-AI/actions/artifacts/16067703959/zip).
+  - Release test APK: 24,894,376 bytes — [تنزيل ZIP](https://api.github.com/repos/meteo2026net-oss/TECHNICIAN-AI/actions/artifacts/16067048486/zip).
+  - Release test AAB: 43,486,965 bytes — [تنزيل ZIP](https://api.github.com/repos/meteo2026net-oss/TECHNICIAN-AI/actions/artifacts/16068850472/zip).
+  - تنتهي صلاحية الحزم في 21 ديسمبر 2026.
+- أظهرت مراجعة إعداد Backend اختلافاً بين ترتيب SQL الذي يشغله PostgreSQL CI وترتيب manifest/runbook؛ عُدّل ترتيب الوثائق وأضيف فحص ثابت يقارن ترتيب `\\ir` في اختبار PostgreSQL مع manifest. في CI [#47838517885](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47838517885)، اجتاز SQL guard وPostgreSQL 16 وFlutter Analyze وFlutter Tests، كما بُنيت الحزم الثلاث ورُفعت؛ كانت خطوات التنظيف النهائية لا تزال قيد التنفيذ وقت توثيق هذا السجل.
+- حزم CI #47838517885:
+  - Debug APK: 72,547,101 bytes — [تنزيل ZIP](https://api.github.com/repos/meteo2026net-oss/TECHNICIAN-AI/actions/artifacts/16068013041/zip).
+  - Release test APK: 24,894,379 bytes — [تنزيل ZIP](https://api.github.com/repos/meteo2026net-oss/TECHNICIAN-AI/actions/artifacts/16066754929/zip).
+  - Release test AAB: 43,486,969 bytes — [تنزيل ZIP](https://api.github.com/repos/meteo2026net-oss/TECHNICIAN-AI/actions/artifacts/16068187305/zip).
+  - تنتهي صلاحية الحزم في 21 ديسمبر 2026.
+- **حدود التحقق:** اختبارات استعادة كلمة المرور الحالية تغطي التحقق من المدخلات؛ لم يُختبر بعد مسار البريد الفعلي والعودة عبر Android deep link على مشروع Supabase مخصص. يجب ضبط Redirect URLs وintent filters واختبار cold/warm start على staging.
+- هذه الحزم موقعة بمفتاح اختبار CI. لم يُنشر Backend؛ ملفات SQL ما زالت مسودات ولم تُطبق على مشروع Supabase مخصص. لا يوجد توقيع Android إنتاجي.

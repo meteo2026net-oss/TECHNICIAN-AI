@@ -138,3 +138,11 @@ docs/                 المعمارية وخارطة الطريق وحالة ا
 - نجح [CI #869](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47836023931) بالكامل: Flutter Analyze/Tests، SQL guard، PostgreSQL 16، وبناء Debug APK وRelease test APK وAAB.
 - [Debug APK](https://api.github.com/repos/meteo2026net-oss/TECHNICIAN-AI/actions/artifacts/16068260331/zip) · [Release test APK](https://api.github.com/repos/meteo2026net-oss/TECHNICIAN-AI/actions/artifacts/16066793275/zip) · [Release test AAB](https://api.github.com/repos/meteo2026net-oss/TECHNICIAN-AI/actions/artifacts/16067907010/zip). تنتهي صلاحية الحزم في 21 ديسمبر 2026.
 - الحزم تجريبية وموقعة بمفتاح CI. لا يوجد حتى الآن مشروع Supabase مخصص منشور لهذا التطبيق؛ ملفات SQL مسودات، لذلك لا تدّعي هذه الحزم وجود Backend حي. راجع [سجل التسليم](docs/DELIVERY_STATUS.md) و[دليل النشر](supabase/DEPLOYMENT_RUNBOOK.md).
+
+
+## Latest verified Flutter delivery — 7 Dec 2026
+
+- [CI #47837383036](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47837383036) completed successfully, including Flutter analysis/tests, PostgreSQL 16, and all three Android artifacts. It includes the password-recovery completion screen and validation tests.
+- [Debug APK](https://api.github.com/repos/meteo2026net-oss/TECHNICIAN-AI/actions/artifacts/16067703959/zip) · [Release test APK](https://api.github.com/repos/meteo2026net-oss/TECHNICIAN-AI/actions/artifacts/16067048486/zip) · [Release test AAB](https://api.github.com/repos/meteo2026net-oss/TECHNICIAN-AI/actions/artifacts/16068850472/zip).
+- Backend order/guard verification: [CI #47838517885](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47838517885). SQL guard, PostgreSQL 16, Flutter analysis/tests, and all three Android build/upload steps passed; final cleanup was still running when recorded.
+- Artifacts are CI test-signed, not owner-production-signed. Supabase SQL remains unpublished drafts; password-recovery deep-link round-trip requires a dedicated staging project.
