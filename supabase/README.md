@@ -12,7 +12,7 @@ The current draft review has made these security boundaries explicit:
 - Private routines validate `auth.uid()`, use an empty `search_path`, and have execution revoked from `public` and `anon`.
 - Organization creation also creates its default main branch in the same transaction.
 
-A static source check confirmed balanced dollar-quoted function bodies, no `SECURITY DEFINER` declarations in the public wrappers, and RLS enabled in the draft for all listed tables. A repository guard script at `scripts/check_supabase_drafts.py` now checks the draft RLS/policy coverage and selected least-privilege grants on GitHub Actions when SQL or guard files change; these remain static checks, not database execution. This is **not** a PostgreSQL execution test; SQL syntax, permissions, and RLS behavior remain unverified against a live database.
+A static source guard remains in place, and GitHub Actions also applies the ordered SQL drafts to an ephemeral PostgreSQL 16 instance with seeded multi-account fixtures. CI tests now cover RLS on all 13 operational tables, 16 creator-independent parent relationships, scoped RPCs for workshop/inventory/finance/purchasing, and representative branch-isolation workflows. This is meaningful PostgreSQL execution evidence, but it is **not** a deployment to a dedicated Supabase project or a substitute for staging tests against the actual hosted environment.
 When a dedicated project is ready:
 
 1. Install and inspect the current Supabase CLI.
@@ -37,7 +37,7 @@ Two additional design drafts now follow the legacy scope backfill:
 - `schema/OPERATIONAL_SCOPE_POLICIES_DRAFT.sql` replaces known owner-only permissive policies with active-membership and assigned-branch RLS policies across all 13 operational tables.
 - `schema/OPERATIONAL_MULTI_MEMBER_RELATIONS_DRAFT.sql` changes 16 parent-child relationships to match organization and branch rather than record creator, while keeping creator references restrictive on user deletion.
 
-PostgreSQL 16 CI evidence: [run #654](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47721331783) passed the multi-member relation and operational RLS tests. These are still draft SQL files tested in an ephemeral database. Do not apply them directly to a production project. Flutter repositories and operational RPCs still require organization/branch context integration.
+PostgreSQL 16 CI evidence: [run #654](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47721331783) passed the multi-member relation and operational RLS tests. These are still draft SQL files tested in an ephemeral database. Do not apply them directly to a production project. Flutter workshop and commerce repositories now pass the selected organization/branch into scoped reads and RPCs in source. Live Supabase deployment, staging verification, and production signing remain outstanding.
 
 
 ## Branch-scoped application integration — CI #711
