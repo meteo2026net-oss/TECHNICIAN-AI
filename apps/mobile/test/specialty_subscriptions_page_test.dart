@@ -34,6 +34,55 @@ void main() {
       expect(find.textContaining('لا يغيّر اختيار التخصص حالة الاشتراك.'), findsOneWidget);
     });
 
+    testWidgets('refreshes subscription data when organization changes',
+        (tester) async {
+      final first = SpecialtySubscription(
+        id: 'sub-1',
+        organizationId: '00000000-0000-4000-8000-000000000001',
+        subscriberUserId: 'user-1',
+        specialtyId: 'hvac',
+        status: 'active',
+        startsAt: DateTime.utc(2026, 1, 2),
+        endsAt: DateTime.utc(2027, 1, 2),
+      );
+      final second = SpecialtySubscription(
+        id: 'sub-2',
+        organizationId: '00000000-0000-4000-8000-000000000002',
+        subscriberUserId: 'user-1',
+        specialtyId: 'computers',
+        status: 'expired',
+        startsAt: DateTime.utc(2025, 1, 2),
+        endsAt: DateTime.utc(2026, 1, 2),
+      );
+
+      Widget buildPage(String organizationId,
+              Future<List<SpecialtySubscription>> subscriptions) =>
+          MaterialApp(
+            home: SpecialtySubscriptionsPage(
+              organizationId: organizationId,
+              subscriptionsFuture: subscriptions,
+            ),
+          );
+
+      await tester.pumpWidget(buildPage(
+        '00000000-0000-4000-8000-000000000001',
+        Future.value([first]),
+      ));
+      await tester.pumpAndSettle();
+      expect(find.text('التكييف والتبريد'), findsOneWidget);
+      expect(find.text('نشط'), findsOneWidget);
+
+      await tester.pumpWidget(buildPage(
+        '00000000-0000-4000-8000-000000000002',
+        Future.value([second]),
+      ));
+      await tester.pumpAndSettle();
+
+      expect(find.text('الكمبيوتر واللابتوب'), findsOneWidget);
+      expect(find.text('منتهي'), findsOneWidget);
+      expect(find.text('التكييف والتبريد'), findsNothing);
+    });
+
     testWidgets('explains when the organization has no subscriptions',
         (tester) async {
       await tester.pumpWidget(
