@@ -2,11 +2,23 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'workshop_models.dart';
 import 'workshop_input_validator.dart';
+import '../organizations/organization_scope.dart';
 
 class WorkshopRepository {
-  WorkshopRepository(this._client);
+  WorkshopRepository(this._client, {this.scope});
 
   final SupabaseClient _client;
+  final OrganizationOperationalScope? scope;
+
+  Map<String, dynamic> _withScope(Map<String, dynamic> values) {
+    final active = scope;
+    if (active == null) return values;
+    return {
+      ...values,
+      'organization_id': active.organizationId,
+      'branch_id': active.branchId,
+    };
+  }
 
   String get _ownerId {
     final id = _client.auth.currentUser?.id;
@@ -17,11 +29,16 @@ class WorkshopRepository {
   }
 
   Future<List<WorkshopCustomer>> listCustomers() async {
-    final rows = await _client
-        .from('customers')
-        .select()
-        .eq('owner_id', _ownerId)
-        .order('created_at', ascending: false)
+    var query = _client.from('customers').select();
+    final active = scope;
+    if (active != null) {
+      query = query
+          .eq('organization_id', active.organizationId)
+          .eq('branch_id', active.branchId);
+    } else {
+      query = query.eq('owner_id', _ownerId);
+    }
+    final rows = await query.order('created_at', ascending: false)
         .limit(500);
     return rows.map(WorkshopCustomer.fromJson).toList();
   }
@@ -40,13 +57,13 @@ class WorkshopRepository {
     final ownerId = _ownerId;
     final row = await _client
         .from('customers')
-        .insert({
+        .insert(_withScope({
           'owner_id': ownerId,
           'name': validatedName,
           'phone': validatedPhone,
           'email': validatedEmail,
           'notes': validatedNotes,
-        })
+        }))
         .select()
         .single();
     return WorkshopCustomer.fromJson(row);
@@ -66,21 +83,35 @@ class WorkshopRepository {
     final validatedEmail = WorkshopInputValidator.optionalEmail(email);
     final validatedNotes = WorkshopInputValidator.optionalText(notes);
     final ownerId = _ownerId;
-    final row = await _client.from('customers').update({
+    var query = _client.from('customers').update({
       'name': validatedName,
       'phone': validatedPhone,
       'email': validatedEmail,
       'notes': validatedNotes,
-    }).eq('id', validatedCustomerId).eq('owner_id', ownerId).select().single();
+    }).eq('id', validatedCustomerId);
+    final active = scope;
+    if (active != null) {
+      query = query
+          .eq('organization_id', active.organizationId)
+          .eq('branch_id', active.branchId);
+    } else {
+      query = query.eq('owner_id', ownerId);
+    }
+    final row = await query.select().single();
     return WorkshopCustomer.fromJson(row);
   }
 
   Future<List<CustomerDevice>> listDevices() async {
-    final rows = await _client
-        .from('customer_devices')
-        .select()
-        .eq('owner_id', _ownerId)
-        .order('created_at', ascending: false)
+    var query = _client.from('customer_devices').select();
+    final active = scope;
+    if (active != null) {
+      query = query
+          .eq('organization_id', active.organizationId)
+          .eq('branch_id', active.branchId);
+    } else {
+      query = query.eq('owner_id', _ownerId);
+    }
+    final rows = await query.order('created_at', ascending: false)
         .limit(500);
     return rows.map(CustomerDevice.fromJson).toList();
   }
@@ -107,7 +138,7 @@ class WorkshopRepository {
     final ownerId = _ownerId;
     final row = await _client
         .from('customer_devices')
-        .insert({
+        .insert(_withScope({
           'owner_id': ownerId,
           'customer_id': validatedCustomerId,
           'device_type': validatedDeviceType,
@@ -115,7 +146,7 @@ class WorkshopRepository {
           'model': validatedModel,
           'serial_number': validatedSerial,
           'notes': validatedNotes,
-        })
+        }))
         .select()
         .single();
     return CustomerDevice.fromJson(row);
@@ -143,30 +174,53 @@ class WorkshopRepository {
         WorkshopInputValidator.optionalText(serialNumber, maxLength: 160);
     final validatedNotes = WorkshopInputValidator.optionalText(notes);
     final ownerId = _ownerId;
-    final row = await _client.from('customer_devices').update({
+    var query = _client.from('customer_devices').update({
       'customer_id': validatedCustomerId,
       'device_type': validatedDeviceType,
       'brand': validatedBrand,
       'model': validatedModel,
       'serial_number': validatedSerial,
       'notes': validatedNotes,
-    }).eq('id', validatedDeviceId).eq('owner_id', ownerId).select().single();
+    }).eq('id', validatedDeviceId);
+    final active = scope;
+    if (active != null) {
+      query = query
+          .eq('organization_id', active.organizationId)
+          .eq('branch_id', active.branchId);
+    } else {
+      query = query.eq('owner_id', ownerId);
+    }
+    final row = await query.select().single();
     return CustomerDevice.fromJson(row);
   }
 
   Future<void> deleteDevice(String deviceId) async {
     final validatedDeviceId = WorkshopInputValidator.uuid(deviceId, 'deviceId');
     final ownerId = _ownerId;
-    await _client.from('customer_devices').delete()
-        .eq('id', validatedDeviceId).eq('owner_id', ownerId);
+    var query = _client.from('customer_devices').delete()
+        .eq('id', validatedDeviceId);
+    final active = scope;
+    if (active != null) {
+      query = query
+          .eq('organization_id', active.organizationId)
+          .eq('branch_id', active.branchId);
+    } else {
+      query = query.eq('owner_id', ownerId);
+    }
+    await query;
   }
 
   Future<List<WorkOrder>> listWorkOrders() async {
-    final rows = await _client
-        .from('work_orders')
-        .select()
-        .eq('owner_id', _ownerId)
-        .order('created_at', ascending: false)
+    var query = _client.from('work_orders').select();
+    final active = scope;
+    if (active != null) {
+      query = query
+          .eq('organization_id', active.organizationId)
+          .eq('branch_id', active.branchId);
+    } else {
+      query = query.eq('owner_id', _ownerId);
+    }
+    final rows = await query.order('created_at', ascending: false)
         .limit(500);
     return rows.map(WorkOrder.fromJson).toList();
   }
@@ -187,13 +241,13 @@ class WorkshopRepository {
     final ownerId = _ownerId;
     final row = await _client
         .from('work_orders')
-        .insert({
+        .insert(_withScope({
           'owner_id': ownerId,
           'customer_id': validatedCustomerId,
           'device_id': validatedDeviceId,
           'title': validatedTitle,
           'description': validatedDescription,
-        })
+        }))
         .select()
         .single();
     return WorkOrder.fromJson(row);
@@ -211,10 +265,20 @@ class WorkshopRepository {
     // its current status atomically. A client-side pre-read would introduce a
     // time-of-check/time-of-use race and is not an authorization boundary.
     _ownerId;
-    await _client.rpc('transition_work_order_status', params: {
-      'p_work_order_id': validatedWorkOrderId,
-      'p_new_status': status,
-    });
+    final active = scope;
+    if (active != null) {
+      await _client.rpc('transition_work_order_status_scoped', params: {
+        'p_work_order_id': validatedWorkOrderId,
+        'p_new_status': status,
+        'p_organization_id': active.organizationId,
+        'p_branch_id': active.branchId,
+      });
+    } else {
+      await _client.rpc('transition_work_order_status', params: {
+        'p_work_order_id': validatedWorkOrderId,
+        'p_new_status': status,
+      });
+    }
   }
 
   Future<List<WorkOrderStatusEvent>> listWorkOrderStatusHistory(
@@ -222,22 +286,35 @@ class WorkshopRepository {
   ) async {
     final validatedWorkOrderId = WorkshopInputValidator.uuid(workOrderId, 'workOrderId');
     final ownerId = _ownerId;
-    final rows = await _client
+    var query = _client
         .from('work_order_status_history')
         .select('id, old_status, new_status, changed_at, changed_by')
-        .eq('work_order_id', validatedWorkOrderId)
-        .eq('owner_id', ownerId)
+        .eq('work_order_id', validatedWorkOrderId);
+    final active = scope;
+    if (active != null) {
+      query = query
+          .eq('organization_id', active.organizationId)
+          .eq('branch_id', active.branchId);
+    } else {
+      query = query.eq('owner_id', ownerId);
+    }
+    final rows = await query
         .order('changed_at', ascending: false)
         .limit(200);
     return rows.map(WorkOrderStatusEvent.fromJson).toList(growable: false);
   }
 
   Future<List<InventoryPart>> listInventory() async {
-    final rows = await _client
-        .from('parts_inventory')
-        .select()
-        .eq('owner_id', _ownerId)
-        .order('name', ascending: true)
+    var query = _client.from('parts_inventory').select();
+    final active = scope;
+    if (active != null) {
+      query = query
+          .eq('organization_id', active.organizationId)
+          .eq('branch_id', active.branchId);
+    } else {
+      query = query.eq('owner_id', _ownerId);
+    }
+    final rows = await query.order('name', ascending: true)
         .limit(500);
     return rows.map(InventoryPart.fromJson).toList();
   }
@@ -248,8 +325,16 @@ class WorkshopRepository {
     final rows = await _client
         .from('inventory_movements')
         .select()
-        .eq('owner_id', ownerId)
-        .eq('part_id', validatedPartId)
+        .eq('part_id', validatedPartId);
+    final active = scope;
+    if (active != null) {
+      query = query
+          .eq('organization_id', active.organizationId)
+          .eq('branch_id', active.branchId);
+    } else {
+      query = query.eq('owner_id', ownerId);
+    }
+    final rows = await query
         .order('created_at', ascending: false)
         .limit(200);
     return rows.map(InventoryMovement.fromJson).toList();
@@ -260,11 +345,19 @@ class WorkshopRepository {
   ) async {
     final validatedWorkOrderId = WorkshopInputValidator.uuid(workOrderId, 'workOrderId');
     final ownerId = _ownerId;
-    final rows = await _client
+    var query = _client
         .from('inventory_movements')
         .select()
-        .eq('owner_id', ownerId)
-        .eq('work_order_id', validatedWorkOrderId)
+        .eq('work_order_id', validatedWorkOrderId);
+    final active = scope;
+    if (active != null) {
+      query = query
+          .eq('organization_id', active.organizationId)
+          .eq('branch_id', active.branchId);
+    } else {
+      query = query.eq('owner_id', ownerId);
+    }
+    final rows = await query
         .order('created_at', ascending: false)
         .limit(100);
     return rows.map(InventoryMovement.fromJson).toList(growable: false);
@@ -282,6 +375,9 @@ class WorkshopRepository {
       throw ArgumentError.value(movementType, 'movementType');
     }
     WorkshopInputValidator.positiveQuantity(quantity, 'quantity');
+    if (scope != null) {
+      throw UnsupportedError('حركة المخزون متعددة الأعضاء تتطلب نشر RPC ذي نطاق المؤسسة والفرع.');
+    }
     _ownerId;
     await _client.rpc('record_inventory_movement', params: {
       'p_part_id': validatedPartId,
@@ -301,6 +397,9 @@ class WorkshopRepository {
     final validatedWorkOrderId = WorkshopInputValidator.uuid(workOrderId, 'workOrderId');
     final validatedPartId = WorkshopInputValidator.uuid(partId, 'partId');
     final validatedNote = WorkshopInputValidator.optionalText(note, maxLength: 500);
+    if (scope != null) {
+      throw UnsupportedError('صرف القطع لأوامر الصيانة يتطلب نشر RPC ذي نطاق المؤسسة والفرع.');
+    }
     _ownerId;
     await _client.rpc('issue_part_to_work_order', params: {
       'p_work_order_id': validatedWorkOrderId,
@@ -321,6 +420,9 @@ class WorkshopRepository {
     WorkshopInputValidator.nonNegativeQuantity(quantity, 'quantity');
     WorkshopInputValidator.nonNegativeQuantity(reorderLevel, 'reorderLevel');
     final validatedSku = WorkshopInputValidator.optionalText(sku, maxLength: 80);
+    if (scope != null) {
+      throw UnsupportedError('إنشاء صنف المخزون يتطلب نشر RPC ذي نطاق المؤسسة والفرع.');
+    }
     final ownerId = _ownerId;
     final createdId = await _client.rpc(
       'create_inventory_part',
