@@ -992,12 +992,14 @@ class _CommerceManagementPageState extends State<CommerceManagementPage> {
                 children: [
                   IconButton(
                     tooltip: 'إضافة مخزون',
-                    onPressed: () => _recordStockMovement(part, movementType: 'in'),
+                    onPressed: widget.scope == null
+                        ? () => _recordStockMovement(part, movementType: 'in')
+                        : null,
                     icon: const Icon(Icons.add_circle_outline),
                   ),
                   IconButton(
                     tooltip: 'صرف مخزون',
-                    onPressed: part.quantity > 0
+                    onPressed: widget.scope == null && part.quantity > 0
                         ? () => _recordStockMovement(part, movementType: 'out')
                         : null,
                     icon: const Icon(Icons.remove_circle_outline),
@@ -1076,7 +1078,7 @@ class _CommerceManagementPageState extends State<CommerceManagementPage> {
             future: _purchaseOrders, emptyText: 'لا توجد طلبات شراء.',
             action: IconButton(
               tooltip: 'إنشاء طلب شراء',
-              onPressed: _addPurchaseOrder,
+              onPressed: widget.scope == null ? _addPurchaseOrder : null,
               icon: const Icon(Icons.add_shopping_cart_outlined),
             ),
             builder: (order) => ExpansionTile(
@@ -1092,12 +1094,16 @@ class _CommerceManagementPageState extends State<CommerceManagementPage> {
                         if (order.status == PurchaseOrderStatus.draft)
                           IconButton(
                             tooltip: 'إرسال للمورد',
-                            onPressed: () => _submitPurchaseOrder(order),
+                            onPressed: widget.scope == null
+                                ? () => _submitPurchaseOrder(order)
+                                : null,
                             icon: const Icon(Icons.send_outlined),
                           ),
                         IconButton(
                           tooltip: 'إلغاء طلب الشراء',
-                          onPressed: () => _cancelPurchaseOrder(order),
+                          onPressed: widget.scope == null
+                              ? () => _cancelPurchaseOrder(order)
+                              : null,
                           icon: const Icon(Icons.cancel_outlined),
                         ),
                       ],
@@ -1113,7 +1119,9 @@ class _CommerceManagementPageState extends State<CommerceManagementPage> {
                       line.remainingQuantity > 0
                       ? IconButton(
                           tooltip: 'تسجيل الاستلام',
-                          onPressed: line.id == null ? null : () => _receiveLine(line),
+                          onPressed: widget.scope != null || line.id == null
+                              ? null
+                              : () => _receiveLine(line),
                           icon: const Icon(Icons.add_task_outlined),
                         )
                       : null,
@@ -1178,7 +1186,7 @@ class _CommerceManagementPageState extends State<CommerceManagementPage> {
             future: _invoices, emptyText: 'لا توجد فواتير مسجلة.',
             action: IconButton(
               tooltip: 'إصدار فاتورة',
-              onPressed: _addInvoice,
+              onPressed: widget.scope == null ? _addInvoice : null,
               icon: const Icon(Icons.add),
             ),
             builder: (invoice) => ExpansionTile(
@@ -1197,14 +1205,17 @@ class _CommerceManagementPageState extends State<CommerceManagementPage> {
                         if (invoice.status == 'issued' || invoice.status == 'overdue')
                           IconButton(
                             tooltip: 'إلغاء فاتورة غير مدفوعة',
-                            onPressed: () => _voidInvoice(invoice),
+                            onPressed: widget.scope == null
+                                ? () => _voidInvoice(invoice)
+                                : null,
                             icon: const Icon(Icons.cancel_outlined),
                           ),
                         IconButton(
                           tooltip: 'تسجيل دفعة',
-                          onPressed: invoice.status == 'issued' ||
-                                  invoice.status == 'overdue' ||
-                                  invoice.status == 'partially_paid'
+                          onPressed: widget.scope == null &&
+                                  (invoice.status == 'issued' ||
+                                   invoice.status == 'overdue' ||
+                                   invoice.status == 'partially_paid')
                               ? () => _recordPayment(invoice)
                               : null,
                           icon: const Icon(Icons.payments_outlined),
@@ -1272,7 +1283,7 @@ class _CommerceManagementPageState extends State<CommerceManagementPage> {
           _section<WorkshopExpense>(
             title: 'المصروفات', icon: Icons.money_off_csred_outlined,
             future: _expenses, emptyText: 'لا توجد مصروفات مسجلة.',
-            action: IconButton(tooltip: 'إضافة مصروف', onPressed: _addExpense,
+            action: IconButton(tooltip: 'إضافة مصروف', onPressed: widget.scope == null ? _addExpense : null,
               icon: const Icon(Icons.add)),
             builder: (expense) => ListTile(
               contentPadding: EdgeInsets.zero,
