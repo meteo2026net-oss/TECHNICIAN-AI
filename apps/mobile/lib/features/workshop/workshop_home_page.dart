@@ -1187,9 +1187,9 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
       body: Column(children: [
         _operationalScopeSelector(),
         if (_activeScope != null)
-          Card(
-            margin: const EdgeInsets.fromLTRB(12, 4, 12, 4),
-            child: const ListTile(
+          const Card(
+            margin: EdgeInsets.fromLTRB(12, 4, 12, 4),
+            child: ListTile(
               leading: Icon(Icons.info_outline),
               title: Text('إجراءات الورشة ضمن الفرع المحدد'),
               subtitle: Text(
