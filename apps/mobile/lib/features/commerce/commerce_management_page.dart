@@ -79,12 +79,17 @@ class _CommerceManagementPageState extends State<CommerceManagementPage> {
             );
           }
           if (snapshot.hasError) {
-            return const Card(
+            return Card(
               child: ListTile(
-                leading: Icon(Icons.analytics_outlined),
-                title: Text('ملخص الحسابات غير متاح'),
-                subtitle: Text(
-                  'يتطلب نشر إجراء التقرير الخادمي في Supabase.',
+                leading: const Icon(Icons.analytics_outlined),
+                title: const Text('ملخص الحسابات غير متاح'),
+                subtitle: const Text(
+                  'تعذر تحميل التقرير. تحقق من الاتصال ونشر إجراء التقرير الخادمي في Supabase ثم أعد المحاولة.',
+                ),
+                trailing: IconButton(
+                  tooltip: 'إعادة تحميل الملخص المالي',
+                  onPressed: _refresh,
+                  icon: const Icon(Icons.refresh),
                 ),
               ),
             );
