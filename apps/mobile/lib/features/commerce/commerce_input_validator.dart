@@ -162,6 +162,78 @@ abstract final class CommerceInputValidator {
     }
   }
 
+
+  /// Parses a strict calendar date (YYYY-MM-DD) as UTC midnight.
+  /// DateTime.parse alone may normalize impossible dates such as February 30.
+  static DateTime parseDateOnly(String value) {
+    final normalized = value.trim();
+    final match = RegExp(r'^(\d{4})-(\d{2})-(\d{2})
+    required DateTime fromInclusive,
+    required DateTime toExclusive,
+    int maxDays = 400,
+  }) {
+    if (maxDays <= 0 ||
+        !fromInclusive.isBefore(toExclusive) ||
+        toExclusive.difference(fromInclusive) > Duration(days: maxDays)) {
+      throw ArgumentError('الفترة الزمنية غير صالحة أو تتجاوز الحد المسموح.');
+    }
+  }
+
+  static void validatePayment({
+    required String invoiceId,
+    required int amountMinor,
+    required String method,
+  }) {
+    uuid(invoiceId, 'invoiceId');
+    positiveAmountMinor(amountMinor, 'amountMinor');
+    requiredText(method, 'method', maxLength: 40);
+  }
+
+  static void validateExpense({
+    required String category,
+    required String description,
+    required int amountMinor,
+  }) {
+    requiredText(category, 'category', maxLength: 80);
+    requiredText(description, 'description', maxLength: 500);
+    positiveAmountMinor(amountMinor, 'amountMinor');
+  }
+
+  static void validateSupplier({
+    required String name,
+    String? email,
+    String? phone,
+  }) {
+    requiredText(name, 'name', maxLength: 180);
+    if (email != null && email.trim().isNotEmpty) {
+      final normalized = email.trim();
+      if (normalized.length > 254 ||
+          !RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$')
+              .hasMatch(normalized)) {
+        throw ArgumentError.value(
+          email, 'email', 'صيغة البريد الإلكتروني غير صحيحة.');
+      }
+    }
+    if (phone != null && phone.trim().length > 40) {
+      throw ArgumentError.value(phone, 'phone', 'رقم الهاتف طويل جداً.');
+    }
+  }
+}
+)
+        .firstMatch(normalized);
+    if (match == null) {
+      throw const FormatException('أدخل التاريخ بالصيغة YYYY-MM-DD.');
+    }
+    final year = int.parse(match.group(1)!);
+    final month = int.parse(match.group(2)!);
+    final day = int.parse(match.group(3)!);
+    final date = DateTime.utc(year, month, day);
+    if (date.year != year || date.month != month || date.day != day) {
+      throw const FormatException('التاريخ المدخل غير موجود في التقويم.');
+    }
+    return date;
+  }
+
   static void validatePeriod({
     required DateTime fromInclusive,
     required DateTime toExclusive,
