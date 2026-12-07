@@ -40,7 +40,7 @@ void main() {
         MaterialApp(
           home: SpecialtySubscriptionsPage(
             organizationId: '00000000-0000-4000-8000-000000000001',
-            subscriptionsFuture: Future.value(const []),
+            subscriptionsFuture: Future.value(<SpecialtySubscription>[]),
           ),
         ),
       );
