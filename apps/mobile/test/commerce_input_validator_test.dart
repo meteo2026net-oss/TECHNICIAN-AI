@@ -357,6 +357,37 @@ void main() {
     });
   });
 
+  group('CommerceInputValidator.parseDateOnly', () {
+    test('accepts valid calendar dates and leap days', () {
+      expect(
+        CommerceInputValidator.parseDateOnly('2024-02-29'),
+        DateTime.utc(2024, 2, 29),
+      );
+      expect(
+        CommerceInputValidator.parseDateOnly('2026-12-31'),
+        DateTime.utc(2026, 12, 31),
+      );
+    });
+
+    test('rejects impossible dates and non-canonical formats', () {
+      for (final value in [
+        '2026-02-30',
+        '2026-13-01',
+        '2026-04-31',
+        '2025-02-29',
+        '26-01-01',
+        '2026-1-01',
+        '2026-01-01T00:00:00Z',
+      ]) {
+        expect(
+          () => CommerceInputValidator.parseDateOnly(value),
+          throwsFormatException,
+          reason: value,
+        );
+      }
+    });
+  });
+
   group('CommerceInputValidator.validateInvoiceTotals', () {
     test('accepts a matching subtotal, tax and total', () {
       expect(
