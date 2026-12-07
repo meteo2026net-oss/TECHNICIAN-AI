@@ -26,4 +26,18 @@ void main() {
       TextDirection.rtl,
     );
   });
+  testWidgets('shows safe recovery guidance when Supabase initialization fails',
+      (tester) async {
+    await tester.pumpWidget(
+      const TechnicianAiApp(initializationFailed: true),
+    );
+
+    expect(find.text('تعذر تهيئة الاتصال بالخلفية'), findsOneWidget);
+    expect(
+      find.textContaining('تحقق من رابط المشروع ومفتاح Publishable'),
+      findsOneWidget,
+    );
+    expect(find.text('دخول'), findsNothing);
+  });
+
 }
