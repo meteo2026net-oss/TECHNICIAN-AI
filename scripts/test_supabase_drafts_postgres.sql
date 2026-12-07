@@ -136,6 +136,30 @@ select public.set_my_specialty_preferences(
   \echo "FAIL: specialty preference clearing failed"
   \quit 1
 \endif
+DO 'BEGIN
+  PERFORM public.get_my_specialty_preferences(''c0000000-0000-4000-8000-00000000000c''::uuid);
+  RAISE EXCEPTION ''Cross-organization preference read unexpectedly succeeded'';
+EXCEPTION WHEN insufficient_privilege THEN
+  RAISE NOTICE ''PASS: specialty preferences reject cross-organization reads'';
+END;';
+DO 'BEGIN
+  PERFORM public.set_my_specialty_preferences(
+    ''30000000-0000-4000-8000-000000000003''::uuid,
+    ARRAY[''hvac'', ''hvac'']::text[]
+  );
+  RAISE EXCEPTION ''Duplicate specialty IDs unexpectedly succeeded'';
+EXCEPTION WHEN invalid_parameter_value THEN
+  RAISE NOTICE ''PASS: specialty preferences reject duplicate IDs'';
+END;';
+DO 'BEGIN
+  PERFORM public.set_my_specialty_preferences(
+    ''30000000-0000-4000-8000-000000000003''::uuid,
+    ARRAY[''unknown-specialty'']::text[]
+  );
+  RAISE EXCEPTION ''Unknown specialty ID unexpectedly succeeded'';
+EXCEPTION WHEN invalid_parameter_value THEN
+  RAISE NOTICE ''PASS: specialty preferences reject unknown IDs'';
+END;';
 reset role;
 
 -- Simulate a staged rollout where some rows already carry one half of scope.
