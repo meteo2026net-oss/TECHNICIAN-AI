@@ -1472,13 +1472,13 @@ select count(*) = 1 as manager_can_create_branch_supplier
    and owner_id = '70000000-0000-4000-8000-000000000007'
    and organization_id = '30000000-0000-4000-8000-000000000003'
    and branch_id = '40000000-0000-4000-8000-000000000004'
-\\gset
-\\if :manager_can_create_branch_supplier
-  \\echo "PASS: manager can create a supplier in the assigned branch"
-\\else
+\gset
+\if :manager_can_create_branch_supplier
+  \echo "PASS: manager can create a supplier in the assigned branch"
+\else
   \\echo "FAIL: manager supplier creation was denied"
-  \\quit 1
-\\endif
+  \quit 1
+\endif
 
 select set_config('request.jwt.claim.sub',
   '20000000-0000-4000-8000-000000000002', false);
