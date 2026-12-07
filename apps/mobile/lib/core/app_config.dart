@@ -18,8 +18,12 @@ class AppConfig {
         (uri.path.isEmpty || uri.path == '/') &&
         uri.query.isEmpty &&
         uri.fragment.isEmpty;
-    return validProjectUrl &&
-        supabasePublishableKey.startsWith('sb_publishable_');
+    const publishablePrefix = 'sb_publishable_';
+    final validPublishableKey =
+        supabasePublishableKey == supabasePublishableKey.trim() &&
+        supabasePublishableKey.startsWith(publishablePrefix) &&
+        supabasePublishableKey.length > publishablePrefix.length;
+    return validProjectUrl && validPublishableKey;
   }
 
   factory AppConfig.fromEnvironment() {
