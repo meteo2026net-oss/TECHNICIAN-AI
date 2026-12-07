@@ -1245,7 +1245,7 @@ def main() -> None:
     # Keep exactly one authoritative entitlement implementation and wrapper.
     for schema_name in ("private", "public"):
         count = len(re.findall(
-            rf"create\\s+or\\s+replace\\s+function\\s+{schema_name}\\.has_active_specialty_entitlement\\s*\\(",
+            rf"create\s+or\s+replace\s+function\s+{schema_name}\.has_active_specialty_entitlement\s*\(",
             organizations, re.I,
         ))
         if count != 1:
