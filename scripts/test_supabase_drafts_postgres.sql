@@ -1073,6 +1073,17 @@ select count(*) = 13 as all_operational_tables_have_scope_read_policy
   \quit 1
 \endif
 
+-- Seed a part created by the organization owner in the same shared branch.
+insert into public.parts_inventory (
+  id, owner_id, organization_id, branch_id, name, quantity, reorder_level
+) values (
+  'c5000000-0000-4000-8000-000000000002',
+  '10000000-0000-4000-8000-000000000001',
+  '30000000-0000-4000-8000-000000000003',
+  '40000000-0000-4000-8000-000000000004',
+  'Shared branch stock item', 10, 2
+);
+
 -- Multi-member relation proof: a technician can create a device and repair
 -- order for a customer originally entered by another organization member.
 -- Parent identity is org+branch, while owner_id records the row creator.
@@ -1131,6 +1142,41 @@ select count(*) = 1 as technician_scoped_status_history_written
   \echo "PASS: scoped status RPC writes actor-attributed history atomically"
 \else
   \echo "FAIL: scoped status history row is missing or incorrectly scoped"
+  \quit 1
+\endif
+
+select public.record_inventory_movement_scoped(
+  'c5000000-0000-4000-8000-000000000002',
+  'out',
+  3,
+  'Technician branch-scoped stock issue',
+  '30000000-0000-4000-8000-000000000003',
+  '40000000-0000-4000-8000-000000000004'
+);
+select count(*) = 1 as technician_scoped_stock_ledger_written
+  from public.inventory_movements
+ where part_id = 'c5000000-0000-4000-8000-000000000002'
+   and owner_id = '20000000-0000-4000-8000-000000000002'
+   and movement_type = 'out'
+   and quantity = 3
+   and organization_id = '30000000-0000-4000-8000-000000000003'
+   and branch_id = '40000000-0000-4000-8000-000000000004'
+\gset
+\if :technician_scoped_stock_ledger_written
+  \echo "PASS: technician records a scoped stock ledger movement"
+\else
+  \echo "FAIL: scoped stock ledger movement is missing"
+  \quit 1
+\endif
+select count(*) = 1 as scoped_stock_balance_decreased
+  from public.parts_inventory
+ where id = 'c5000000-0000-4000-8000-000000000002'
+   and quantity = 7
+\gset
+\if :scoped_stock_balance_decreased
+  \echo "PASS: scoped stock movement updates balance atomically"
+\else
+  \echo "FAIL: scoped stock balance was not updated"
   \quit 1
 \endif
 
