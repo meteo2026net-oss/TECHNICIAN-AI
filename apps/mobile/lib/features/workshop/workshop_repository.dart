@@ -375,10 +375,19 @@ class WorkshopRepository {
       throw ArgumentError.value(movementType, 'movementType');
     }
     WorkshopInputValidator.positiveQuantity(quantity, 'quantity');
-    if (scope != null) {
-      throw UnsupportedError('حركة المخزون متعددة الأعضاء تتطلب نشر RPC ذي نطاق المؤسسة والفرع.');
-    }
+    final active = scope;
     _ownerId;
+    if (active != null) {
+      await _client.rpc('record_inventory_movement_scoped', params: {
+        'p_part_id': validatedPartId,
+        'p_movement_type': movementType,
+        'p_quantity': quantity,
+        'p_note': validatedNote,
+        'p_organization_id': active.organizationId,
+        'p_branch_id': active.branchId,
+      });
+      return;
+    }
     await _client.rpc('record_inventory_movement', params: {
       'p_part_id': validatedPartId,
       'p_movement_type': movementType,
@@ -397,10 +406,19 @@ class WorkshopRepository {
     final validatedWorkOrderId = WorkshopInputValidator.uuid(workOrderId, 'workOrderId');
     final validatedPartId = WorkshopInputValidator.uuid(partId, 'partId');
     final validatedNote = WorkshopInputValidator.optionalText(note, maxLength: 500);
-    if (scope != null) {
-      throw UnsupportedError('صرف القطع لأوامر الصيانة يتطلب نشر RPC ذي نطاق المؤسسة والفرع.');
-    }
+    final active = scope;
     _ownerId;
+    if (active != null) {
+      await _client.rpc('issue_part_to_work_order_scoped', params: {
+        'p_work_order_id': validatedWorkOrderId,
+        'p_part_id': validatedPartId,
+        'p_quantity': quantity,
+        'p_note': validatedNote,
+        'p_organization_id': active.organizationId,
+        'p_branch_id': active.branchId,
+      });
+      return;
+    }
     await _client.rpc('issue_part_to_work_order', params: {
       'p_work_order_id': validatedWorkOrderId,
       'p_part_id': validatedPartId,
@@ -420,25 +438,35 @@ class WorkshopRepository {
     WorkshopInputValidator.nonNegativeQuantity(quantity, 'quantity');
     WorkshopInputValidator.nonNegativeQuantity(reorderLevel, 'reorderLevel');
     final validatedSku = WorkshopInputValidator.optionalText(sku, maxLength: 80);
-    if (scope != null) {
-      throw UnsupportedError('إنشاء صنف المخزون يتطلب نشر RPC ذي نطاق المؤسسة والفرع.');
-    }
+    final active = scope;
     final ownerId = _ownerId;
-    final createdId = await _client.rpc(
-      'create_inventory_part',
-      params: {
-        'p_name': validatedName,
-        'p_quantity': quantity,
-        'p_reorder_level': reorderLevel,
-        'p_sku': validatedSku,
-      },
-    ) as String;
-    final row = await _client
+    final createdId = active != null
+        ? await _client.rpc('create_inventory_part_scoped', params: {
+            'p_name': validatedName,
+            'p_quantity': quantity,
+            'p_reorder_level': reorderLevel,
+            'p_sku': validatedSku,
+            'p_organization_id': active.organizationId,
+            'p_branch_id': active.branchId,
+          }) as String
+        : await _client.rpc('create_inventory_part', params: {
+            'p_name': validatedName,
+            'p_quantity': quantity,
+            'p_reorder_level': reorderLevel,
+            'p_sku': validatedSku,
+          }) as String;
+    var query = _client
         .from('parts_inventory')
         .select()
-        .eq('id', createdId)
-        .eq('owner_id', ownerId)
-        .single();
+        .eq('id', createdId);
+    if (active != null) {
+      query = query
+          .eq('organization_id', active.organizationId)
+          .eq('branch_id', active.branchId);
+    } else {
+      query = query.eq('owner_id', ownerId);
+    }
+    final row = await query.single();
     return InventoryPart.fromJson(row);
   }
 }
