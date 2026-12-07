@@ -279,6 +279,17 @@ void main() {
       );
     });
 
+    test('rejects floating-point monetary values even when mathematically whole', () {
+      expect(
+        () => WorkshopFinancialReport.fromJson(report(received: 400.0)),
+        throwsFormatException,
+      );
+      expect(
+        () => WorkshopFinancialReport.fromJson(report(expenses: 100.0)),
+        throwsFormatException,
+      );
+    });
+
     test('rejects reversed and overlong report periods', () {
       expect(
         () => WorkshopFinancialReport.fromJson(report(
@@ -795,6 +806,17 @@ void main() {
       );
       expect(
         () => WorkshopSupplier.fromJson({...supplier, 'notes': 'x' * 2001}),
+        throwsFormatException,
+      );
+    });
+
+    test('rejects floating-point monetary fields in invoices', () {
+      expect(
+        () => WorkshopInvoice.fromJson({...invoiceJson, 'subtotal_minor': 1000.0}),
+        throwsFormatException,
+      );
+      expect(
+        () => WorkshopInvoice.fromJson({...invoiceJson, 'tax_minor': 100.0}),
         throwsFormatException,
       );
     });
