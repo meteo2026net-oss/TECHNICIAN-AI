@@ -32,6 +32,20 @@ void main() {
     }
   });
 
+  test('accepts the standard HTTPS port and rejects nonstandard ports', () {
+    const standardPort = AppConfig(
+      supabaseUrl: 'https://example.supabase.co:443',
+      supabasePublishableKey: 'sb_publishable_test_key',
+    );
+    expect(standardPort.isConfigured, isTrue);
+
+    const nonstandardPort = AppConfig(
+      supabaseUrl: 'https://example.supabase.co:8443',
+      supabasePublishableKey: 'sb_publishable_test_key',
+    );
+    expect(nonstandardPort.isConfigured, isFalse);
+  });
+
   test('rejects URLs with credentials, paths, queries, or fragments', () {
     for (final url in [
       'https://user@example.supabase.co',
