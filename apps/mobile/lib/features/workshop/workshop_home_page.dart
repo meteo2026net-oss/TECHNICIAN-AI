@@ -1180,9 +1180,7 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
       floatingActionButton: AnimatedBuilder(
         animation: _tabs,
         builder: (context, _) => FloatingActionButton.extended(
-          onPressed: _activeScope == null || _tabs.index == 3
-              ? null
-              : actions[_tabs.index],
+          onPressed: _activeScope == null ? null : actions[_tabs.index],
           icon: Icon(icons[_tabs.index]),
           label: Text(labels[_tabs.index])),
       ),
