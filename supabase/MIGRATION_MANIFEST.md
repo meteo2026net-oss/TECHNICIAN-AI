@@ -7,7 +7,7 @@
 | Order | Draft source | Purpose | Depends on |
 |---:|---|---|---|
 | 1 | `schema/WORKSHOP_SCHEMA_DRAFT.sql` | Workshop customers, work orders, devices, inventory, status history and base RPCs | Supabase Auth |
-| 2 | `schema/ORGANIZATION_MODEL_DRAFT.sql` | Organizations, branches, memberships, invitations and audit events | Auth; workshop core |
+| 2 | `schema/ORGANIZATION_MODEL_DRAFT.sql` | Organizations, branches, memberships, invitations, audit events, specialty preferences and server-side entitlement checks | Auth; workshop core |
 | 3 | `schema/ORGANIZATION_DATA_ACCESS_DRAFT.sql` | Private membership/branch authorization helpers and public invoker wrappers | Organization model |
 | 4 | `schema/COMMERCE_SCHEMA_DRAFT.sql` | Suppliers, purchase orders, invoices, payments and expenses | Workshop core |
 | 5 | `schema/COMMERCE_TRANSACTIONS_RPC_DRAFT.sql` | Receipt tables, work-order stock link, atomic purchase/receipt/payment/expense routines | Workshop + commerce schemas |
