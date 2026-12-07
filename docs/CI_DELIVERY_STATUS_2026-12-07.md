@@ -52,3 +52,12 @@
 - CI #826 على commit `97b5b50` و#827 على تحديث التوثيق بدأا للتحقق من تغييرات مسار البناء؛ لا تُسجل نتيجة نهائية قبل اكتمالهما.
 
 هذا التحسين يجهّز خط البناء لحقن إعدادات مشروع مخصص عند توفره، لكنه لا ينشئ مشروع Supabase ولا ينشر SQL ولا يحوّل حزم الاختبار إلى توقيع إنتاجي.
+
+
+## تحقق إعداد Backend الاختياري وبناء Android — CI #826 و#827 — 2026-12-07
+
+- أُضيف إلى workflow فحص إعداد Supabase الاختياري: يقبل غياب القيمتين مع توضيح أن الحزمة ستعرض شاشة الإعداد، ويرفض وجود قيمة واحدة فقط، ويتحقق من صيغة رابط المشروع ومفتاح Publishable دون طباعة المفتاح.
+- تمرر أوامر بناء Debug APK وRelease test APK وRelease test AAB القيمتين عبر dart-define. هذا لا ينشر قاعدة البيانات ولا يثبت اتصالاً حياً.
+- CI [#826](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47817605268) و[#827](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47817612646) اكتمل كلاهما بنجاح: PostgreSQL drafts وSQL guard وFlutter Analyze وFlutter Tests وبناء Android للأنواع الثلاثة.
+- artifacts في #826: Debug APK = 72,538,848 bytes؛ Release test APK = 24,860,141 bytes؛ Release test AAB = 43,460,961 bytes. وفي #827: Debug APK = 72,538,848 bytes؛ Release test APK = 24,860,132 bytes؛ Release test AAB = 43,460,938 bytes. صلاحية الملفات حتى 2026-12-21.
+- توقيع APK/AAB ما زال اختبارياً. لا يوجد مشروع Supabase مخصص منشور أو migrations مستضافة؛ يلزم إعداد أسرار المستودع `TECHNICIAN_AI_SUPABASE_URL` و`TECHNICIAN_AI_SUPABASE_PUBLISHABLE_KEY` بعد توفير مشروع مخصص ونشر migrations المراجعة.
