@@ -1210,3 +1210,14 @@
   - Release Test AAB: 43,462,074 bytes.
   - تنتهي صلاحيتها في 21 ديسمبر 2026.
 - هذه حزم اختبار موقعة بمفتاح CI التجريبي، وليست إنتاجية. لا تزال مسودات Supabase غير منشورة، ولا توجد اختبارات E2E على خادم مستضاف أو توقيع إنتاجي بمفتاح المالك.
+
+
+## إغلاق CI #806 و#807 وتحسين عرض سجل المخزون — 7 ديسمبر 2026
+- اكتملت [CI #806](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47811601331) و[CI #807](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47811618627) بنجاح كامل؛ اجتاز كل منهما PostgreSQL 16 وSQL guard وFlutter Analyze وFlutter Tests وبناء Debug APK وRelease Test APK وAAB.
+- شملت #807 اختبار تنسيق أصغر قيمة signed BIGINT، وتؤكد أن MinorCurrencyFormat لا يعتمد على abs() الذي قد يتجاوز المجال عند الحد الأدنى.
+- Artifacts #807: Debug APK 72,535,938 bytes؛ Release Test APK 24,858,957 bytes؛ Release Test AAB 43,462,511 bytes. الصلاحية حتى 21 ديسمبر 2026.
+- Artifacts #806 متاحة أيضاً: Debug APK 72,535,943 bytes؛ Release Test APK 24,858,958 bytes؛ Release Test AAB 43,462,500 bytes.
+- صُحح عرض ملاحظات حركة المخزون في صفحة الورشة ليعرض الملاحظة في سطر جديد بدلاً من إظهار محرفي backslash وn حرفياً.
+- أضيفت خطوة Gradle dependency caching إلى سير CI لتقليل إعادة تنزيل الاعتماديات عند بناء Android. يجري التحقق منها في CI #810.
+- التشغيلات #808 و#809 و#810 كانت لا تزال قيد التنفيذ عند آخر تحقق؛ لا تُحتسب نجاحاً قبل اكتمالها.
+- جميع الحزم المذكورة حزم اختبار بتوقيع CI، وليست إصداراً إنتاجياً بمفتاح المالك. لا تزال مسودات Supabase غير منشورة، ولا يوجد E2E على خادم مستضاف.
