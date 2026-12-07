@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:technician_ai/features/specialties/specialty_access_page.dart';
@@ -126,6 +128,45 @@ void main() {
         '00000000-0000-4000-8000-000000000001',
         '00000000-0000-4000-8000-000000000002',
       ]);
+      expect(find.text('متاح'), findsOneWidget);
+    });
+
+    testWidgets('hides previous organization access while new check is pending',
+        (tester) async {
+      final nextOrganization = Completer<bool>();
+      Widget buildPage(String organizationId) => MaterialApp(
+            home: SpecialtyAccessPage(
+              organizationId: organizationId,
+              specialtyIds: const ['hvac'],
+              accessCheck: ({
+                required String organizationId,
+                required String specialtyId,
+              }) {
+                if (organizationId.endsWith('0002')) {
+                  return nextOrganization.future;
+                }
+                return Future<bool>.value(false);
+              },
+            ),
+          );
+
+      await tester.pumpWidget(
+        buildPage('00000000-0000-4000-8000-000000000001'),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('غير مشترك'), findsOneWidget);
+
+      await tester.pumpWidget(
+        buildPage('00000000-0000-4000-8000-000000000002'),
+      );
+      await tester.pump();
+
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.text('غير مشترك'), findsNothing);
+      expect(find.text('متاح'), findsNothing);
+
+      nextOrganization.complete(true);
+      await tester.pumpAndSettle();
       expect(find.text('متاح'), findsOneWidget);
     });
 
