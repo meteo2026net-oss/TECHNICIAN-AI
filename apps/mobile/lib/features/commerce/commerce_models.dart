@@ -49,6 +49,19 @@ abstract final class _CommerceJson {
     return value.toInt();
   }
 
+  static int integer(
+    Map<String, dynamic> json,
+    String key, {
+    int minimum = 0,
+    int maximum = 2147483647,
+  }) {
+    final value = json[key];
+    if (value is! int || value < minimum || value > maximum) {
+      throw FormatException('قيمة عددية غير صالحة: $key.');
+    }
+    return value;
+  }
+
   static DateTime date(Map<String, dynamic> json, String key) {
     final value = json[key];
     if (value is! String) {
@@ -81,12 +94,13 @@ class WorkshopSupplier {
 
   factory WorkshopSupplier.fromJson(Map<String, dynamic> json) =>
       WorkshopSupplier(
-        id: json['id'] as String,
-        name: json['name'] as String,
-        phone: json['phone'] as String?,
-        email: json['email'] as String?,
-        taxNumber: json['tax_number'] as String?,
-        notes: json['notes'] as String?,
+        id: _CommerceJson.requiredText(json, 'id', maxLength: 80),
+        name: _CommerceJson.requiredText(json, 'name', maxLength: 180),
+        phone: _CommerceJson.optionalText(json, 'phone', maxLength: 40),
+        email: _CommerceJson.optionalText(json, 'email', maxLength: 254),
+        taxNumber:
+            _CommerceJson.optionalText(json, 'tax_number', maxLength: 80),
+        notes: _CommerceJson.optionalText(json, 'notes', maxLength: 2000),
       );
 
   Map<String, dynamic> toJson() => {
@@ -197,15 +211,23 @@ class PurchaseOrderLine {
     );
   }
 
-  factory PurchaseOrderLine.fromJson(Map<String, dynamic> json) =>
-      PurchaseOrderLine(
-        id: json['id'] as String?,
-        partId: json['part_id'] as String,
-        description: json['description'] as String,
-        quantity: json['quantity'] as int,
-        unitCostMinor: json['unit_cost_minor'] as int,
-        receivedQuantity: (json['received_quantity'] as int?) ?? 0,
-      );
+  factory PurchaseOrderLine.fromJson(Map<String, dynamic> json) {
+    final line = PurchaseOrderLine(
+      id: _CommerceJson.optionalText(json, 'id', maxLength: 80),
+      partId: _CommerceJson.requiredText(json, 'part_id', maxLength: 80),
+      description:
+          _CommerceJson.requiredText(json, 'description', maxLength: 500),
+      quantity: _CommerceJson.integer(
+        json, 'quantity', minimum: 1,
+      ),
+      unitCostMinor: _CommerceJson.amount(json, 'unit_cost_minor'),
+      receivedQuantity: json['received_quantity'] == null
+          ? 0
+          : _CommerceJson.integer(json, 'received_quantity'),
+    );
+    line.validate();
+    return line;
+  }
 
   Map<String, dynamic> toJson() => {
         if (id != null) 'id': id,
@@ -356,18 +378,43 @@ class PurchaseOrder {
     );
   }
 
-  factory PurchaseOrder.fromJson(Map<String, dynamic> json) => PurchaseOrder(
-        id: json['id'] as String,
-        supplierId: json['supplier_id'] as String,
-        status: json['status'] as String,
-        lines: (json['lines'] as List<dynamic>? ?? const [])
-            .map((line) =>
-                PurchaseOrderLine.fromJson(line as Map<String, dynamic>))
-            .toList(growable: false),
-        createdAt: DateTime.parse(json['created_at'] as String),
-        reference: json['reference'] as String?,
-        notes: json['notes'] as String?,
-      );
+  factory PurchaseOrder.fromJson(Map<String, dynamic> json) {
+    final status = _CommerceJson.requiredText(
+      json, 'status', maxLength: 32,
+    );
+    if (!PurchaseOrderStatus.transitions.containsKey(status)) {
+      throw const FormatException('حالة طلب الشراء غير معروفة.');
+    }
+    final rawLines = json['lines'];
+    if (rawLines != null && rawLines is! List) {
+      throw const FormatException('بنود طلب الشراء غير صالحة.');
+    }
+    final lines = (rawLines as List<dynamic>? ?? const [])
+        .map((line) {
+          if (line is! Map<String, dynamic>) {
+            throw const FormatException('بند طلب الشراء غير صالح.');
+          }
+          return PurchaseOrderLine.fromJson(line);
+        })
+        .toList(growable: false);
+    final order = PurchaseOrder(
+      id: _CommerceJson.requiredText(json, 'id', maxLength: 80),
+      supplierId:
+          _CommerceJson.requiredText(json, 'supplier_id', maxLength: 80),
+      status: status,
+      lines: lines,
+      createdAt: _CommerceJson.date(json, 'created_at'),
+      reference: _CommerceJson.optionalText(
+        json, 'reference', maxLength: 120,
+      ),
+      notes: _CommerceJson.optionalText(json, 'notes', maxLength: 2000),
+    );
+    // Force arithmetic and receipt invariants while parsing untrusted rows.
+    order.totalMinor;
+    order.receivedValueMinor;
+    order.remainingValueMinor;
+    return order;
+  }
 
   Map<String, dynamic> toJson() => {
         'id': id,
