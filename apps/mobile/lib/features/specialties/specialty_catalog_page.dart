@@ -4,9 +4,9 @@ import 'specialty_catalog.dart';
 
 /// Browsable multi-specialty selector.
 ///
-/// The selected IDs are returned to the caller; persistence and paid access
-/// must be implemented by a trusted backend before they are treated as
-/// account preferences or entitlements.
+/// The selected IDs are returned to the caller. The workshop persists
+/// them as account preferences through authenticated backend RPCs; paid access
+/// remains independent and is always checked by the server.
 class SpecialtyCatalogPage extends StatefulWidget {
   const SpecialtyCatalogPage({
     super.key,
