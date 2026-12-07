@@ -1072,6 +1072,24 @@ select count(*) = 13 as all_operational_tables_have_scope_read_policy
   \echo "FAIL: one or more operational tables lack a scoped read policy"
   \quit 1
 \endif
+select count(*) = 0 as no_legacy_owner_policies_remain
+  from pg_policies
+ where schemaname = 'public'
+   and tablename = any(array[
+     'customers','work_orders','work_order_status_history','parts_inventory',
+     'customer_devices','inventory_movements','workshop_suppliers',
+     'purchase_orders','purchase_order_lines','purchase_order_receipts',
+     'workshop_invoices','invoice_payments','workshop_expenses'
+   ])
+   and policyname ilike '%owner%'
+\gset
+\if :no_legacy_owner_policies_remain
+  \echo "PASS: no legacy owner-only permissive policies remain on operational tables"
+\else
+  \echo "FAIL: legacy owner-only policy remains on an operational table"
+  \quit 1
+\endif
+
 
 -- Seed a part created by the organization owner in the same shared branch.
 insert into public.parts_inventory (
