@@ -14,6 +14,7 @@ FILES = {
     "commerce_hardening": SCHEMA / "COMMERCE_PRIVILEGE_HARDENING_DRAFT.sql",
     "organization_access": SCHEMA / "ORGANIZATION_DATA_ACCESS_DRAFT.sql",
     "organization_backfill": SCHEMA / "WORKSHOP_ORGANIZATION_BACKFILL_DRAFT.sql",
+    "operational_scope": SCHEMA / "OPERATIONAL_SCOPE_POLICIES_DRAFT.sql",
 }
 EXPECTED_TABLES = {
     "workshop": (
@@ -33,6 +34,13 @@ EXPECTED_TABLES = {
     "commerce_hardening": (),
     "organization_access": (),
     "organization_backfill": (),
+    "operational_scope": (
+        "customers", "work_orders", "work_order_status_history",
+        "parts_inventory", "customer_devices", "inventory_movements",
+        "workshop_suppliers", "purchase_orders", "purchase_order_lines",
+        "purchase_order_receipts", "workshop_invoices", "invoice_payments",
+        "workshop_expenses",
+    ),
 }
 
 def fail(message: str) -> None:
@@ -69,6 +77,19 @@ def main() -> None:
                 re.I,
             ):
                 fail(f"{name}: no explicit policy found for public.{table}")
+
+    operational_scope = drafts["operational_scope"]
+    for legacy_name in (
+        "customers_owner_select", "work_orders_owner_select",
+        "customer_devices_owner_select", "parts_owner_select",
+        "inventory_movements_owner_select", "purchase_orders_owner_all",
+        "workshop_invoices_owner_select", "invoice_payments_owner_select",
+    ):
+        if re.search(rf"create\\s+policy\\s+[\\\"]?{legacy_name}", operational_scope, re.I):
+            fail(f"operational scope: legacy permissive policy {legacy_name} must not be recreated")
+    for table in EXPECTED_TABLES["operational_scope"]:
+        if not re.search(rf"drop\\s+policy\\s+if\\s+exists[\\s\\\"]+on\\s+public\\.{table}", operational_scope, re.I):
+            fail(f"operational scope: legacy policy for {table} must be explicitly removed")
 
     workshop = drafts["workshop"]
     transition = re.search(
