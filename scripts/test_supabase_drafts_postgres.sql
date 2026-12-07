@@ -1328,7 +1328,7 @@ select count(*) = 1 as invoice_status_partially_paid
   \quit 1
 \endif
 
-DO $overpay$
+DO $
 DECLARE
   v_invoice_id uuid;
 BEGIN
@@ -1360,7 +1360,7 @@ BEGIN
     RAISE NOTICE 'PASS: scoped invoice with payment cannot be voided';
   END;
 END;
-$overpay$;
+$;
 
 select public.create_workshop_invoice_scoped(
   'c1000000-0000-4000-8000-000000000002',
