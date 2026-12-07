@@ -950,6 +950,19 @@ class _CommerceManagementPageState extends State<CommerceManagementPage> {
       onRefresh: () async => _refresh(),
       child: ListView(
         children: [
+          if (widget.scope != null)
+            Card(
+              margin: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+              child: const ListTile(
+                leading: Icon(Icons.security_outlined),
+                title: Text('بيانات هذا الفرع فقط'),
+                subtitle: Text(
+                  'تُفلتر القراءات حسب المؤسسة والفرع النشطين. '
+                  'عمليات المخزون والمشتريات والمدفوعات تبقى محجوبة '
+                  'حتى نشر RPCs التي تتحقق من نطاق المؤسسة والفرع.',
+                ),
+              ),
+            ),
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
             child: _financialSummaryCard(),
