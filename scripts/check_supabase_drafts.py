@@ -75,7 +75,7 @@ def verify_migration_order() -> None:
     test_sql = (ROOT / "scripts" / "test_supabase_drafts_postgres.sql").read_text(
         encoding="utf-8"
     )
-    actual = re.findall(r"^\\s*\\\\ir\\s+(\\S+)\\s*$", test_sql, re.M)
+    actual = re.findall(r"^\s*\\ir\s+(\S+)\s*$", test_sql, re.M)
     expected = [f"../supabase/schema/{name}" for name in EXPECTED_APPLY_ORDER]
     if actual != expected:
         fail("PostgreSQL test include order differs from the reviewed migration manifest")
