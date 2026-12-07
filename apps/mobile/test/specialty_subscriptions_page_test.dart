@@ -85,6 +85,64 @@ void main() {
       expect(find.text('التكييف والتبريد'), findsNothing);
     });
 
+    testWidgets(
+        'hides previous organization subscriptions while the next load is pending',
+        (tester) async {
+      const firstOrganization =
+          '00000000-0000-4000-8000-000000000001';
+      const secondOrganization =
+          '00000000-0000-4000-8000-000000000002';
+      const firstSubscription = SpecialtySubscription(
+        id: 'sub-first-org',
+        organizationId: firstOrganization,
+        subscriberUserId: 'user-1',
+        specialtyId: 'hvac',
+        status: 'active',
+      );
+      const secondSubscription = SpecialtySubscription(
+        id: 'sub-second-org',
+        organizationId: secondOrganization,
+        subscriberUserId: 'user-1',
+        specialtyId: 'computers',
+        status: 'active',
+      );
+      final secondLoad = Completer<List<SpecialtySubscription>>();
+
+      Widget buildPage(
+        String organizationId,
+        Future<List<SpecialtySubscription>> Function() loader,
+      ) =>
+          MaterialApp(
+            home: SpecialtySubscriptionsPage(
+              organizationId: organizationId,
+              subscriptionsLoader: loader,
+            ),
+          );
+
+      await tester.pumpWidget(buildPage(
+        firstOrganization,
+        () => Future.value([firstSubscription]),
+      ));
+      await tester.pumpAndSettle();
+      expect(find.text('التكييف والتبريد'), findsOneWidget);
+
+      await tester.pumpWidget(buildPage(
+        secondOrganization,
+        () => secondLoad.future,
+      ));
+      await tester.pump();
+
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.text('التكييف والتبريد'), findsNothing);
+      expect(find.text('الكمبيوتر واللابتوب'), findsNothing);
+
+      secondLoad.complete([secondSubscription]);
+      await tester.pumpAndSettle();
+
+      expect(find.text('الكمبيوتر واللابتوب'), findsOneWidget);
+      expect(find.text('التكييف والتبريد'), findsNothing);
+    });
+
     testWidgets('refreshes when the subscription data source changes',
         (tester) async {
       const organizationId =
