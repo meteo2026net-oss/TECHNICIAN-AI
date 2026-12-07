@@ -1180,6 +1180,75 @@ select count(*) = 1 as scoped_stock_balance_decreased
   \quit 1
 \endif
 
+select public.create_inventory_part_scoped(
+  'Technician-created branch item',
+  4,
+  1,
+  'TECH-SCOPE-1',
+  '30000000-0000-4000-8000-000000000003',
+  '40000000-0000-4000-8000-000000000004'
+) as scoped_created_part_id
+\gset
+select count(*) = 1 as technician_created_part_in_assigned_branch
+  from public.parts_inventory
+ where id = :'scoped_created_part_id'::uuid
+   and owner_id = '20000000-0000-4000-8000-000000000002'
+   and quantity = 4
+\gset
+\if :technician_created_part_in_assigned_branch
+  \echo "PASS: technician creates an inventory item in assigned branch"
+\else
+  \echo "FAIL: scoped inventory item was not created"
+  \quit 1
+\endif
+select count(*) = 1 as opening_balance_ledger_created
+  from public.inventory_movements
+ where part_id = :'scoped_created_part_id'::uuid
+   and movement_type = 'in'
+   and quantity = 4
+   and note = 'Opening balance'
+\gset
+\if :opening_balance_ledger_created
+  \echo "PASS: opening inventory balance is recorded in ledger"
+\else
+  \echo "FAIL: opening inventory ledger entry is missing"
+  \quit 1
+\endif
+
+select public.issue_part_to_work_order_scoped(
+  :'technician_work_order_id'::uuid,
+  'c5000000-0000-4000-8000-000000000002',
+  2,
+  'Technician issued parts to shared customer order',
+  '30000000-0000-4000-8000-000000000003',
+  '40000000-0000-4000-8000-000000000004'
+);
+select count(*) = 1 as scoped_work_order_part_issue_recorded
+  from public.inventory_movements
+ where part_id = 'c5000000-0000-4000-8000-000000000002'
+   and work_order_id = :'technician_work_order_id'::uuid
+   and owner_id = '20000000-0000-4000-8000-000000000002'
+   and movement_type = 'out'
+   and quantity = 2
+\gset
+\if :scoped_work_order_part_issue_recorded
+  \echo "PASS: technician issues a part to another member's work order"
+\else
+  \echo "FAIL: scoped work-order part issue ledger row is missing"
+  \quit 1
+\endif
+select count(*) = 1 as work_order_part_issue_decrements_stock
+  from public.parts_inventory
+ where id = 'c5000000-0000-4000-8000-000000000002'
+   and quantity = 5
+\gset
+\if :work_order_part_issue_decrements_stock
+  \echo "PASS: work-order part issue decrements stock atomically"
+\else
+  \echo "FAIL: work-order part issue did not decrement stock"
+  \quit 1
+\endif
+
 select not private.can_access_org_branch(
   '30000000-0000-4000-8000-000000000003',
   '50000000-0000-4000-8000-000000000005',
