@@ -52,6 +52,17 @@ flutter build appbundle --release --dart-define=SUPABASE_URL=https://YOUR-PROJEC
 - APK: `build/app/outputs/flutter-apk/app-release.apk`
 - AAB: `build/app/outputs/bundle/release/app-release.aab`
 
+## إعداد بناء GitHub Actions باتصال Backend
+
+بعد إنشاء مشروع Supabase المخصص ونشر migrations المعتمدة على staging، يمكن جعل حزم CI تتضمن إعداد الاتصال دون وضع القيم في المستودع:
+
+1. افتح إعدادات المستودع في GitHub ثم **Settings → Secrets and variables → Actions**.
+2. أضف Repository Secrets باسم `TECHNICIAN_AI_SUPABASE_URL` و`TECHNICIAN_AI_SUPABASE_PUBLISHABLE_KEY`.
+3. استخدم رابط المشروع ومفتاح `sb_publishable_...` فقط. يتحقق CI من وجود القيمتين وصيغة الرابط والمفتاح قبل البناء، ولا يطبع قيمة المفتاح في السجلات.
+4. إذا لم تضف القيمتين، يستمر CI بإنتاج حزم اختبار غير مهيأة وتعرض شاشة إعداد الاتصال. إذا أضفت واحدة فقط، يفشل فحص الإعداد بدلاً من إنتاج حزمة مضللة.
+
+هذه الآلية لا تنشر قاعدة البيانات ولا تجعلها موجودة تلقائياً؛ هي فقط تمرر إعدادات مشروع مخصص موجود إلى Flutter وقت البناء.
+
 ## قواعد المفاتيح
 
 - استخدم مفتاح `sb_publishable_...` العام فقط في تطبيق الهاتف.
