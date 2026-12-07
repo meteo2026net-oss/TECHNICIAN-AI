@@ -13,10 +13,18 @@ void main() {
   });
 
   test('rejects malformed UUID identifiers', () {
-    expect(
-      () => OrganizationInputValidator.uuid('not-a-uuid', field: 'branchId'),
-      throwsArgumentError,
-    );
+    for (final value in [
+      'not-a-uuid',
+      '{aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa}',
+      'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa-extra',
+      'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa',
+    ]) {
+      expect(
+        () => OrganizationInputValidator.uuid(value, field: 'branchId'),
+        throwsArgumentError,
+        reason: 'Expected "$value" to be rejected.',
+      );
+    }
   });
 
   group('OrganizationInputValidator.name', () {
