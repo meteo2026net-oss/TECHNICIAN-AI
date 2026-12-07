@@ -73,39 +73,10 @@ jobs:
         run: flutter pub get
 
       - name: Validate optional hosted backend build configuration
-        shell: bash
-        run: |
-          if [[ -z "$SUPABASE_URL" && -z "$SUPABASE_PUBLISHABLE_KEY" ]]; then
-            echo "No hosted Supabase configuration supplied; artifacts will open the setup-required screen."
-            exit 0
-          fi
-          if [[ -z "$SUPABASE_URL" || -z "$SUPABASE_PUBLISHABLE_KEY" ]]; then
-            echo "Both TECHNICIAN_AI_SUPABASE_URL and TECHNICIAN_AI_SUPABASE_PUBLISHABLE_KEY must be configured together."
-            exit 1
-          fi
-          python - <<'PY'
-          import os
-          import re
-          from urllib.parse import urlparse
-          url = os.environ["SUPABASE_URL"]
-          key = os.environ["SUPABASE_PUBLISHABLE_KEY"]
-          parsed = urlparse(url)
-          hostname = parsed.hostname or ""
-          valid_host = re.fullmatch(r"[a-z0-9-]+\\.supabase\\.co", hostname) is not None
-          try:
-              valid_port = parsed.port in (None, 443)
-          except ValueError:
-              valid_port = False
-          if (url.strip() != url or parsed.scheme != "https" or not valid_host
-              or parsed.username or parsed.password or not valid_port
-              or parsed.path not in ("", "/") or parsed.query or parsed.fragment):
-              raise SystemExit("TECHNICIAN_AI_SUPABASE_URL is not a valid Supabase project URL.")
-          prefix = "sb_publishable_"
-          if (key.strip() != key or not key.startswith(prefix)
-              or len(key) <= len(prefix)):
-              raise SystemExit("TECHNICIAN_AI_SUPABASE_PUBLISHABLE_KEY must be a non-empty publishable key.")
-          print("Hosted Supabase build configuration validated; key value is not logged.")
-          PY
+        run: python ../../scripts/validate_supabase_build_config.py
+
+      - name: Test Supabase build configuration validator
+        run: python -m unittest ../../scripts/test_supabase_build_config.py
 
       - name: Analyze
         run: flutter analyze
