@@ -1351,3 +1351,18 @@
 - أضفت أيضاً تحققاً في Flutter يرفض المسافات الداخلية في مفتاح Publishable، مع اختبار يمنع قبول المفتاح المشوه. التشغيل #868 كشف فشل هذا الاختبار بسبب خطأ في تعبير Regex أثناء التعديل؛ صُحح التعبير في commit `c8b7b3d`.
 - في CI [#869](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47836023931)، على commit `c8b7b3d6b3af8f88fba9128b4074e3a4a329b794`, نجح SQL guard واختبار validator وFlutter Analyze وFlutter Tests واختبارات PostgreSQL 16. بناء Debug APK جارٍ، ولم تُسجل بعد نتيجة نهائية أو حزم جديدة لهذا التشغيل.
 - لا يتغير وضع الخلفية المستضافة: لا يوجد مشروع Supabase مخصص منشور لهذا التطبيق، ومسودات SQL لم تُطبق على قاعدة حية. الحزم السابقة من CI #862 تظل صالحة للتجربة، لكنها غير متصلة بخلفية إنتاجية ما لم تُمرر بيانات مشروع مخصص عند البناء.
+
+
+## إغلاق CI #869 — 7 ديسمبر 2026
+
+- اكتمل تشغيل [CI #869](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47836023931) بنجاح نهائي على commit الكود `c8b7b3d6b3af8f88fba9128b4074e3a4a329b794`.
+- نجحت الوظيفتان `mobile` و`postgres-drafts` بكل خطواتهما، بما فيها التنظيف النهائي.
+- اجتاز التشغيل SQL guard، واختبارات مدقق إعداد Supabase، وFlutter Analyze، وFlutter Tests، واختبارات مسودات SQL على PostgreSQL 16، وبناء ورفع الحزم الثلاث.
+- حزم CI #869:
+  - Debug APK: 72,544,411 bytes — [تنزيل ZIP](https://api.github.com/repos/meteo2026net-oss/TECHNICIAN-AI/actions/artifacts/16068260331/zip).
+  - Release Test APK: 24,877,672 bytes — [تنزيل ZIP](https://api.github.com/repos/meteo2026net-oss/TECHNICIAN-AI/actions/artifacts/16066793275/zip).
+  - Release Test AAB: 43,477,348 bytes — [تنزيل ZIP](https://api.github.com/repos/meteo2026net-oss/TECHNICIAN-AI/actions/artifacts/16067907010/zip).
+  - تنتهي صلاحية الحزم في 21 ديسمبر 2026.
+- أصلح هذا المسار خلل التحقق من hostname في إعداد البناء، وأضاف اختبارات مستقلة لقيم URL ومفتاح Publishable، كما شدد رفض المسافات الداخلية في المفتاح داخل Flutter. اجتازت النسخة المصححة التحليل والاختبارات والبناء.
+- الحزم Release موقعة بمفتاح اختبار CI، وليست موقعة بمفتاح إصدار المالك. كما أن تشغيل CI لم ينشر Supabase ولم يختبر اتصالاً بقاعدة مستضافة.
+- ما زالت بوابة الخلفية الإنتاجية مفتوحة: لا يوجد مشروع Supabase مخصص ومصرح به لهذا التطبيق، ومسودات SQL لم تُنشر. لا تستخدم مشروع Meteorology Science Academy أو أي مشروع آخر لهذا التطبيق. يلزم مشروع مستقل، ومراجعة ثم نشر migrations إلى staging، واختبارات RLS/RPC حية بحسابات منفصلة قبل إعلان Backend تشغيلي.
