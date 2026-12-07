@@ -1433,6 +1433,114 @@ select
   \echo "FAIL: branch financial summary is incorrect"
   \quit 1
 \endif
+
+select public.create_purchase_order_scoped(
+  'c6000000-0000-4000-8000-000000000002',
+  'PO-SCOPE-1',
+  'Branch-scoped purchase order test',
+  '[{"part_id":"c5000000-0000-4000-8000-000000000002","description":"Shared stock item","quantity":5,"unit_cost_minor":50}]'::jsonb,
+  '30000000-0000-4000-8000-000000000003',
+  '40000000-0000-4000-8000-000000000004'
+) as scoped_purchase_order_id
+\gset
+select public.submit_purchase_order_scoped(
+  :'scoped_purchase_order_id'::uuid,
+  '30000000-0000-4000-8000-000000000003',
+  '40000000-0000-4000-8000-000000000004'
+);
+select id as scoped_purchase_order_line_id
+  from public.purchase_order_lines
+ where purchase_order_id = :'scoped_purchase_order_id'::uuid
+\gset
+select public.receive_purchase_order_line_scoped(
+  :'scoped_purchase_order_line_id'::uuid,
+  2,
+  '30000000-0000-4000-8000-000000000003',
+  '40000000-0000-4000-8000-000000000004'
+);
+select count(*) = 1 as purchase_order_partial_receipt_state
+  from public.purchase_orders
+ where id = :'scoped_purchase_order_id'::uuid
+   and status = 'partially_received'
+\gset
+\if :purchase_order_partial_receipt_state
+  \echo "PASS: scoped purchase order moves to partially received"
+\else
+  \echo "FAIL: purchase order partial receipt status is incorrect"
+  \quit 1
+\endif
+select public.receive_purchase_order_line_scoped(
+  :'scoped_purchase_order_line_id'::uuid,
+  3,
+  '30000000-0000-4000-8000-000000000003',
+  '40000000-0000-4000-8000-000000000004'
+);
+select count(*) = 1 as purchase_order_fully_received
+  from public.purchase_orders
+ where id = :'scoped_purchase_order_id'::uuid
+   and status = 'received'
+\gset
+\if :purchase_order_fully_received
+  \echo "PASS: scoped purchase order closes after all quantities received"
+\else
+  \echo "FAIL: fully received purchase order did not close"
+  \quit 1
+\endif
+select count(*) = 1 as purchase_receipts_and_stock_match
+  from public.purchase_order_lines l
+  join public.purchase_order_receipts r
+    on r.purchase_order_line_id = l.id
+   and r.organization_id = l.organization_id
+   and r.branch_id = l.branch_id
+ where l.id = :'scoped_purchase_order_line_id'::uuid
+ group by l.quantity, l.received_quantity
+ having l.quantity = 5
+    and l.received_quantity = 5
+    and sum(r.quantity) = 5
+\gset
+\if :purchase_receipts_and_stock_match
+  \echo "PASS: purchase receipts reconcile ordered and received quantities"
+\else
+  \echo "FAIL: purchase receipt quantities do not reconcile"
+  \quit 1
+\endif
+select count(*) = 1 as received_stock_balance_correct
+  from public.parts_inventory
+ where id = 'c5000000-0000-4000-8000-000000000002'
+   and quantity = 10
+\gset
+\if :received_stock_balance_correct
+  \echo "PASS: purchase receipts update branch stock atomically"
+\else
+  \echo "FAIL: stock balance does not match purchase receipts"
+  \quit 1
+\endif
+
+select public.create_purchase_order_scoped(
+  'c6000000-0000-4000-8000-000000000002',
+  'PO-SCOPE-CANCEL',
+  null,
+  '[{"part_id":"c5000000-0000-4000-8000-000000000002","description":"Cancel test","quantity":1,"unit_cost_minor":50}]'::jsonb,
+  '30000000-0000-4000-8000-000000000003',
+  '40000000-0000-4000-8000-000000000004'
+) as scoped_cancel_order_id
+\gset
+select public.cancel_purchase_order_scoped(
+  :'scoped_cancel_order_id'::uuid,
+  '30000000-0000-4000-8000-000000000003',
+  '40000000-0000-4000-8000-000000000004'
+);
+select count(*) = 1 as draft_purchase_order_cancelled
+  from public.purchase_orders
+ where id = :'scoped_cancel_order_id'::uuid
+   and status = 'cancelled'
+\gset
+\if :draft_purchase_order_cancelled
+  \echo "PASS: manager cancels an unreceived draft purchase order"
+\else
+  \echo "FAIL: draft purchase order was not cancelled"
+  \quit 1
+\endif
 reset role;
 
 select not private.can_access_org_branch(
