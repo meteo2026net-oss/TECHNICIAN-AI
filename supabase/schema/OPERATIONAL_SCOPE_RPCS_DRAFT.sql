@@ -426,3 +426,477 @@ revoke all on function public.issue_part_to_work_order_scoped(uuid, uuid, intege
   from public, anon;
 grant execute on function public.issue_part_to_work_order_scoped(uuid, uuid, integer, text, uuid, uuid)
   to authenticated;
+
+
+-- Scoped invoicing: customer and optional work order must be in the exact
+-- selected branch. The actor may differ from the customer/work-order creator.
+create or replace function private.create_workshop_invoice_scoped(
+  p_customer_id uuid,
+  p_work_order_id uuid,
+  p_subtotal_minor bigint,
+  p_tax_minor bigint,
+  p_due_at timestamptz,
+  p_organization_id uuid,
+  p_branch_id uuid
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_actor uuid := auth.uid();
+  v_invoice_id uuid;
+begin
+  if v_actor is null then
+    raise exception 'Authentication required' using errcode = '42501';
+  end if;
+  if p_customer_id is null
+     or p_subtotal_minor is null or p_subtotal_minor < 0
+     or p_tax_minor is null or p_tax_minor < 0
+     or (p_subtotal_minor = 0 and p_tax_minor = 0)
+     or p_subtotal_minor > 9000000000000000 - p_tax_minor then
+    raise exception 'Invalid invoice values' using errcode = '22023';
+  end if;
+  if not private.can_access_org_branch(
+    p_organization_id, p_branch_id,
+    array['owner','admin','manager','accountant']::text[]
+  ) then
+    raise exception 'Financial branch permission required' using errcode = '42501';
+  end if;
+  if not exists (
+    select 1 from public.customers c
+     where c.id = p_customer_id
+       and c.organization_id = p_organization_id
+       and c.branch_id = p_branch_id
+  ) then
+    raise exception 'Customer not found in selected branch' using errcode = 'P0002';
+  end if;
+  if p_work_order_id is not null and not exists (
+    select 1 from public.work_orders w
+     where w.id = p_work_order_id
+       and w.customer_id = p_customer_id
+       and w.organization_id = p_organization_id
+       and w.branch_id = p_branch_id
+  ) then
+    raise exception 'Work order does not belong to customer and branch'
+      using errcode = '23514';
+  end if;
+
+  insert into public.workshop_invoices (
+    owner_id, customer_id, work_order_id, status,
+    subtotal_minor, tax_minor, total_minor, due_at,
+    organization_id, branch_id
+  ) values (
+    v_actor, p_customer_id, p_work_order_id, 'issued',
+    p_subtotal_minor, p_tax_minor, p_subtotal_minor + p_tax_minor, p_due_at,
+    p_organization_id, p_branch_id
+  ) returning id into v_invoice_id;
+  return v_invoice_id;
+end;
+$$;
+revoke all on function private.create_workshop_invoice_scoped(uuid, uuid, bigint, bigint, timestamptz, uuid, uuid)
+  from public, anon;
+grant execute on function private.create_workshop_invoice_scoped(uuid, uuid, bigint, bigint, timestamptz, uuid, uuid)
+  to authenticated;
+
+create or replace function public.create_workshop_invoice_scoped(
+  p_customer_id uuid,
+  p_work_order_id uuid,
+  p_subtotal_minor bigint,
+  p_tax_minor bigint,
+  p_due_at timestamptz,
+  p_organization_id uuid,
+  p_branch_id uuid
+)
+returns uuid
+language sql
+security invoker
+set search_path = ''
+as $$
+  select private.create_workshop_invoice_scoped(
+    p_customer_id, p_work_order_id, p_subtotal_minor, p_tax_minor,
+    p_due_at, p_organization_id, p_branch_id
+  );
+$$;
+revoke all on function public.create_workshop_invoice_scoped(uuid, uuid, bigint, bigint, timestamptz, uuid, uuid)
+  from public, anon;
+grant execute on function public.create_workshop_invoice_scoped(uuid, uuid, bigint, bigint, timestamptz, uuid, uuid)
+  to authenticated;
+
+-- Scoped payment: lock invoice, validate state and remaining balance, append
+-- payment and update status in the same transaction.
+create or replace function private.record_invoice_payment_scoped(
+  p_invoice_id uuid,
+  p_amount_minor bigint,
+  p_method text,
+  p_reference text,
+  p_organization_id uuid,
+  p_branch_id uuid
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_actor uuid := auth.uid();
+  v_total bigint;
+  v_status text;
+  v_paid numeric;
+  v_payment_id uuid;
+begin
+  if v_actor is null then
+    raise exception 'Authentication required' using errcode = '42501';
+  end if;
+  if p_amount_minor is null or p_amount_minor <= 0 then
+    raise exception 'Payment amount must be positive' using errcode = '22023';
+  end if;
+  if p_method is null or length(trim(p_method)) not between 1 and 40
+     or length(coalesce(p_reference, '')) > 120 then
+    raise exception 'Invalid payment method or reference' using errcode = '22023';
+  end if;
+  if not private.can_access_org_branch(
+    p_organization_id, p_branch_id,
+    array['owner','admin','manager','accountant']::text[]
+  ) then
+    raise exception 'Financial branch permission required' using errcode = '42501';
+  end if;
+
+  select i.total_minor, i.status into v_total, v_status
+    from public.workshop_invoices i
+   where i.id = p_invoice_id
+     and i.organization_id = p_organization_id
+     and i.branch_id = p_branch_id
+   for update;
+  if not found then
+    raise exception 'Invoice not found in selected branch' using errcode = 'P0002';
+  end if;
+  if v_status not in ('issued', 'overdue', 'partially_paid') then
+    raise exception 'Invoice cannot accept payments in its current status'
+      using errcode = '22023';
+  end if;
+  if v_total is null or v_total <= 0 then
+    raise exception 'Invoice total must be positive' using errcode = '23514';
+  end if;
+
+  select coalesce(sum(p.amount_minor), 0) into v_paid
+    from public.invoice_payments p
+   where p.invoice_id = p_invoice_id
+     and p.organization_id = p_organization_id
+     and p.branch_id = p_branch_id;
+  if v_paid + p_amount_minor::numeric > v_total::numeric then
+    raise exception 'Payment exceeds invoice balance' using errcode = '23514';
+  end if;
+
+  insert into public.invoice_payments (
+    owner_id, invoice_id, amount_minor, method, reference,
+    organization_id, branch_id
+  ) values (
+    v_actor, p_invoice_id, p_amount_minor, trim(p_method),
+    nullif(trim(coalesce(p_reference, '')), ''),
+    p_organization_id, p_branch_id
+  ) returning id into v_payment_id;
+
+  update public.workshop_invoices
+     set status = case when v_paid + p_amount_minor::numeric = v_total::numeric
+                       then 'paid' else 'partially_paid' end
+   where id = p_invoice_id
+     and organization_id = p_organization_id
+     and branch_id = p_branch_id;
+  return v_payment_id;
+end;
+$$;
+revoke all on function private.record_invoice_payment_scoped(uuid, bigint, text, text, uuid, uuid)
+  from public, anon;
+grant execute on function private.record_invoice_payment_scoped(uuid, bigint, text, text, uuid, uuid)
+  to authenticated;
+
+create or replace function public.record_invoice_payment_scoped(
+  p_invoice_id uuid,
+  p_amount_minor bigint,
+  p_method text,
+  p_reference text,
+  p_organization_id uuid,
+  p_branch_id uuid
+)
+returns uuid
+language sql
+security invoker
+set search_path = ''
+as $$
+  select private.record_invoice_payment_scoped(
+    p_invoice_id, p_amount_minor, p_method, p_reference,
+    p_organization_id, p_branch_id
+  );
+$$;
+revoke all on function public.record_invoice_payment_scoped(uuid, bigint, text, text, uuid, uuid)
+  from public, anon;
+grant execute on function public.record_invoice_payment_scoped(uuid, bigint, text, text, uuid, uuid)
+  to authenticated;
+
+create or replace function private.void_workshop_invoice_scoped(
+  p_invoice_id uuid,
+  p_organization_id uuid,
+  p_branch_id uuid
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_status text;
+begin
+  if auth.uid() is null then
+    raise exception 'Authentication required' using errcode = '42501';
+  end if;
+  if not private.can_access_org_branch(
+    p_organization_id, p_branch_id,
+    array['owner','admin','manager','accountant']::text[]
+  ) then
+    raise exception 'Financial branch permission required' using errcode = '42501';
+  end if;
+  select i.status into v_status
+    from public.workshop_invoices i
+   where i.id = p_invoice_id
+     and i.organization_id = p_organization_id
+     and i.branch_id = p_branch_id
+   for update;
+  if not found then
+    raise exception 'Invoice not found in selected branch' using errcode = 'P0002';
+  end if;
+  if v_status not in ('issued', 'overdue') then
+    raise exception 'Only unpaid issued invoices can be voided'
+      using errcode = '22023';
+  end if;
+  if exists (
+    select 1 from public.invoice_payments p
+     where p.invoice_id = p_invoice_id
+       and p.organization_id = p_organization_id
+       and p.branch_id = p_branch_id
+  ) then
+    raise exception 'An invoice with payments cannot be voided'
+      using errcode = '23514';
+  end if;
+  update public.workshop_invoices
+     set status = 'void'
+   where id = p_invoice_id
+     and organization_id = p_organization_id
+     and branch_id = p_branch_id;
+  return p_invoice_id;
+end;
+$$;
+revoke all on function private.void_workshop_invoice_scoped(uuid, uuid, uuid)
+  from public, anon;
+grant execute on function private.void_workshop_invoice_scoped(uuid, uuid, uuid)
+  to authenticated;
+
+create or replace function public.void_workshop_invoice_scoped(
+  p_invoice_id uuid,
+  p_organization_id uuid,
+  p_branch_id uuid
+)
+returns uuid
+language sql
+security invoker
+set search_path = ''
+as $$
+  select private.void_workshop_invoice_scoped(
+    p_invoice_id, p_organization_id, p_branch_id
+  );
+$$;
+revoke all on function public.void_workshop_invoice_scoped(uuid, uuid, uuid)
+  from public, anon;
+grant execute on function public.void_workshop_invoice_scoped(uuid, uuid, uuid)
+  to authenticated;
+
+create or replace function private.create_workshop_expense_scoped(
+  p_category text,
+  p_description text,
+  p_amount_minor bigint,
+  p_supplier_id uuid,
+  p_reference text,
+  p_spent_at timestamptz,
+  p_organization_id uuid,
+  p_branch_id uuid
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_actor uuid := auth.uid();
+  v_expense_id uuid;
+begin
+  if v_actor is null then
+    raise exception 'Authentication required' using errcode = '42501';
+  end if;
+  if p_category is null or length(trim(p_category)) not between 1 and 80
+     or p_description is null or length(trim(p_description)) not between 1 and 500
+     or p_amount_minor is null or p_amount_minor <= 0
+     or length(trim(coalesce(p_reference, ''))) > 120 then
+    raise exception 'Invalid expense details' using errcode = '22023';
+  end if;
+  if not private.can_access_org_branch(
+    p_organization_id, p_branch_id,
+    array['owner','admin','manager','accountant']::text[]
+  ) then
+    raise exception 'Financial branch permission required' using errcode = '42501';
+  end if;
+  if p_supplier_id is not null and not exists (
+    select 1 from public.workshop_suppliers s
+     where s.id = p_supplier_id
+       and s.organization_id = p_organization_id
+       and s.branch_id = p_branch_id
+  ) then
+    raise exception 'Supplier not found in selected branch' using errcode = 'P0002';
+  end if;
+
+  insert into public.workshop_expenses (
+    owner_id, category, description, amount_minor, supplier_id,
+    reference, spent_at, organization_id, branch_id
+  ) values (
+    v_actor, trim(p_category), trim(p_description), p_amount_minor,
+    p_supplier_id, nullif(trim(coalesce(p_reference, '')), ''),
+    coalesce(p_spent_at, now()), p_organization_id, p_branch_id
+  ) returning id into v_expense_id;
+  return v_expense_id;
+end;
+$$;
+revoke all on function private.create_workshop_expense_scoped(text, text, bigint, uuid, text, timestamptz, uuid, uuid)
+  from public, anon;
+grant execute on function private.create_workshop_expense_scoped(text, text, bigint, uuid, text, timestamptz, uuid, uuid)
+  to authenticated;
+
+create or replace function public.create_workshop_expense_scoped(
+  p_category text,
+  p_description text,
+  p_amount_minor bigint,
+  p_supplier_id uuid,
+  p_reference text,
+  p_spent_at timestamptz,
+  p_organization_id uuid,
+  p_branch_id uuid
+)
+returns uuid
+language sql
+security invoker
+set search_path = ''
+as $$
+  select private.create_workshop_expense_scoped(
+    p_category, p_description, p_amount_minor, p_supplier_id,
+    p_reference, p_spent_at, p_organization_id, p_branch_id
+  );
+$$;
+revoke all on function public.create_workshop_expense_scoped(text, text, bigint, uuid, text, timestamptz, uuid, uuid)
+  from public, anon;
+grant execute on function public.create_workshop_expense_scoped(text, text, bigint, uuid, text, timestamptz, uuid, uuid)
+  to authenticated;
+
+create or replace function private.get_workshop_financial_summary_scoped(
+  p_from timestamptz,
+  p_to timestamptz,
+  p_organization_id uuid,
+  p_branch_id uuid
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_invoiced numeric;
+  v_received numeric;
+  v_outstanding numeric;
+  v_expenses numeric;
+begin
+  if auth.uid() is null then
+    raise exception 'Authentication required' using errcode = '42501';
+  end if;
+  if p_from is null or p_to is null or p_from >= p_to
+     or p_to - p_from > interval '400 days' then
+    raise exception 'Invalid financial reporting period' using errcode = '22023';
+  end if;
+  if not private.can_access_org_branch(
+    p_organization_id, p_branch_id,
+    array['owner','admin','manager','accountant']::text[]
+  ) then
+    raise exception 'Financial branch permission required' using errcode = '42501';
+  end if;
+
+  select
+    coalesce(sum(i.total_minor), 0),
+    coalesce(sum(greatest(i.total_minor - coalesce(p.paid_minor, 0), 0)), 0)
+  into v_invoiced, v_outstanding
+  from public.workshop_invoices i
+  left join lateral (
+    select sum(ip.amount_minor) as paid_minor
+      from public.invoice_payments ip
+     where ip.invoice_id = i.id
+       and ip.organization_id = p_organization_id
+       and ip.branch_id = p_branch_id
+  ) p on true
+  where i.organization_id = p_organization_id
+    and i.branch_id = p_branch_id
+    and i.issued_at >= p_from
+    and i.issued_at < p_to
+    and i.status <> 'void';
+
+  select coalesce(sum(ip.amount_minor), 0)
+    into v_received
+    from public.invoice_payments ip
+   where ip.organization_id = p_organization_id
+     and ip.branch_id = p_branch_id
+     and ip.paid_at >= p_from
+     and ip.paid_at < p_to;
+
+  select coalesce(sum(e.amount_minor), 0)
+    into v_expenses
+    from public.workshop_expenses e
+   where e.organization_id = p_organization_id
+     and e.branch_id = p_branch_id
+     and e.spent_at >= p_from
+     and e.spent_at < p_to;
+
+  if greatest(v_invoiced, v_received, v_outstanding, v_expenses)
+       > 9223372036854775807::numeric then
+    raise exception 'Financial summary exceeds supported numeric range'
+      using errcode = '22003';
+  end if;
+
+  return jsonb_build_object(
+    'invoiced_minor', v_invoiced,
+    'received_minor', v_received,
+    'outstanding_minor', v_outstanding,
+    'expenses_minor', v_expenses,
+    'period_from', p_from,
+    'period_to', p_to
+  );
+end;
+$$;
+revoke all on function private.get_workshop_financial_summary_scoped(timestamptz, timestamptz, uuid, uuid)
+  from public, anon;
+grant execute on function private.get_workshop_financial_summary_scoped(timestamptz, timestamptz, uuid, uuid)
+  to authenticated;
+
+create or replace function public.get_workshop_financial_summary_scoped(
+  p_from timestamptz,
+  p_to timestamptz,
+  p_organization_id uuid,
+  p_branch_id uuid
+)
+returns jsonb
+language sql
+security invoker
+set search_path = ''
+as $$
+  select private.get_workshop_financial_summary_scoped(
+    p_from, p_to, p_organization_id, p_branch_id
+  );
+$$;
+revoke all on function public.get_workshop_financial_summary_scoped(timestamptz, timestamptz, uuid, uuid)
+  from public, anon;
+grant execute on function public.get_workshop_financial_summary_scoped(timestamptz, timestamptz, uuid, uuid)
+  to authenticated;
