@@ -1486,17 +1486,20 @@ select count(*) = 1 as purchase_order_fully_received
   \echo "FAIL: fully received purchase order did not close"
   \quit 1
 \endif
-select count(*) = 1 as purchase_receipts_and_stock_match
-  from public.purchase_order_lines l
-  join public.purchase_order_receipts r
-    on r.purchase_order_line_id = l.id
-   and r.organization_id = l.organization_id
-   and r.branch_id = l.branch_id
- where l.id = :'scoped_purchase_order_line_id'::uuid
- group by l.quantity, l.received_quantity
- having l.quantity = 5
-    and l.received_quantity = 5
-    and sum(r.quantity) = 5
+select exists (
+  select 1
+    from public.purchase_order_lines l
+   where l.id = :'scoped_purchase_order_line_id'::uuid
+     and l.quantity = 5
+     and l.received_quantity = 5
+     and (
+       select coalesce(sum(r.quantity), 0)
+         from public.purchase_order_receipts r
+        where r.purchase_order_line_id = l.id
+          and r.organization_id = l.organization_id
+          and r.branch_id = l.branch_id
+     ) = 5
+) as purchase_receipts_and_stock_match
 \gset
 \if :purchase_receipts_and_stock_match
   \echo "PASS: purchase receipts reconcile ordered and received quantities"
