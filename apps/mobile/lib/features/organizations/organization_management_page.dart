@@ -526,6 +526,19 @@ class _OrganizationManagementPageState extends State<OrganizationManagementPage>
     }
   }
 
+  Widget _retryMessage(String message, VoidCallback onRetry) => Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 8,
+        children: [
+          Text(message),
+          TextButton.icon(
+            onPressed: onRetry,
+            icon: const Icon(Icons.refresh, size: 18),
+            label: const Text('إعادة المحاولة'),
+          ),
+        ],
+      );
+
   Widget _specialtySubscriptionsCard(String organizationId) => Card(
         child: Padding(
           padding: const EdgeInsets.all(16),
@@ -550,8 +563,12 @@ class _OrganizationManagementPageState extends State<OrganizationManagementPage>
                     return const LinearProgressIndicator(minHeight: 2);
                   }
                   if (snapshot.hasError) {
-                    return const Text(
-                      'تعذر تحميل الاشتراكات. تحقق من إعداد قاعدة البيانات الخلفية.',
+                    return _retryMessage(
+                      'تعذر تحميل الاشتراكات. تحقق من الاتصال والصلاحيات.',
+                      () => setState(() {
+                        _specialtySubscriptions =
+                            _repository.listMySpecialtySubscriptions(organizationId);
+                      }),
                     );
                   }
                   final subscriptions = snapshot.data ?? const [];
@@ -715,7 +732,12 @@ class _OrganizationManagementPageState extends State<OrganizationManagementPage>
                       return const Center(child: CircularProgressIndicator());
                     }
                     if (branchSnapshot.hasError) {
-                      return const Text('تعذر تحميل الفروع. تحقق من صلاحيات الوصول.');
+                      return _retryMessage(
+                        'تعذر تحميل الفروع. تحقق من صلاحيات الوصول.',
+                        () => setState(() {
+                          _branches = _repository.listBranches(selectedId!);
+                        }),
+                      );
                     }
                     final branches = branchSnapshot.data ?? [];
                     if (branches.isEmpty) {
@@ -757,7 +779,12 @@ class _OrganizationManagementPageState extends State<OrganizationManagementPage>
                         return const LinearProgressIndicator();
                       }
                       if (memberSnapshot.hasError) {
-                        return const Text('تعذر تحميل أعضاء المؤسسة.');
+                        return _retryMessage(
+                          'تعذر تحميل أعضاء المؤسسة.',
+                          () => setState(() {
+                            _members = _repository.listMembers(selectedId!);
+                          }),
+                        );
                       }
                       final members = memberSnapshot.data ?? [];
                       if (members.isEmpty) {
@@ -834,7 +861,13 @@ class _OrganizationManagementPageState extends State<OrganizationManagementPage>
                         return const LinearProgressIndicator();
                       }
                       if (eventSnapshot.hasError) {
-                        return const Text('تعذر تحميل سجل التدقيق.');
+                        return _retryMessage(
+                          'تعذر تحميل سجل التدقيق.',
+                          () => setState(() {
+                            _memberEvents =
+                                _repository.listMemberEvents(selectedId!);
+                          }),
+                        );
                       }
                       final events = eventSnapshot.data ?? [];
                       if (events.isEmpty) {
@@ -876,7 +909,12 @@ class _OrganizationManagementPageState extends State<OrganizationManagementPage>
                       return const LinearProgressIndicator();
                     }
                     if (invitationSnapshot.hasError) {
-                      return const Text('لا يمكن عرض الدعوات بهذه الصلاحية.');
+                      return _retryMessage(
+                        'تعذر تحميل الدعوات بهذه الصلاحية.',
+                        () => setState(() {
+                          _invitations = _repository.listInvitations(selectedId!);
+                        }),
+                      );
                     }
                     final invitations = invitationSnapshot.data ?? [];
                     if (invitations.isEmpty) {
