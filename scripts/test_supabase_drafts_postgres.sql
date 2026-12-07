@@ -1476,7 +1476,7 @@ select count(*) = 1 as manager_can_create_branch_supplier
 \if :manager_can_create_branch_supplier
   \echo "PASS: manager can create a supplier in the assigned branch"
 \else
-  \\echo "FAIL: manager supplier creation was denied"
+  \echo "FAIL: manager supplier creation was denied"
   \quit 1
 \endif
 
