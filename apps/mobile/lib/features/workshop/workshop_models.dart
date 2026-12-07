@@ -247,8 +247,6 @@ class InventoryPart {
   factory InventoryPart.fromJson(Map<String, dynamic> json) {
     final quantity = json['quantity'];
     final reorderLevel = json['reorder_level'];
-    final name = json['name'];
-    final sku = json['sku'];
     if (quantity is! int || quantity < 0 || quantity > 2147483647) {
       throw const FormatException('رصيد المخزون خارج النطاق المسموح.');
     }
@@ -257,19 +255,15 @@ class InventoryPart {
         reorderLevel > 2147483647) {
       throw const FormatException('حد إعادة الطلب خارج النطاق المسموح.');
     }
-    if (name is! String || name.trim().isEmpty || name.length > 180) {
-      throw const FormatException('اسم صنف المخزون غير صالح.');
-    }
-    if (sku != null && sku is! String) {
-      throw const FormatException('رمز الصنف غير صالح.');
-    }
     return InventoryPart(
-      id: json['id'] as String,
-      ownerId: json['owner_id'] as String,
-      name: name,
+      id: _WorkshopJson.requiredText(json, 'id', maxLength: 64),
+      ownerId: _WorkshopJson.requiredText(
+        json, 'owner_id', maxLength: 64,
+      ),
+      name: _WorkshopJson.requiredText(json, 'name', maxLength: 180),
       quantity: quantity,
       reorderLevel: reorderLevel,
-      sku: sku as String?,
+      sku: _WorkshopJson.optionalText(json, 'sku', maxLength: 100),
     );
   }
 }
