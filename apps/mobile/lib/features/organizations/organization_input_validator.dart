@@ -31,8 +31,6 @@ class OrganizationInputValidator {
 
   /// Validates identifiers for tables whose primary keys are UUIDs.
   /// This is input validation only; backend authorization remains mandatory.
-  /// Validates identifiers for tables whose primary keys are UUIDs.
-  /// This is input validation only; backend authorization remains mandatory.
   static String uuid(String value, {String field = 'id'}) {
     final normalized = id(value, field: field).toLowerCase();
     final match = RegExp(
