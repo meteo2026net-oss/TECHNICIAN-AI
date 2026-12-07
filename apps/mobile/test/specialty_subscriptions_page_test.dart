@@ -36,7 +36,7 @@ void main() {
 
     testWidgets('refreshes subscription data when organization changes',
         (tester) async {
-      const first = SpecialtySubscription(
+      final first = SpecialtySubscription(
         id: 'sub-1',
         organizationId: '00000000-0000-4000-8000-000000000001',
         subscriberUserId: 'user-1',
@@ -45,7 +45,7 @@ void main() {
         startsAt: DateTime.utc(2026, 1, 2),
         endsAt: DateTime.utc(2027, 1, 2),
       );
-      const second = SpecialtySubscription(
+      final second = SpecialtySubscription(
         id: 'sub-2',
         organizationId: '00000000-0000-4000-8000-000000000002',
         subscriberUserId: 'user-1',
