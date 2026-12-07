@@ -175,6 +175,57 @@ def main() -> None:
         ):
             fail(f"operational scope RPC: public SECURITY INVOKER wrapper missing for {routine}")
 
+    for routine, required in (
+        ("create_workshop_invoice_scoped", (
+            r"security\s+definer", r"set\s+search_path\s*=\s*''",
+            r"auth\.uid\(\)", r"can_access_org_branch",
+            r"organization_id\s*=\s*p_organization_id",
+            r"branch_id\s*=\s*p_branch_id",
+            r"insert\s+into\s+public\.workshop_invoices",
+        )),
+        ("record_invoice_payment_scoped", (
+            r"security\s+definer", r"set\s+search_path\s*=\s*''",
+            r"auth\.uid\(\)", r"can_access_org_branch",
+            r"for\s+update", r"payment exceeds invoice balance",
+            r"insert\s+into\s+public\.invoice_payments",
+            r"update\s+public\.workshop_invoices",
+        )),
+        ("void_workshop_invoice_scoped", (
+            r"security\s+definer", r"set\s+search_path\s*=\s*''",
+            r"auth\.uid\(\)", r"can_access_org_branch",
+            r"for\s+update", r"invoice_payments",
+            r"update\s+public\.workshop_invoices",
+        )),
+        ("create_workshop_expense_scoped", (
+            r"security\s+definer", r"set\s+search_path\s*=\s*''",
+            r"auth\.uid\(\)", r"can_access_org_branch",
+            r"organization_id\s*=\s*p_organization_id",
+            r"branch_id\s*=\s*p_branch_id",
+            r"insert\s+into\s+public\.workshop_expenses",
+        )),
+        ("get_workshop_financial_summary_scoped", (
+            r"security\s+definer", r"set\s+search_path\s*=\s*''",
+            r"auth\.uid\(\)", r"can_access_org_branch",
+            r"organization_id\s*=\s*p_organization_id",
+            r"branch_id\s*=\s*p_branch_id",
+            r"jsonb_build_object",
+        )),
+    ):
+        body = re.search(
+            rf"create\s+or\s+replace\s+function\s+private\.{routine}[\s\S]*?\$\$;",
+            scoped_status_rpc, re.I,
+        )
+        if not body:
+            fail(f"operational scope RPC: {routine} is missing")
+        for pattern in required:
+            if not re.search(pattern, body.group(0), re.I | re.S):
+                fail(f"operational scope RPC: {routine} missing required guard {pattern}")
+        if not re.search(
+            rf"create\s+or\s+replace\s+function\s+public\.{routine}[\s\S]*?security\s+invoker",
+            scoped_status_rpc, re.I | re.S,
+        ):
+            fail(f"operational scope RPC: public SECURITY INVOKER wrapper missing for {routine}")
+
     operational_scope = drafts["operational_scope"]
     operational_scope_lower = operational_scope.lower()
     for legacy_name in (
