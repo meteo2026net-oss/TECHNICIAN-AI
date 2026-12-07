@@ -1030,3 +1030,43 @@ select count(*) = 0 as no_legacy_customer_owner_policies
 \endif
 
 select 'PASS: operational organization/branch RLS policy integration tests completed' as result;
+
+
+-- Assert that the complete operational surface is RLS-enabled and has a
+-- branch-aware SELECT policy, not only the customer table used above.
+select count(*) = 13 as all_operational_tables_have_rls
+  from pg_class c
+  join pg_namespace n on n.oid = c.relnamespace
+ where n.nspname = 'public'
+   and c.relname = any(array[
+     'customers','work_orders','work_order_status_history','parts_inventory',
+     'customer_devices','inventory_movements','workshop_suppliers',
+     'purchase_orders','purchase_order_lines','purchase_order_receipts',
+     'workshop_invoices','invoice_payments','workshop_expenses'
+   ])
+   and c.relrowsecurity
+\gset
+\if :all_operational_tables_have_rls
+  \echo "PASS: RLS is enabled on all 13 operational tables"
+\else
+  \echo "FAIL: one or more operational tables lack RLS"
+  \quit 1
+\endif
+
+select count(*) = 13 as all_operational_tables_have_scope_read_policy
+  from pg_policies
+ where schemaname = 'public'
+   and tablename = any(array[
+     'customers','work_orders','work_order_status_history','parts_inventory',
+     'customer_devices','inventory_movements','workshop_suppliers',
+     'purchase_orders','purchase_order_lines','purchase_order_receipts',
+     'workshop_invoices','invoice_payments','workshop_expenses'
+   ])
+   and policyname like '%scope_read'
+\gset
+\if :all_operational_tables_have_scope_read_policy
+  \echo "PASS: all 13 operational tables have branch-aware read policies"
+\else
+  \echo "FAIL: one or more operational tables lack a scoped read policy"
+  \quit 1
+\endif
