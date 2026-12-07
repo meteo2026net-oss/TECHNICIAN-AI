@@ -55,3 +55,9 @@ The ordered draft dependencies, PostgreSQL CI checks, and hosted deployment gate
 The organization model draft now includes `specialty_preferences`, a per-user/per-organization selection independent from paid entitlements. The Flutter workshop loads and saves these selections through authenticated self-scoped RPCs. The private routines require an active membership, validate the catalog identifiers, pin an empty `search_path`, and expose only SECURITY INVOKER wrappers. The table itself has no direct client grants; selecting a specialty never creates a subscription or unlocks paid features. PostgreSQL CI tests verify save, reload, clear, RPC-only table access, and separation from the paid entitlement check.
 
 This remains a schema draft and has not been deployed to Supabase. Add it through the ordered organization migration only after the dedicated staging project is provisioned and reviewed.
+
+
+## آخر تحقق CI — 7 ديسمبر 2026
+CI [#47841442115](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47841442115) اجتاز PostgreSQL 16 المؤقت وSQL guard وFlutter Analyze/Tests وبناء حزم Android الثلاث. يتضمن هذا التحقق RPC محمية لإنشاء فروع المؤسسة بدلاً من INSERT مباشر من الهاتف.
+
+**هذا لا يعني أن Backend مستضاف قد نُشر.** فحص قائمة المشاريع المتصلة لا يزال يُظهر مشروع Meteorology Science Academy فقط، وهو غير نشط ولا يجوز إعادة استخدامه. لا يوجد مشروع مخصص نشط لـ TECHNICIAN-AI، وجميع ملفات `schema/` لا تزال مسودات. لا تُمرر مفاتيح service_role إلى تطبيق Flutter.
