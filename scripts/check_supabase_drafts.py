@@ -1242,6 +1242,15 @@ def main() -> None:
         fail("organizations: direct specialty subscription write policies are forbidden")
 
 
+    # Keep exactly one authoritative entitlement implementation and wrapper.
+    for schema_name in ("private", "public"):
+        count = len(re.findall(
+            rf"create\\s+or\\s+replace\\s+function\\s+{schema_name}\\.has_active_specialty_entitlement\\s*\\(",
+            organizations, re.I,
+        ))
+        if count != 1:
+            fail(f"organizations: expected one {schema_name} specialty entitlement function, found {count}")
+
     # Specialty preferences are self-service defaults, never subscription entitlements.
     preferences_table = re.search(
         r"create\s+table\s+if\s+not\s+exists\s+public\.specialty_preferences[\s\S]*?;",
