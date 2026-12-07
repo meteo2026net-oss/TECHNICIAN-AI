@@ -252,12 +252,18 @@ class OrganizationRepository {
     final normalizedName =
         OrganizationInputValidator.name(name, maxLength: 120);
     final normalizedCode = OrganizationInputValidator.branchCode(code);
-    final row = await _client.from('branches').insert({
-      'organization_id': scopeId,
-      'name': normalizedName,
-      'code': normalizedCode,
-    }).select('id, organization_id, name, code, is_default').single();
-    return OrganizationBranch.fromJson(row);
+    final result = await _client.rpc(
+      'create_organization_branch',
+      params: {
+        'p_organization_id': scopeId,
+        'p_name': normalizedName,
+        'p_code': normalizedCode,
+      },
+    );
+    if (result is! Map) {
+      throw StateError('لم يُرجع الخادم بيانات الفرع المنشأ.');
+    }
+    return OrganizationBranch.fromJson(Map<String, dynamic>.from(result));
   }
 
   Future<List<OrganizationMember>> listMembers(String organizationId) async {
