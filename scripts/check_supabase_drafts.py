@@ -1244,58 +1244,58 @@ def main() -> None:
 
     # Specialty preferences are self-service defaults, never subscription entitlements.
     preferences_table = re.search(
-        r"create\\s+table\\s+if\\s+not\\s+exists\\s+public\\.specialty_preferences[\\s\\S]*?;",
+        r"create\s+table\s+if\s+not\s+exists\s+public\.specialty_preferences[\s\S]*?;",
         organizations, re.I,
     )
     if not preferences_table:
         fail("organizations: specialty preference table missing")
     for pattern, message in (
-        (r"primary\\s+key\\s*\\(\\s*organization_id\\s*,\\s*user_id\\s*,\\s*specialty_id\\s*\\)", "specialty preferences must be unique per member, organization and specialty"),
-        (r"references\\s+public\\.organization_members\\s*\\(\\s*organization_id\\s*,\\s*user_id\\s*\\)", "specialty preferences must reference an organization member"),
-        (r"alter\\s+table\\s+public\\.specialty_preferences\\s+enable\\s+row\\s+level\\s+security", "specialty preferences must enable RLS"),
+        (r"primary\s+key\s*\(\s*organization_id\s*,\s*user_id\s*,\s*specialty_id\s*\)", "specialty preferences must be unique per member, organization and specialty"),
+        (r"references\s+public\.organization_members\s*\(\s*organization_id\s*,\s*user_id\s*\)", "specialty preferences must reference an organization member"),
+        (r"alter\s+table\s+public\.specialty_preferences\s+enable\s+row\s+level\s+security", "specialty preferences must enable RLS"),
     ):
         if not re.search(pattern, organizations, re.I | re.S):
             fail(message)
     for function_name, signature in (
         ("get_my_specialty_preferences", r"uuid"),
-        ("set_my_specialty_preferences", r"uuid\\s*,\\s*text\\[\\]"),
+        ("set_my_specialty_preferences", r"uuid\s*,\s*text\[\]"),
     ):
         function = re.search(
-            rf"create\\s+or\\s+replace\\s+function\\s+private\\.{function_name}\\s*\\([\\s\\S]*?\\$\\$;|"
-            rf"create\\s+or\\s+replace\\s+function\\s+private\\.{function_name}\\s*\\([\\s\\S]*?end;'",
+            rf"create\s+or\s+replace\s+function\s+private\.{function_name}\s*\([\s\S]*?\$\$;|"
+            rf"create\s+or\s+replace\s+function\s+private\.{function_name}\s*\([\s\S]*?end;'",
             organizations, re.I,
         )
         if not function:
             fail(f"organizations: private {function_name} RPC missing")
         for pattern, message in (
-            (r"security\\s+definer", "specialty preference RPCs must be private SECURITY DEFINER"),
-            (r"set\\s+search_path\\s*=\\s*''", "specialty preference RPCs must pin an empty search_path"),
-            (r"auth\\.uid\\(\\)", "specialty preference RPCs must derive the caller from auth.uid()"),
-            (r"membership_status\\s*=\\s*''active''", "specialty preference RPCs must require active membership"),
+            (r"security\s+definer", "specialty preference RPCs must be private SECURITY DEFINER"),
+            (r"set\s+search_path\s*=\s*''", "specialty preference RPCs must pin an empty search_path"),
+            (r"auth\.uid\(\)", "specialty preference RPCs must derive the caller from auth.uid()"),
+            (r"membership_status\s*=\s*''active''", "specialty preference RPCs must require active membership"),
         ):
             if not re.search(pattern, function.group(0), re.I | re.S):
                 fail(f"{function_name}: {message}")
     for function_name, signature in (
         ("get_my_specialty_preferences", r"uuid"),
-        ("set_my_specialty_preferences", r"uuid\\s*,\\s*text\\[\\]"),
+        ("set_my_specialty_preferences", r"uuid\s*,\s*text\[\]"),
     ):
         if not re.search(
-            rf"create\\s+or\\s+replace\\s+function\\s+public\\.{function_name}[\\s\\S]*?security\\s+invoker",
+            rf"create\s+or\s+replace\s+function\s+public\.{function_name}[\s\S]*?security\s+invoker",
             organizations, re.I,
         ):
             fail(f"organizations: public SECURITY INVOKER wrapper missing for {function_name}")
         if not re.search(
-            rf"revoke\\s+all\\s+on\\s+function\\s+private\\.{function_name}\\s*\\(\\s*{signature}\\s*\\)\\s+from\\s+public\\s*,\\s*anon",
+            rf"revoke\s+all\s+on\s+function\s+private\.{function_name}\s*\(\s*{signature}\s*\)\s+from\s+public\s*,\s*anon",
             organizations, re.I,
         ):
             fail(f"organizations: PUBLIC/anon execution not revoked for {function_name}")
         if not re.search(
-            rf"grant\\s+execute\\s+on\\s+function\\s+private\\.{function_name}[\\s\\S]*?to\\s+authenticated",
+            rf"grant\s+execute\s+on\s+function\s+private\.{function_name}[\s\S]*?to\s+authenticated",
             organizations, re.I,
         ):
             fail(f"organizations: authenticated EXECUTE grant missing for {function_name}")
     if re.search(
-        r"grant\\s+(?:select|insert|update|delete|all\\s+privileges)[^;]*on\\s+public\\.specialty_preferences",
+        r"grant\s+(?:select|insert|update|delete|all\s+privileges)[^;]*on\s+public\.specialty_preferences",
         organizations, re.I | re.S,
     ):
         fail("organizations: specialty preferences must not expose direct table grants")
