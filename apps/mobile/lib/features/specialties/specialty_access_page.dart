@@ -141,6 +141,12 @@ class _SpecialtyAccessPageState extends State<SpecialtyAccessPage> {
             child: FutureBuilder<List<SpecialtyAccessStatus>>(
               future: _statuses,
               builder: (context, snapshot) {
+                // When the organization or selection changes, FutureBuilder
+                // retains the previous snapshot while the replacement future
+                // is pending. Hide old authorization results immediately.
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Center(child: CircularProgressIndicator());
+                }
                 if (snapshot.hasError) {
                   return Center(
                     child: Padding(
