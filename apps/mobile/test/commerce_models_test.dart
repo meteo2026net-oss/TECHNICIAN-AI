@@ -772,6 +772,85 @@ void main() {
       'due_at': null,
     };
 
+    test('rejects malformed supplier identity and oversized contact fields', () {
+      final supplier = {
+        'id': 'supplier-1',
+        'name': 'Parts supplier',
+        'phone': null,
+        'email': null,
+        'tax_number': null,
+        'notes': null,
+      };
+      expect(
+        () => WorkshopSupplier.fromJson({...supplier, 'id': 42}),
+        throwsFormatException,
+      );
+      expect(
+        () => WorkshopSupplier.fromJson({...supplier, 'name': ' '}),
+        throwsFormatException,
+      );
+      expect(
+        () => WorkshopSupplier.fromJson({...supplier, 'email': 'x' * 255}),
+        throwsFormatException,
+      );
+      expect(
+        () => WorkshopSupplier.fromJson({...supplier, 'notes': 'x' * 2001}),
+        throwsFormatException,
+      );
+    });
+
+    test('rejects malformed purchase order state and nested line values', () {
+      final order = {
+        'id': 'order-1',
+        'supplier_id': 'supplier-1',
+        'status': PurchaseOrderStatus.submitted,
+        'created_at': '2026-12-06T10:00:00Z',
+        'reference': null,
+        'notes': null,
+        'lines': [
+          {
+            'id': 'line-1',
+            'part_id': 'part-1',
+            'description': 'Screen',
+            'quantity': 3,
+            'unit_cost_minor': 1250,
+            'received_quantity': 1,
+          },
+        ],
+      };
+      expect(
+        () => PurchaseOrder.fromJson({...order, 'status': 'unknown'}),
+        throwsFormatException,
+      );
+      expect(
+        () => PurchaseOrder.fromJson({...order, 'lines': 'not-a-list'}),
+        throwsFormatException,
+      );
+      expect(
+        () => PurchaseOrder.fromJson({...order, 'lines': [42]}),
+        throwsFormatException,
+      );
+      final line = (order['lines'] as List).single as Map<String, dynamic>;
+      expect(
+        () => PurchaseOrder.fromJson({
+          ...order,
+          'lines': [{...line, 'quantity': 1.5}],
+        }),
+        throwsFormatException,
+      );
+      expect(
+        () => PurchaseOrder.fromJson({
+          ...order,
+          'lines': [{...line, 'received_quantity': 4}],
+        }),
+        throwsArgumentError,
+      );
+      expect(
+        () => PurchaseOrder.fromJson({...order, 'created_at': 'not-a-date'}),
+        throwsFormatException,
+      );
+    });
+
     test('rejects invoice totals that do not reconcile or exceed limits', () {
       expect(
         () => WorkshopInvoice.fromJson({...invoiceJson, 'total_minor': 1200}),
