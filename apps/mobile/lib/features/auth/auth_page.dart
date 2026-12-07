@@ -100,7 +100,8 @@ class _AuthPageState extends State<AuthPage> {
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 440),
-          child: ListView(
+          child: AutofillGroup(
+            child: ListView(
             padding: const EdgeInsets.all(24),
             shrinkWrap: true,
             children: [
@@ -173,6 +174,7 @@ class _AuthPageState extends State<AuthPage> {
                 Text(_message!, textAlign: TextAlign.center),
               ],
             ],
+            ),
           ),
         ),
       ),
