@@ -2,7 +2,7 @@
 
 منصة متعددة التخصصات لدعم الفنيين وإدارة الورش ومراكز الصيانة.
 
- > **الحالة الحالية (7 ديسمبر 2026):** تطبيق Flutter فعلي مع وحدات الورشة والعملاء والأجهزة وأوامر الصيانة والمخزون والمشتريات والفواتير والمدفوعات والمصروفات وإدارة المؤسسة والفروع والتخصصات. نجح [CI #782](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47803926666) بالكامل: SQL guard وPostgreSQL 16 وFlutter Analyze والاختبارات وبناء Android Debug APK وRelease Test APK وAAB. تشغيل #783 اجتاز Flutter Analyze والاختبارات وPostgreSQL، ووصل إلى بناء APK إصدار الاختبار. تشغيل #784 اجتاز Flutter Analyze والاختبارات وPostgreSQL ووصل إلى رفع APK Debug. تشغيل #785 اجتاز PostgreSQL وكان بناء APK Debug جارياً. أضيفت تحسينات تحقق بيانات الموردين وأوامر الشراء والتقارير المالية في commits #786–#789؛ تشغيلات #786 و#787 اجتازت SQL guard وPostgreSQL وكان تحليل Flutter جارياً، و#788 و#789 في قائمة الانتظار عند آخر تحقق. لا يوجد مشروع Supabase مخصص منشور حتى الآن، وحزم Android الحالية تجريبية التوقيع، لذلك التطبيق غير جاهز للإنتاج.
+ > **الحالة الحالية (7 ديسمبر 2026):** تطبيق Flutter فعلي مع وحدات الورشة والعملاء والأجهزة وأوامر الصيانة والمخزون والمشتريات والفواتير والمدفوعات والمصروفات وإدارة المؤسسة والفروع والتخصصات. نجحت [CI #805](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47810232281) بالكامل: SQL guard وPostgreSQL 16 وFlutter Analyze والاختبارات وبناء Android Debug APK وRelease Test APK وAAB. تشغيل #783 اجتاز Flutter Analyze والاختبارات وPostgreSQL، ووصل إلى بناء APK إصدار الاختبار. تشغيل #784 اجتاز Flutter Analyze والاختبارات وPostgreSQL ووصل إلى رفع APK Debug. تشغيل #785 اجتاز PostgreSQL وكان بناء APK Debug جارياً. أضيفت تحسينات تحقق بيانات الموردين وأوامر الشراء والتقارير المالية في commits #786–#789؛ تشغيلات #786 و#787 اجتازت SQL guard وPostgreSQL وكان تحليل Flutter جارياً، و#788 و#789 في قائمة الانتظار عند آخر تحقق. لا يوجد مشروع Supabase مخصص منشور حتى الآن، وحزم Android الحالية تجريبية التوقيع، لذلك التطبيق غير جاهز للإنتاج.
 
 ## القرارات المعتمدة
 - تطبيق الهاتف: Flutter.
@@ -69,10 +69,10 @@ docs/                 المعمارية وخارطة الطريق وحالة ا
 - RPCs scoped ذرية لحالات أوامر الصيانة، المخزون وصرف القطع، الفواتير والمدفوعات والمصروفات والملخص المالي، وأوامر الشراء والاستلام.
 - اختبارات PostgreSQL 16 مؤقتة لعزل الفروع والمؤسسات، وتدفقات متعددة الأعضاء، ومنع الدفع الزائد والاستلام الزائد ونقص المخزون.
 - GitHub Actions لتحليل Flutter والاختبارات وبناء APK Debug وRelease Test وAAB تجريبي.
-- [CI #802](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47808783484): أحدث نجاح كامل متحقق لتحليل Flutter واختباراته وPostgreSQL 16 وبناء APK Debug وRelease Test APK وAAB التجريبي.
+- [CI #805](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47810232281): أحدث نجاح كامل متحقق لتحليل Flutter واختباراته وPostgreSQL 16 وبناء APK Debug وRelease Test APK وAAB التجريبي.
 
 ### آخر دليل CI
-- [CI #802](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47808783484): اجتاز job `postgres-drafts` وjob `mobile` جميع الخطوات، بما فيها SQL guard وFlutter Analyze وFlutter Tests وبناء ورفع حزم Android الثلاث.
+- [CI #805](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47810232281): اجتاز job `postgres-drafts` وjob `mobile` جميع الخطوات، بما فيها SQL guard وFlutter Analyze وFlutter Tests وبناء ورفع حزم Android الثلاث.
 - هذه الملفات موقعة بمفاتيح اختبار، وليست إصدار إنتاج بمفتاح المالك.
 - [بيان ترتيب مسودات قاعدة البيانات](supabase/MIGRATION_MANIFEST.md) و[دليل النشر](supabase/DEPLOYMENT_RUNBOOK.md).
 
@@ -102,3 +102,11 @@ docs/                 المعمارية وخارطة الطريق وحالة ا
 - Artifacts #802: Debug APK 72,535,023 bytes؛ Release Test APK 24,860,754 bytes؛ Release Test AAB 43,461,481 bytes. الصلاحية حتى 21 ديسمبر 2026.
 - التنزيل من [CI #802](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47808783484). الحزم موقعة بمفتاح اختبار CI وليست إصدار إنتاج.
 - قاعدة Supabase ما زالت مسودات غير منشورة؛ لا توجد بيئة مستضافة متصلة بالتطبيق ولا اختبار E2E مستضاف.
+
+
+### تحقق أحدث — CI #804 و#805
+- اكتمل التشغيلان #804 و#805 بنجاح كامل؛ أُضيف تنسيق دقيق للمبالغ المالية دون floating-point، مع اختبارات للقيم الكبيرة والسالبة.
+- Artifacts #805: Debug APK 72,535,750 bytes؛ Release Test APK 24,858,913 bytes؛ Release Test AAB 43,462,074 bytes. تنتهي صلاحيتها في 21 ديسمبر 2026.
+- [فتح CI #805 وتنزيل حزم الاختبار](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47810232281).
+- تشغيل #806 و#807 يضيفان اختبار الحد الأدنى لـ BIGINT؛ اجتازا SQL guard وPostgreSQL وFlutter Analyze والاختبارات، وبناء Android جارٍ عند آخر تحقق.
+- جميع حزم CI موقعة بمفتاح اختبار، وليست إنتاجية. لا توجد قاعدة Supabase مستضافة مخصصة أو اختبارات E2E حية أو توقيع إنتاجي.
