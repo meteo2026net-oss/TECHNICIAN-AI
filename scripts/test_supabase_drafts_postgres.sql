@@ -1379,35 +1379,21 @@ select count(*) = 1 as manager_expense_written
   \quit 1
 \endif
 
+with scoped_summary as (
+  select public.get_workshop_financial_summary_scoped(
+    '2026-12-01T00:00:00Z',
+    '2027-01-01T00:00:00Z',
+    '30000000-0000-4000-8000-000000000003',
+    '40000000-0000-4000-8000-000000000004'
+  ) as data
+)
 select
-  (public.get_workshop_financial_summary_scoped(
-    '2026-12-01T00:00:00Z',
-    '2027-01-01T00:00:00Z',
-    '30000000-0000-4000-8000-000000000003',
-    '40000000-0000-4000-8000-000000000004'
-  )->>'invoiced_minor')::numeric = 2200
-  and
-  (public.get_workshop_financial_summary_scoped(
-    '2026-12-01T00:00:00Z',
-    '2027-01-01T00:00:00Z',
-    '30000000-0000-4000-8000-000000000003',
-    '40000000-0000-4000-8000-000000000004'
-  )->>'received_minor')::numeric = 900
-  and
-  (public.get_workshop_financial_summary_scoped(
-    '2026-12-01T00:00:00Z',
-    '2027-01-01T00:00:00Z',
-    '30000000-0000-4000-8000-000000000003',
-    '40000000-0000-4000-8000-000000000004'
-  )->>'outstanding_minor')::numeric = 1300
-  and
-  (public.get_workshop_financial_summary_scoped(
-    '2026-12-01T00:00:00Z',
-    '2027-01-01T00:00:00Z',
-    '30000000-0000-4000-8000-000000000003',
-    '40000000-0000-4000-8000-000000000004'
-  )->>'expenses_minor')::numeric = 250
+  (data->>'invoiced_minor')::numeric = 2200
+  and (data->>'received_minor')::numeric = 900
+  and (data->>'outstanding_minor')::numeric = 1300
+  and (data->>'expenses_minor')::numeric = 250
   as scoped_financial_summary_correct
+from scoped_summary
 \gset
 \if :scoped_financial_summary_correct
   \echo "PASS: financial summary aggregates only the selected branch"
