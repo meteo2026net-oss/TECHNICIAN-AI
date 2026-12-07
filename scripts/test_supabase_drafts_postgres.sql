@@ -78,6 +78,66 @@ values (
   'Independent main branch', 'INDEPENDENT', true
 );
 
+-- Specialty preferences persist per member and organization without granting paid access.
+select set_config('request.jwt.claim.sub',
+  '20000000-0000-4000-8000-000000000002', false);
+set role authenticated;
+select public.set_my_specialty_preferences(
+  '30000000-0000-4000-8000-000000000003',
+  array['hvac', 'smartphones']::text[]
+) = array['hvac', 'smartphones']::text[] as specialty_preferences_saved
+\gset
+\if :specialty_preferences_saved
+  \echo "PASS: technician saves an organization-scoped specialty preference list"
+\else
+  \echo "FAIL: specialty preference save did not return the persisted list"
+  \quit 1
+\endif
+select public.get_my_specialty_preferences(
+  '30000000-0000-4000-8000-000000000003'
+) = array['hvac', 'smartphones']::text[] as specialty_preferences_loaded
+\gset
+\if :specialty_preferences_loaded
+  \echo "PASS: technician reloads saved specialty preferences"
+\else
+  \echo "FAIL: specialty preferences were not persisted"
+  \quit 1
+\endif
+select not public.has_active_specialty_entitlement(
+  '30000000-0000-4000-8000-000000000003', 'hvac'
+) as preferences_do_not_grant_entitlement
+\gset
+\if :preferences_do_not_grant_entitlement
+  \echo "PASS: selecting a specialty does not create a paid entitlement"
+\else
+  \echo "FAIL: specialty preferences incorrectly granted entitlement"
+  \quit 1
+\endif
+select not has_table_privilege('authenticated', 'public.specialty_preferences', 'SELECT')
+   and not has_table_privilege('authenticated', 'public.specialty_preferences', 'INSERT')
+   and not has_table_privilege('authenticated', 'public.specialty_preferences', 'UPDATE')
+   and not has_table_privilege('authenticated', 'public.specialty_preferences', 'DELETE')
+  as specialty_preferences_rpc_only
+\gset
+\if :specialty_preferences_rpc_only
+  \echo "PASS: specialty preferences are accessible only through scoped RPCs"
+\else
+  \echo "FAIL: direct specialty preference table access was granted"
+  \quit 1
+\endif
+select public.set_my_specialty_preferences(
+  '30000000-0000-4000-8000-000000000003',
+  array[]::text[]
+) = array[]::text[] as specialty_preferences_cleared
+\gset
+\if :specialty_preferences_cleared
+  \echo "PASS: technician can clear their own specialty preferences"
+\else
+  \echo "FAIL: specialty preference clearing failed"
+  \quit 1
+\endif
+reset role;
+
 -- Simulate a staged rollout where some rows already carry one half of scope.
 alter table public.customers
   add column if not exists organization_id uuid,
