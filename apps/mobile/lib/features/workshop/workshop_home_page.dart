@@ -7,6 +7,7 @@ import '../organizations/organization_scope.dart';
 import '../commerce/commerce_management_page.dart';
 import '../commerce/commerce_repository.dart';
 import '../specialties/specialty_catalog_page.dart';
+import '../specialties/specialty_access_page.dart';
 import '../specialties/specialty_subscriptions_page.dart';
 import 'workshop_models.dart';
 import 'workshop_repository.dart';
@@ -1216,6 +1217,20 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
             tooltip: 'التخصصات الفنية (${_selectedSpecialtyIds.length} محدد)',
             onPressed: _openSpecialties,
             icon: const Icon(Icons.category_outlined),
+          ),
+          IconButton(
+            tooltip: 'صلاحيات التخصصات',
+            onPressed: _activeScope == null
+                ? null
+                : () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => SpecialtyAccessPage(
+                          organizationId: _activeScope!.organizationId,
+                          specialtyIds: _selectedSpecialtyIds.toList(),
+                        ),
+                      ),
+                    ),
+            icon: const Icon(Icons.security_outlined),
           ),
           IconButton(
             tooltip: 'اشتراكات التخصصات',
