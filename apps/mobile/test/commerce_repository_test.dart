@@ -19,7 +19,7 @@ void main() {
   tearDown(() => client.dispose());
 
 
-  test('scoped financial and inventory mutations fail closed until scoped RPCs exist', () {
+  test('scoped finance RPCs require authentication while purchasing remains gated', () {
     final scoped = CommerceRepository(
       client,
       scope: const OrganizationOperationalScope(
@@ -67,7 +67,7 @@ void main() {
         subtotalMinor: 1000,
         taxMinor: 100,
       ),
-      throwsA(isA<UnsupportedError>()),
+      throwsA(isA<AuthException>()),
     );
     expect(
       scoped.recordInvoicePayment(
@@ -75,7 +75,7 @@ void main() {
         amountMinor: 100,
         method: 'cash',
       ),
-      throwsA(isA<UnsupportedError>()),
+      throwsA(isA<AuthException>()),
     );
     expect(
       scoped.createExpense(
@@ -83,14 +83,14 @@ void main() {
         description: 'Replacement component',
         amountMinor: 100,
       ),
-      throwsA(isA<UnsupportedError>()),
+      throwsA(isA<AuthException>()),
     );
     expect(
       scoped.getFinancialSummary(
         fromInclusive: DateTime.utc(2026, 12, 1),
         toExclusive: DateTime.utc(2027, 1, 1),
       ),
-      throwsA(isA<UnsupportedError>()),
+      throwsA(isA<AuthException>()),
     );
     expect(
       scoped.submitPurchaseOrder('ffffffff-aaaa-4bbb-8ccc-dddddddddddd'),
@@ -102,7 +102,7 @@ void main() {
     );
     expect(
       scoped.voidInvoice('cccccccc-dddd-4eee-8fff-aaaaaaaaaaaa'),
-      throwsA(isA<UnsupportedError>()),
+      throwsA(isA<AuthException>()),
     );
   });
 
