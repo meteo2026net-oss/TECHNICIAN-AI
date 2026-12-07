@@ -23,7 +23,7 @@ class AppConfig {
         supabasePublishableKey == supabasePublishableKey.trim() &&
         supabasePublishableKey.startsWith(publishablePrefix) &&
         supabasePublishableKey.length > publishablePrefix.length &&
-        !supabasePublishableKey.contains(RegExp(r'\\s'));
+        !supabasePublishableKey.contains(RegExp(r'\s'));
     return validProjectUrl && validPublishableKey;
   }
 
