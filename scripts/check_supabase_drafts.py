@@ -1356,6 +1356,45 @@ def main() -> None:
     ):
         fail("commerce client: expense creation must use the trusted RPC")
     
+    # Audit every declared routine, not only the handful of RPCs covered by
+    # feature-specific assertions above. Private SECURITY DEFINER routines are
+    # privileged entry points and must always pin search_path, derive identity
+    # from auth.uid(), and have explicit least-privilege EXECUTE grants.
+    function_start = re.compile(
+        r"^\\s*create\\s+(?:or\\s+replace\\s+)?function\\s+"
+        r"((?:private|public)\\.[a-z_][a-z0-9_]*)\\s*\\(",
+        re.I | re.M,
+    )
+    for name, sql in drafts.items():
+        starts = list(function_start.finditer(sql))
+        for index, match in enumerate(starts):
+            function_name = match.group(1).lower()
+            end = starts[index + 1].start() if index + 1 < len(starts) else len(sql)
+            function_segment = sql[match.start():end]
+            if function_name.startswith("public.") and re.search(
+                r"security\\s+definer", function_segment, re.I
+            ):
+                fail(f"{name}: public routine {function_name} must not be SECURITY DEFINER")
+            if not function_name.startswith("private.") or not re.search(
+                r"security\\s+definer", function_segment, re.I
+            ):
+                continue
+            checks = (
+                (r"set\\s+search_path\\s*=\\s*''", "must pin an empty search_path"),
+                (r"auth\\.uid\\s*\\(", "must derive the caller from auth.uid()"),
+                (
+                    rf"revoke\\s+all\\s+on\\s+function\\s+{re.escape(function_name)}\\s*\\([\\s\\S]*?\\)\\s+from\\s+public\\s*,\\s*anon\\s*;",
+                    "must revoke default PUBLIC/anon execution",
+                ),
+                (
+                    rf"grant\\s+execute\\s+on\\s+function\\s+{re.escape(function_name)}\\s*\\([\\s\\S]*?\\)\\s+to\\s+authenticated\\s*;",
+                    "must grant EXECUTE only to authenticated",
+                ),
+            )
+            for pattern, message in checks:
+                if not re.search(pattern, function_segment, re.I | re.S):
+                    fail(f"{name}: private SECURITY DEFINER {function_name} {message}")
+
     print("PASS: SQL draft guardrails verified, including atomic commerce RPC invariants (static checks only; not a PostgreSQL, concurrency, or live RLS test).")
 
 if __name__ == "__main__":
