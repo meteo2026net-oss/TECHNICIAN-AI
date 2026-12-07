@@ -1053,6 +1053,7 @@
 - أضيفت حالات تحميل وخطأ وإعادة محاولة وحالة فارغة، مع توضيح أن الشاشة للعرض فقط وأن اختيار التخصص لا يمنح اشتراكاً، وأن قرار السماح يبقى خادمياً.
 - أضيف مدخل إلى الشاشة من شريط أدوات الورشة، وأضيفت اختبارات واجهة لحالتي الاشتراك النشط وعدم وجود اشتراكات.
 - [CI #747](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47727675585): نجح فحص SQL guard وتحليل Flutter واختباراته؛ بناء Android ما زال قيد التنفيذ عند آخر تحقق.
-- [CI #751](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47727746923): نجح SQL guard؛ كانت اختبارات PostgreSQL 16 وتحليل Flutter قيد التنفيذ عند آخر تحقق.
+- [CI #751](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47727746923): نجح SQL guard وPostgreSQL 16 وتحليل Flutter واختباراته؛ كان بناء Android Debug قيد التنفيذ عند آخر تحقق.
+- [CI #752](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47727886560): نجح PostgreSQL 16 وSQL guard وتحليل Flutter واختباراته؛ كان بناء Android Debug قيد التنفيذ عند آخر تحقق.
 - أزيل تعريف مكرر وأضعف لـ `has_active_specialty_entitlement` من مسودة المؤسسة، وأضيف فحص ثابت يرفض تكرار تنفيذ RPC الخاص بالاستحقاق. بقيت الوظيفة المعتمدة تتحقق من هوية المستخدم والعضوية النشطة ومعرف التخصص وحالة الاشتراك وتواريخه.
 - **الحدود:** الشاشة تعرض الاشتراكات المسجلة فقط؛ لا يوجد مزود دفع أو تدفق شراء/تجديد منشور. لا تزال مسودات SQL غير منشورة في Supabase.
