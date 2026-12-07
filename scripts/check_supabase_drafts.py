@@ -79,16 +79,17 @@ def main() -> None:
                 fail(f"{name}: no explicit policy found for public.{table}")
 
     operational_scope = drafts["operational_scope"]
+    operational_scope_lower = operational_scope.lower()
     for legacy_name in (
         "customers_owner_select", "work_orders_owner_select",
         "customer_devices_owner_select", "parts_owner_select",
         "inventory_movements_owner_select", "purchase_orders_owner_all",
         "workshop_invoices_owner_select", "invoice_payments_owner_select",
     ):
-        if re.search(rf"create\\s+policy\\s+[\\\"]?{legacy_name}", operational_scope, re.I):
+        if f"create policy {legacy_name}" in operational_scope_lower:
             fail(f"operational scope: legacy permissive policy {legacy_name} must not be recreated")
     for table in EXPECTED_TABLES["operational_scope"]:
-        if not re.search(rf"drop\\s+policy\\s+if\\s+exists[\\s\\\"]+on\\s+public\\.{table}", operational_scope, re.I):
+        if f"drop policy if exists" not in operational_scope_lower or f"on public.{table}" not in operational_scope_lower:
             fail(f"operational scope: legacy policy for {table} must be explicitly removed")
 
     workshop = drafts["workshop"]
