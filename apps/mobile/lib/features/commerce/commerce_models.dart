@@ -67,7 +67,7 @@ abstract final class _CommerceJson {
     if (value is! String) {
       throw FormatException('تاريخ غير صالح: $key.');
     }
-    final datePrefix = RegExp(r'^(\\d{4})-(\\d{2})-(\\d{2})(?:$|[Tt ])')
+    final datePrefix = RegExp(r'^(\d{4})-(\d{2})-(\d{2})(?:$|[Tt ])')
         .firstMatch(value);
     if (datePrefix == null) {
       throw FormatException('تاريخ غير صالح: $key.');
