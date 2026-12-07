@@ -83,7 +83,7 @@ class SetupRequiredPage extends StatelessWidget {
                 style: Theme.of(context).textTheme.titleLarge,
               ),
               const SizedBox(height: 8),
-              const Text(
+              Text(
                 initializationFailed
                     ? 'فشل تهيئة إعدادات Supabase. تحقق من رابط المشروع ومفتاح Publishable ثم أعد بناء التطبيق. لا تضع مفاتيح Secret أو Service Role داخل التطبيق.'
                     : 'أضف عنوان Supabase ومفتاح Publishable عبر '
