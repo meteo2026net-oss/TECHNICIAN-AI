@@ -605,7 +605,7 @@ class _CommerceManagementPageState extends State<CommerceManagementPage> {
         taxMinor: taxMinor,
         dueAt: values['dueAt']!.isEmpty
             ? null
-            : DateTime.parse(values['dueAt']!),
+            : CommerceInputValidator.parseDateOnly(values['dueAt']!),
       );
       if (mounted) {
         _refresh();
