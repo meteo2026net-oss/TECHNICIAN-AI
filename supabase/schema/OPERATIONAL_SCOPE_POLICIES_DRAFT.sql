@@ -10,6 +10,22 @@
 
 begin;
 
+-- RLS is already enabled by the base schema; repeat explicitly so this
+-- transition draft is self-auditing and cannot silently omit a protected table.
+alter table public.customers enable row level security;
+alter table public.work_orders enable row level security;
+alter table public.work_order_status_history enable row level security;
+alter table public.customer_devices enable row level security;
+alter table public.parts_inventory enable row level security;
+alter table public.inventory_movements enable row level security;
+alter table public.workshop_suppliers enable row level security;
+alter table public.purchase_orders enable row level security;
+alter table public.purchase_order_lines enable row level security;
+alter table public.purchase_order_receipts enable row level security;
+alter table public.workshop_invoices enable row level security;
+alter table public.invoice_payments enable row level security;
+alter table public.workshop_expenses enable row level security;
+
 -- Remove every known owner-based policy. PostgreSQL ORs permissive policies,
 -- so leaving even one broad legacy policy would defeat the scoped policy.
 drop policy if exists "customers_owner_select" on public.customers;
