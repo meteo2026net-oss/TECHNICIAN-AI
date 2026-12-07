@@ -49,3 +49,9 @@ All of these SQL files remain design drafts tested in ephemeral CI PostgreSQL. T
 ## Migration handoff manifest
 
 The ordered draft dependencies, PostgreSQL CI checks, and hosted deployment gates are tracked in [`MIGRATION_MANIFEST.md`](./MIGRATION_MANIFEST.md). This is not yet a timestamped Supabase migration set; no live project has been provisioned or changed.
+
+
+## Organization-scoped specialty preferences
+The organization model draft now includes `specialty_preferences`, a per-user/per-organization selection independent from paid entitlements. The Flutter workshop loads and saves these selections through authenticated self-scoped RPCs. The private routines require an active membership, validate the catalog identifiers, pin an empty `search_path`, and expose only SECURITY INVOKER wrappers. The table itself has no direct client grants; selecting a specialty never creates a subscription or unlocks paid features. PostgreSQL CI tests verify save, reload, clear, RPC-only table access, and separation from the paid entitlement check.
+
+This remains a schema draft and has not been deployed to Supabase. Add it through the ordered organization migration only after the dedicated staging project is provisioned and reviewed.
