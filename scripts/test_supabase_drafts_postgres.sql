@@ -1100,7 +1100,7 @@ insert into public.work_orders (
   'Technician-created repair for shared customer'
 )
 returning id as technician_work_order_id
-\\gset
+\gset
 select count(*) = 1 as technician_can_read_cross_creator_work_order
   from public.work_orders
  where id = :'technician_work_order_id'
