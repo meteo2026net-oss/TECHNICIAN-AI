@@ -67,6 +67,20 @@ abstract final class _CommerceJson {
     if (value is! String) {
       throw FormatException('تاريخ غير صالح: $key.');
     }
+    final datePrefix = RegExp(r'^(\\d{4})-(\\d{2})-(\\d{2})(?:$|[Tt ])')
+        .firstMatch(value);
+    if (datePrefix == null) {
+      throw FormatException('تاريخ غير صالح: $key.');
+    }
+    final year = int.parse(datePrefix.group(1)!);
+    final month = int.parse(datePrefix.group(2)!);
+    final day = int.parse(datePrefix.group(3)!);
+    final calendarDate = DateTime.utc(year, month, day);
+    if (calendarDate.year != year ||
+        calendarDate.month != month ||
+        calendarDate.day != day) {
+      throw FormatException('تاريخ غير صالح: $key.');
+    }
     try {
       return DateTime.parse(value);
     } on FormatException {
