@@ -188,7 +188,7 @@ create or replace function private.create_organization_branch(
   p_organization_id uuid, p_name text, p_code text default null
 )
 returns jsonb language plpgsql security definer set search_path = ''
-as $
+as $$
 declare
   v_actor uuid := auth.uid();
   v_role text;
@@ -227,7 +227,7 @@ begin
     'name', v_branch.name, 'code', v_branch.code, 'is_default', v_branch.is_default
   );
 end;
-$;
+$$;
 revoke all on function private.create_organization_branch(uuid, text, text) from public, anon;
 grant execute on function private.create_organization_branch(uuid, text, text) to authenticated;
 
@@ -235,9 +235,9 @@ create or replace function public.create_organization_branch(
   p_organization_id uuid, p_name text, p_code text default null
 )
 returns jsonb language sql security invoker set search_path = ''
-as $
+as $$
   select private.create_organization_branch(p_organization_id, p_name, p_code);
-$;
+$$;
 revoke all on function public.create_organization_branch(uuid, text, text) from public, anon;
 grant execute on function public.create_organization_branch(uuid, text, text) to authenticated;
 
