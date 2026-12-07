@@ -106,3 +106,11 @@
 - في [#599](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47713264460)، اجتاز PostgreSQL اختبار أن مدير مؤسسة ثانية يرى سجل تدقيق الفروع داخل مؤسسته ولا يرى سجل المؤسسة الأولى. اجتاز Flutter Analyze واختبارات Flutter أيضاً؛ كان بناء Android ما يزال جارياً عند آخر تحقق.
 - في [#600](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47713344116)، اجتاز PostgreSQL اختبارات أوسع لعزل المدير بين مؤسستين: قراءة عضويات المؤسسة وتعيينات الفروع وسجل التدقيق داخل مؤسسته، ورفض رؤية أي منها في المؤسسة الأخرى. كان Flutter Analyze والاختبارات والبناء قيد التنفيذ عند آخر تحقق.
 - يختبر ذلك RLS لثلاثة جداول تنظيمية فقط: `organization_members` و`branch_members` و`branch_member_events`. لا يعني أن جداول الورشة والتجارة أصبحت معزولة بعد.
+
+
+## تحديث حاسم: إنشاء الفروع أصبح عبر RPC محمية — 2026-12-07
+- **استُبدل الاستنتاج رقم 2 أعلاه ولم يعد وصف INSERT المباشر صحيحاً على HEAD الحالي.** أزال التعديل منح INSERT المباشر على `public.branches` وسياسة الإدراج المباشر، وربط `OrganizationRepository.createBranch` بالواجهة العامة `create_organization_branch`.
+- الدالة الداخلية `private.create_organization_branch` تستخدم `SECURITY DEFINER` داخل مخطط غير مكشوف، وتثبت `search_path = ''`، وتستمد هوية المنفذ من `auth.uid()`، وتتحقق من عضوية نشطة ودور owner/admin قبل الإدراج. الواجهة العامة `SECURITY INVOKER` والمنح مقيدة بـ authenticated.
+- أضيف اختبار PostgreSQL لقبول المالك النشط ورفض الفني، واختبار Flutter لغياب الجلسة، وحاجز static guard يمنع عودة INSERT المباشر.
+- تحقق ذلك في CI [#47841442115](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47841442115) على commit `233fc9b67cd31048c1030632a2f3c8b41bd8c127`: نجح PostgreSQL 16، SQL guard، Flutter Analyze، Flutter Tests، وبناء Debug APK وRelease test APK وRelease test AAB.
+- **ما لا يتغير:** الدالة ما زالت في مسودة SQL ولم تُنشر إلى Supabase. نجاح PostgreSQL المؤقت لا يثبت تشغيلها على Supabase حي، ولا يغلق اختبار RLS متعدد الحسابات أو بوابة النشر.
