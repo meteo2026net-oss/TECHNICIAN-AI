@@ -39,9 +39,9 @@ abstract final class _CommerceJson {
     bool allowZero = true,
   }) {
     final value = json[key];
-    if (value is! num ||
-        !value.isFinite ||
-        value != value.toInt() ||
+    // Monetary minor units must arrive as exact integers. Accepting a double
+    // such as 9007199254740993.0 can silently lose precision before validation.
+    if (value is! int ||
         value < (allowZero ? 0 : 1) ||
         value > maxSafeMinor) {
       throw FormatException('قيمة مالية غير صالحة: $key.');
@@ -608,11 +608,9 @@ class WorkshopFinancialReport {
 
   static int _readMinor(Map<String, dynamic> json, String key) {
     final value = json[key];
-    if (value is! num ||
-        !value.isFinite ||
-        value < 0 ||
-        value > _maxSafeMinor ||
-        value != value.toInt()) {
+    // PostgreSQL BIGINT values must be decoded as exact integers, never
+    // rounded floating-point values.
+    if (value is! int || value < 0 || value > _maxSafeMinor) {
       throw FormatException('قيمة مالية غير صالحة في التقرير: $key.');
     }
     return value.toInt();
