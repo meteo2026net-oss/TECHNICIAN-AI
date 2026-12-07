@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'commerce_input_validator.dart';
 import 'commerce_models.dart';
 import '../workshop/workshop_models.dart';
+import '../organizations/organization_scope.dart';
 
 /// Supabase access for purchasing and workshop accounting.
 ///
@@ -11,9 +12,38 @@ import '../workshop/workshop_models.dart';
 /// They are unavailable until those drafts are reviewed and deployed to the
 /// dedicated TECHNICIAN AI Supabase project.
 class CommerceRepository {
-  CommerceRepository(this._client);
+  CommerceRepository(this._client, {this.scope});
 
   final SupabaseClient _client;
+  final OrganizationOperationalScope? scope;
+
+  Map<String, dynamic> _withScope(Map<String, dynamic> values) {
+    final active = scope;
+    if (active == null) return values;
+    return {
+      ...values,
+      'organization_id': active.organizationId,
+      'branch_id': active.branchId,
+    };
+  }
+
+  void _requireLegacyRpcScope() {
+    if (scope != null) {
+      throw UnsupportedError(
+        'هذه العملية تتطلب نشر إصدار RPC يتحقق من المؤسسة والفرع النشطين.',
+      );
+    }
+  }
+
+  dynamic _applyScope(dynamic query) {
+    final active = scope;
+    if (active != null) {
+      return query
+          .eq('organization_id', active.organizationId)
+          .eq('branch_id', active.branchId);
+    }
+    return query.eq('owner_id', _ownerId);
+  }
 
   void _requireAuthenticated() {
     if (_client.auth.currentUser?.id == null) {
@@ -36,6 +66,7 @@ class CommerceRepository {
     final lineId = CommerceInputValidator.uuid(
       purchaseOrderLineId, 'purchaseOrderLineId');
     CommerceInputValidator.positiveIntegerQuantity(quantity, 'quantity');
+    _requireLegacyRpcScope();
     _requireAuthenticated();
     return await _client.rpc('receive_purchase_order_line', params: {
       'p_purchase_order_line_id': lineId,
@@ -55,6 +86,7 @@ class CommerceRepository {
     }
     CommerceInputValidator.positiveIntegerQuantity(quantity, 'quantity');
     final validatedNote = _optionalText(note, 500);
+    _requireLegacyRpcScope();
     _requireAuthenticated();
     return await _client.rpc('record_inventory_movement', params: {
       'p_part_id': validatedPartId,
@@ -69,11 +101,12 @@ class CommerceRepository {
   ) async {
     final validatedPartId = CommerceInputValidator.uuid(partId, 'partId');
     _requireAuthenticated();
-    final rows = await _client
+    var query = _client
         .from('inventory_movements')
         .select('id, movement_type, quantity, note, created_at')
-        .eq('owner_id', _ownerId)
-        .eq('part_id', validatedPartId)
+        .eq('part_id', validatedPartId);
+    query = _applyScope(query);
+    final rows = await query
         .order('created_at', ascending: false)
         .limit(100);
     return rows
@@ -91,13 +124,14 @@ class CommerceRepository {
     final validatedWorkOrderId =
         CommerceInputValidator.uuid(workOrderId, 'workOrderId');
     _requireAuthenticated();
-    final rows = await _client
+    var query = _client
         .from('inventory_movements')
         .select(
           'id, part_id, work_order_id, movement_type, quantity, note, created_at',
         )
-        .eq('owner_id', _ownerId)
-        .eq('work_order_id', validatedWorkOrderId)
+        .eq('work_order_id', validatedWorkOrderId);
+    query = _applyScope(query);
+    final rows = await query
         .order('created_at', ascending: false)
         .limit(200);
     return rows
@@ -109,10 +143,11 @@ class CommerceRepository {
 
   Future<List<InventoryPart>> listInventoryParts() async {
     _requireAuthenticated();
-    final rows = await _client
+    var query = _client
         .from('parts_inventory')
-        .select('id, owner_id, name, quantity, reorder_level, sku')
-        .eq('owner_id', _ownerId)
+        .select('id, owner_id, name, quantity, reorder_level, sku');
+    query = _applyScope(query);
+    final rows = await query
         .order('name', ascending: true)
         .limit(500);
     return rows.map(InventoryPart.fromJson).toList(growable: false);
@@ -128,6 +163,7 @@ class CommerceRepository {
     CommerceInputValidator.validatePurchaseOrderLines(lines);
     final validatedReference = _optionalText(reference, 120);
     final validatedNotes = _optionalText(notes, 1000);
+    _requireLegacyRpcScope();
     _requireAuthenticated();
     final id = await _client.rpc('create_purchase_order', params: {
       'p_supplier_id': validatedSupplierId,
@@ -145,10 +181,11 @@ class CommerceRepository {
 
   Future<List<PurchaseOrder>> listPurchaseOrders() async {
     _requireAuthenticated();
-    final rows = await _client
+    var query = _client
         .from('purchase_orders')
-        .select('id, supplier_id, reference, status, notes, created_at, lines:purchase_order_lines(id, part_id, description, quantity, received_quantity, unit_cost_minor)')
-        .eq('owner_id', _ownerId)
+        .select('id, supplier_id, reference, status, notes, created_at, lines:purchase_order_lines(id, part_id, description, quantity, received_quantity, unit_cost_minor)');
+    query = _applyScope(query);
+    final rows = await query
         .order('created_at', ascending: false)
         .limit(300);
     return rows.map((row) => PurchaseOrder.fromJson(
@@ -158,6 +195,7 @@ class CommerceRepository {
 
   Future<void> submitPurchaseOrder(String purchaseOrderId) async {
     final validatedOrderId = CommerceInputValidator.uuid(purchaseOrderId, 'purchaseOrderId');
+    _requireLegacyRpcScope();
     _requireAuthenticated();
     await _client.rpc('submit_purchase_order', params: {
       'p_purchase_order_id': validatedOrderId,
@@ -166,6 +204,7 @@ class CommerceRepository {
 
   Future<void> voidInvoice(String invoiceId) async {
     final validatedInvoiceId = CommerceInputValidator.uuid(invoiceId, 'invoiceId');
+    _requireLegacyRpcScope();
     _requireAuthenticated();
     await _client.rpc('void_workshop_invoice', params: {
       'p_invoice_id': validatedInvoiceId,
@@ -174,6 +213,7 @@ class CommerceRepository {
 
   Future<void> cancelPurchaseOrder(String purchaseOrderId) async {
     final validatedOrderId = CommerceInputValidator.uuid(purchaseOrderId, 'purchaseOrderId');
+    _requireLegacyRpcScope();
     _requireAuthenticated();
     await _client.rpc('cancel_purchase_order', params: {
       'p_purchase_order_id': validatedOrderId,
@@ -185,13 +225,14 @@ class CommerceRepository {
   ) async {
     final validatedOrderId = CommerceInputValidator.uuid(purchaseOrderId, 'purchaseOrderId');
     _requireAuthenticated();
-    final rows = await _client
+    var query = _client
         .from('purchase_order_receipts')
         .select(
           'id, purchase_order_id, purchase_order_line_id, part_id, quantity, received_by, received_at',
         )
-        .eq('owner_id', _ownerId)
-        .eq('purchase_order_id', validatedOrderId)
+        .eq('purchase_order_id', validatedOrderId);
+    query = _applyScope(query);
+    final rows = await query
         .order('received_at', ascending: false)
         .limit(200);
     return rows.map((row) => Map<String, dynamic>.from(row)).toList(growable: false);
@@ -212,6 +253,7 @@ class CommerceRepository {
     final validatedMethod = CommerceInputValidator.requiredText(
         method, 'method', maxLength: 40);
     final validatedReference = _optionalText(reference, 120);
+    _requireLegacyRpcScope();
     _requireAuthenticated();
     return await _client.rpc('record_invoice_payment', params: {
       'p_invoice_id': validatedInvoiceId,
@@ -226,20 +268,20 @@ class CommerceRepository {
   ) async {
     final validatedInvoiceId = CommerceInputValidator.uuid(invoiceId, 'invoiceId');
     _requireAuthenticated();
-    final rows = await _client
+    var query = _client
         .from('invoice_payments')
         .select()
-        .eq('owner_id', _ownerId)
-        .eq('invoice_id', validatedInvoiceId)
+        .eq('invoice_id', validatedInvoiceId);
+    query = _applyScope(query);
+    final rows = await query
         .order('paid_at', ascending: false)
         .limit(200);
     return rows.map(InvoicePayment.fromJson).toList(growable: false);
   }
   Future<List<WorkshopSupplier>> listSuppliers() async {
-    final rows = await _client
-        .from('workshop_suppliers')
-        .select()
-        .eq('owner_id', _ownerId)
+    var query = _client.from('workshop_suppliers').select();
+    query = _applyScope(query);
+    final rows = await query
         .order('name', ascending: true)
         .limit(500);
     return rows.map(WorkshopSupplier.fromJson).toList(growable: false);
@@ -260,14 +302,14 @@ class CommerceRepository {
     final validatedTaxNumber = _optionalText(taxNumber, 80);
     final validatedNotes = _optionalText(notes, 1000);
     final ownerId = _ownerId;
-    final row = await _client.from('workshop_suppliers').insert({
+    final row = await _client.from('workshop_suppliers').insert(_withScope({
       'owner_id': ownerId,
       'name': validatedName,
       'phone': validatedPhone,
       'email': validatedEmail,
       'tax_number': validatedTaxNumber,
       'notes': validatedNotes,
-    }).select().single();
+    })).select().single();
     return WorkshopSupplier.fromJson(row);
   }
 
@@ -287,6 +329,7 @@ class CommerceRepository {
     final validatedWorkOrderId = workOrderId == null || workOrderId.trim().isEmpty
         ? null
         : CommerceInputValidator.uuid(workOrderId, 'workOrderId');
+    _requireLegacyRpcScope();
     _requireAuthenticated();
     return await _client.rpc('create_workshop_invoice', params: {
       'p_customer_id': validatedCustomerId,
@@ -299,11 +342,12 @@ class CommerceRepository {
 
   Future<List<WorkshopInvoice>> listInvoices() async {
     _requireAuthenticated();
-    await _client.rpc('refresh_overdue_workshop_invoices');
-    final rows = await _client
-        .from('workshop_invoices')
-        .select()
-        .eq('owner_id', _ownerId)
+    if (scope == null) {
+      await _client.rpc('refresh_overdue_workshop_invoices');
+    }
+    var query = _client.from('workshop_invoices').select();
+    query = _applyScope(query);
+    final rows = await query
         .order('issued_at', ascending: false)
         .limit(300);
     return rows.map(WorkshopInvoice.fromJson).toList(growable: false);
@@ -313,6 +357,7 @@ class CommerceRepository {
     required DateTime fromInclusive,
     required DateTime toExclusive,
   }) async {
+    _requireLegacyRpcScope();
     _requireAuthenticated();
     CommerceInputValidator.validatePeriod(
       fromInclusive: fromInclusive,
@@ -343,7 +388,7 @@ class CommerceRepository {
         toExclusive: toExclusive,
       );
     }
-    var query = _client.from('workshop_expenses').select().eq('owner_id', _ownerId);
+    var query = _applyScope(_client.from('workshop_expenses').select());
     if (fromInclusive != null) {
       query = query.gte('spent_at', fromInclusive.toUtc().toIso8601String());
     }
@@ -370,6 +415,7 @@ class CommerceRepository {
         ? null
         : CommerceInputValidator.uuid(supplierId, 'supplierId');
     final validatedReference = _optionalText(reference, 120);
+    _requireLegacyRpcScope();
     _requireAuthenticated();
     final expenseId = await _client.rpc('create_workshop_expense', params: {
       'p_category': validatedCategory,
