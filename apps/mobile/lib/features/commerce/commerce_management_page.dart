@@ -952,8 +952,8 @@ class _CommerceManagementPageState extends State<CommerceManagementPage> {
         children: [
           if (widget.scope != null)
             const Card(
-              margin: const EdgeInsets.fromLTRB(12, 8, 12, 4),
-              child: const ListTile(
+              margin: EdgeInsets.fromLTRB(12, 8, 12, 4),
+              child: ListTile(
                 leading: Icon(Icons.security_outlined),
                 title: Text('بيانات هذا الفرع فقط'),
                 subtitle: Text(
