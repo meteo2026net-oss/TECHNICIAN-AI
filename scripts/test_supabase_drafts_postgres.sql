@@ -1249,6 +1249,174 @@ select count(*) = 1 as work_order_part_issue_decrements_stock
   \quit 1
 \endif
 
+
+reset role;
+insert into public.branch_members (organization_id, branch_id, user_id)
+values (
+  '30000000-0000-4000-8000-000000000003',
+  '40000000-0000-4000-8000-000000000004',
+  '70000000-0000-4000-8000-000000000007'
+)
+on conflict (branch_id, user_id) do nothing;
+insert into public.workshop_suppliers (
+  id, owner_id, organization_id, branch_id, name
+) values (
+  'c6000000-0000-4000-8000-000000000002',
+  '10000000-0000-4000-8000-000000000001',
+  '30000000-0000-4000-8000-000000000003',
+  '40000000-0000-4000-8000-000000000004',
+  'Shared branch supplier'
+);
+
+set role authenticated;
+select set_config('request.jwt.claim.sub',
+  '70000000-0000-4000-8000-000000000007', false);
+
+select public.create_workshop_invoice_scoped(
+  'c1000000-0000-4000-8000-000000000002',
+  :'technician_work_order_id'::uuid,
+  1000,
+  100,
+  null,
+  '30000000-0000-4000-8000-000000000003',
+  '40000000-0000-4000-8000-000000000004'
+) as scoped_invoice_id
+\gset
+select count(*) = 1 as manager_created_invoice_for_shared_customer
+  from public.workshop_invoices
+ where id = :'scoped_invoice_id'::uuid
+   and owner_id = '70000000-0000-4000-8000-000000000007'
+   and customer_id = 'c1000000-0000-4000-8000-000000000002'
+\gset
+\if :manager_created_invoice_for_shared_customer
+  \echo "PASS: manager creates invoice for another member's customer and work order"
+\else
+  \echo "FAIL: scoped invoice creation failed across record creators"
+  \quit 1
+\endif
+
+select public.record_invoice_payment_scoped(
+  :'scoped_invoice_id'::uuid,
+  400,
+  'cash',
+  'BRANCH-PAY-1',
+  '30000000-0000-4000-8000-000000000003',
+  '40000000-0000-4000-8000-000000000004'
+) as scoped_payment_id
+\gset
+select count(*) = 1 as manager_payment_written
+  from public.invoice_payments
+ where id = :'scoped_payment_id'::uuid
+   and owner_id = '70000000-0000-4000-8000-000000000007'
+   and invoice_id = :'scoped_invoice_id'::uuid
+\gset
+\if :manager_payment_written
+  \echo "PASS: manager records a payment on a shared branch invoice"
+\else
+  \echo "FAIL: scoped invoice payment was not written"
+  \quit 1
+\endif
+select count(*) = 1 as invoice_status_partially_paid
+  from public.workshop_invoices
+ where id = :'scoped_invoice_id'::uuid
+   and status = 'partially_paid'
+\gset
+\if :invoice_status_partially_paid
+  \echo "PASS: payment atomically updates invoice status"
+\else
+  \echo "FAIL: invoice status did not update after payment"
+  \quit 1
+\endif
+
+select public.create_workshop_invoice_scoped(
+  'c1000000-0000-4000-8000-000000000002',
+  null,
+  500,
+  0,
+  null,
+  '30000000-0000-4000-8000-000000000003',
+  '40000000-0000-4000-8000-000000000004'
+) as scoped_void_invoice_id
+\gset
+select public.void_workshop_invoice_scoped(
+  :'scoped_void_invoice_id'::uuid,
+  '30000000-0000-4000-8000-000000000003',
+  '40000000-0000-4000-8000-000000000004'
+);
+select count(*) = 1 as unpaid_invoice_voided
+  from public.workshop_invoices
+ where id = :'scoped_void_invoice_id'::uuid
+   and status = 'void'
+\gset
+\if :unpaid_invoice_voided
+  \echo "PASS: manager voids an unpaid invoice in assigned branch"
+\else
+  \echo "FAIL: unpaid invoice was not voided"
+  \quit 1
+\endif
+
+select public.create_workshop_expense_scoped(
+  'parts',
+  'Shared branch repair supplies',
+  250,
+  'c6000000-0000-4000-8000-000000000002',
+  'BRANCH-EXP-1',
+  now(),
+  '30000000-0000-4000-8000-000000000003',
+  '40000000-0000-4000-8000-000000000004'
+) as scoped_expense_id
+\gset
+select count(*) = 1 as manager_expense_written
+  from public.workshop_expenses
+ where id = :'scoped_expense_id'::uuid
+   and owner_id = '70000000-0000-4000-8000-000000000007'
+   and supplier_id = 'c6000000-0000-4000-8000-000000000002'
+\gset
+\if :manager_expense_written
+  \echo "PASS: manager creates a supplier-linked branch expense"
+\else
+  \echo "FAIL: scoped branch expense was not written"
+  \quit 1
+\endif
+
+select
+  (public.get_workshop_financial_summary_scoped(
+    '2026-12-01T00:00:00Z',
+    '2027-01-01T00:00:00Z',
+    '30000000-0000-4000-8000-000000000003',
+    '40000000-0000-4000-8000-000000000004'
+  )->>'invoiced_minor')::numeric = 1100
+  and
+  (public.get_workshop_financial_summary_scoped(
+    '2026-12-01T00:00:00Z',
+    '2027-01-01T00:00:00Z',
+    '30000000-0000-4000-8000-000000000003',
+    '40000000-0000-4000-8000-000000000004'
+  )->>'received_minor')::numeric = 400
+  and
+  (public.get_workshop_financial_summary_scoped(
+    '2026-12-01T00:00:00Z',
+    '2027-01-01T00:00:00Z',
+    '30000000-0000-4000-8000-000000000003',
+    '40000000-0000-4000-8000-000000000004'
+  )->>'outstanding_minor')::numeric = 700
+  and
+  (public.get_workshop_financial_summary_scoped(
+    '2026-12-01T00:00:00Z',
+    '2027-01-01T00:00:00Z',
+    '30000000-0000-4000-8000-000000000003',
+    '40000000-0000-4000-8000-000000000004'
+  )->>'expenses_minor')::numeric = 250
+  as scoped_financial_summary_correct
+\gset
+\if :scoped_financial_summary_correct
+  \echo "PASS: financial summary aggregates only the selected branch"
+\else
+  \echo "FAIL: branch financial summary is incorrect"
+  \quit 1
+\endif
+reset role;
+
 select not private.can_access_org_branch(
   '30000000-0000-4000-8000-000000000003',
   '50000000-0000-4000-8000-000000000005',
