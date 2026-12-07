@@ -66,8 +66,16 @@ class CommerceRepository {
     final lineId = CommerceInputValidator.uuid(
       purchaseOrderLineId, 'purchaseOrderLineId');
     CommerceInputValidator.positiveIntegerQuantity(quantity, 'quantity');
-    _requireLegacyRpcScope();
     _requireAuthenticated();
+    final active = scope;
+    if (active != null) {
+      return await _client.rpc('receive_purchase_order_line_scoped', params: {
+        'p_purchase_order_line_id': lineId,
+        'p_quantity': quantity,
+        'p_organization_id': active.organizationId,
+        'p_branch_id': active.branchId,
+      }) as String;
+    }
     return await _client.rpc('receive_purchase_order_line', params: {
       'p_purchase_order_line_id': lineId,
       'p_quantity': quantity,
@@ -173,9 +181,9 @@ class CommerceRepository {
     CommerceInputValidator.validatePurchaseOrderLines(lines);
     final validatedReference = _optionalText(reference, 120);
     final validatedNotes = _optionalText(notes, 1000);
-    _requireLegacyRpcScope();
     _requireAuthenticated();
-    final id = await _client.rpc('create_purchase_order', params: {
+    final active = scope;
+    final params = {
       'p_supplier_id': validatedSupplierId,
       'p_reference': validatedReference,
       'p_notes': validatedNotes,
@@ -185,7 +193,14 @@ class CommerceRepository {
         'quantity': line.quantity,
         'unit_cost_minor': line.unitCostMinor,
       }).toList(growable: false),
-    });
+    };
+    final id = active != null
+        ? await _client.rpc('create_purchase_order_scoped', params: {
+            ...params,
+            'p_organization_id': active.organizationId,
+            'p_branch_id': active.branchId,
+          })
+        : await _client.rpc('create_purchase_order', params: params);
     return id as String;
   }
 
@@ -205,11 +220,19 @@ class CommerceRepository {
 
   Future<void> submitPurchaseOrder(String purchaseOrderId) async {
     final validatedOrderId = CommerceInputValidator.uuid(purchaseOrderId, 'purchaseOrderId');
-    _requireLegacyRpcScope();
     _requireAuthenticated();
-    await _client.rpc('submit_purchase_order', params: {
-      'p_purchase_order_id': validatedOrderId,
-    });
+    final active = scope;
+    if (active != null) {
+      await _client.rpc('submit_purchase_order_scoped', params: {
+        'p_purchase_order_id': validatedOrderId,
+        'p_organization_id': active.organizationId,
+        'p_branch_id': active.branchId,
+      });
+    } else {
+      await _client.rpc('submit_purchase_order', params: {
+        'p_purchase_order_id': validatedOrderId,
+      });
+    }
   }
 
   Future<void> voidInvoice(String invoiceId) async {
@@ -231,11 +254,19 @@ class CommerceRepository {
 
   Future<void> cancelPurchaseOrder(String purchaseOrderId) async {
     final validatedOrderId = CommerceInputValidator.uuid(purchaseOrderId, 'purchaseOrderId');
-    _requireLegacyRpcScope();
     _requireAuthenticated();
-    await _client.rpc('cancel_purchase_order', params: {
-      'p_purchase_order_id': validatedOrderId,
-    });
+    final active = scope;
+    if (active != null) {
+      await _client.rpc('cancel_purchase_order_scoped', params: {
+        'p_purchase_order_id': validatedOrderId,
+        'p_organization_id': active.organizationId,
+        'p_branch_id': active.branchId,
+      });
+    } else {
+      await _client.rpc('cancel_purchase_order', params: {
+        'p_purchase_order_id': validatedOrderId,
+      });
+    }
   }
 
   Future<List<Map<String, dynamic>>> listPurchaseOrderReceipts(
