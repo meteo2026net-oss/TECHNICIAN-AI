@@ -1329,3 +1329,16 @@
 - لا تزال مسودات Supabase غير منشورة، ولا يوجد مشروع Supabase مخصص ومصرح به لهذا التطبيق؛ لذلك لا نصف الخلفية بأنها مستضافة أو متصلة فعلياً. الخطوات المتبقية للإصدار الإنتاجي: مشروع مخصص، migrations مراجعة، نشر staging واختبارات RLS/RPC حية، ثم مفتاح توقيع إنتاجي.
 - Commit الكود الذي بُنيت منه الحزم: `71995cb843f7cb64d883f6922309378f16cc091f`. Commit توثيق هذا السجل مستقل عن الكود.
 
+## إغلاق CI #862 — 7 ديسمبر 2026
+
+- اكتمل تشغيل [CI #862](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47834115497) بنجاح نهائي على commit الكود `c0493982a7cbda918f1f7e0369151f04fd8ee44e`.
+- نجحت جميع خطوات `mobile`: SQL guard، إعداد Flutter وJava، تثبيت الاعتماديات، التحقق من إعداد Supabase الاختياري، Flutter Analyze، Flutter Tests، بناء ورفع Debug APK وRelease Test APK وRelease Test AAB، ثم خطوات التنظيف.
+- نجحت وظيفة `postgres-drafts` كاملة، بما فيها تشغيل مسودات SQL على PostgreSQL 16 مؤقت.
+- حزم CI #862:
+  - Debug APK: 72,544,473 bytes — [تنزيل ZIP](https://api.github.com/repos/meteo2026net-oss/TECHNICIAN-AI/actions/artifacts/16066432388/zip).
+  - Release Test APK: 24,877,651 bytes — [تنزيل ZIP](https://api.github.com/repos/meteo2026net-oss/TECHNICIAN-AI/actions/artifacts/16066101859/zip).
+  - Release Test AAB: 43,477,587 bytes — [تنزيل ZIP](https://api.github.com/repos/meteo2026net-oss/TECHNICIAN-AI/actions/artifacts/16067340034/zip).
+  - تنتهي صلاحية الحزم في 21 ديسمبر 2026.
+- التعديل الذي سبق هذا التشغيل شدد التحقق من إعدادات Supabase في CI لتتطابق مع تحقق التطبيق: hostname مضبوط، HTTPS، المنفذ الافتراضي فقط، لا مسارات أو بيانات اعتماد مضمّنة، ومفتاح Publishable غير فارغ ولا يحتوي مسافات. لا تُطبع الأسرار في السجلات.
+- الحزم الثلاث ناتجة عن بناء ناجح، لكن APK/AAB Release ما زالت موقعة بمفتاح اختبار CI وليست صالحة باعتبارها إصدار متجر موقعاً بمفتاح المالك.
+- حالة الخلفية لم تتغير: SQL ما زالت مسودات ولم تُنشر إلى Supabase. لا يوجد مشروع Supabase مخصص ومصرح به لـ TECHNICIAN-AI؛ لا تُستخدم مشاريع أخرى. يلزم مشروع مخصص، نشر migrations بعد المراجعة إلى staging، واختبارات RLS/RPC حية قبل وصف الخلفية بأنها تشغيلية.
