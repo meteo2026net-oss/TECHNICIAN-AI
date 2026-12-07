@@ -1090,19 +1090,20 @@ insert into public.customer_devices (
   'CCTV', 'MemberBrand', 'MemberCamera'
 );
 insert into public.work_orders (
-  id, owner_id, customer_id, device_id, organization_id, branch_id, title
+  owner_id, customer_id, device_id, organization_id, branch_id, title
 ) values (
-  'cb000000-0000-4000-8000-000000000001',
   '20000000-0000-4000-8000-000000000002',
   'c1000000-0000-4000-8000-000000000002',
   'ca000000-0000-4000-8000-000000000001',
   '30000000-0000-4000-8000-000000000003',
   '40000000-0000-4000-8000-000000000004',
   'Technician-created repair for shared customer'
-);
+)
+returning id as technician_work_order_id
+\\gset
 select count(*) = 1 as technician_can_read_cross_creator_work_order
   from public.work_orders
- where id = 'cb000000-0000-4000-8000-000000000001'
+ where id = :'technician_work_order_id'
 \gset
 \if :technician_can_read_cross_creator_work_order
   \echo "PASS: technician creates a work order for another member's customer"
