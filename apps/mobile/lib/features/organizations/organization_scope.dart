@@ -85,6 +85,31 @@ class OrganizationOperationalScope {
   }
 }
 
+
+/// Keeps the current branch when it is still available after refreshing the
+/// member's scopes. Falls back to the organization's default branch, then the
+/// first permitted scope. An empty list means there is no active scope.
+OrganizationOperationalScope? selectOperationalScope({
+  required List<OrganizationOperationalScope> scopes,
+  OrganizationOperationalScope? preferred,
+}) {
+  if (scopes.isEmpty) return null;
+
+  if (preferred != null) {
+    for (final scope in scopes) {
+      if (scope.organizationId == preferred.organizationId &&
+          scope.branchId == preferred.branchId) {
+        return scope;
+      }
+    }
+  }
+
+  for (final scope in scopes) {
+    if (scope.isDefaultBranch) return scope;
+  }
+  return scopes.first;
+}
+
 /// Mirrors the UI's branch visibility rule. It is not a security boundary:
 /// PostgreSQL RLS remains responsible for enforcing the same authorization.
 class OrganizationScopePolicy {
