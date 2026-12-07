@@ -151,4 +151,9 @@ begin
 end;
 $$;
 
+-- The existing work-order INSERT grant predates organization scoping. Add
+-- only the two new scope columns; retain the original restricted column set.
+grant insert (organization_id, branch_id)
+  on public.work_orders to authenticated;
+
 commit;
