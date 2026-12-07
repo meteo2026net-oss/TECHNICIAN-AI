@@ -20,14 +20,10 @@ void main() {
       (tester) async {
     await tester.pumpWidget(const TechnicianAiApp());
 
-    final directionality = tester.widget<Directionality>(
-      find
-          .ancestor(
-            of: find.byType(Scaffold),
-            matching: find.byType(Directionality),
-          )
-          .last,
+    final setupHeading = find.text('يلزم إعداد الاتصال بالخلفية');
+    expect(
+      Directionality.of(tester.element(setupHeading)),
+      TextDirection.rtl,
     );
-    expect(directionality.textDirection, TextDirection.rtl);
   });
 }
