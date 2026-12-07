@@ -905,7 +905,7 @@ class _CommerceManagementPageState extends State<CommerceManagementPage> {
   void _showError(Object error) {
     if (!mounted) return;
     final message = switch (error) {
-      FormatException(:final message) => message ?? 'تحقق من البيانات المدخلة.',
+      FormatException(:final message) => message,
       ArgumentError(:final message) =>
         message?.toString() ?? 'تحقق من البيانات المدخلة.',
       StateError(:final message) => message,
