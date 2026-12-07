@@ -1377,7 +1377,7 @@
   - Release test APK: 24,894,376 bytes — [تنزيل ZIP](https://api.github.com/repos/meteo2026net-oss/TECHNICIAN-AI/actions/artifacts/16067048486/zip).
   - Release test AAB: 43,486,965 bytes — [تنزيل ZIP](https://api.github.com/repos/meteo2026net-oss/TECHNICIAN-AI/actions/artifacts/16068850472/zip).
   - تنتهي صلاحية الحزم في 21 ديسمبر 2026.
-- أظهرت مراجعة إعداد Backend اختلافاً بين ترتيب SQL الذي يشغله PostgreSQL CI وترتيب manifest/runbook؛ عُدّل ترتيب الوثائق وأضيف فحص ثابت يقارن ترتيب `\\ir` في اختبار PostgreSQL مع manifest. في CI [#47838517885](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47838517885)، اجتاز SQL guard وPostgreSQL 16 وFlutter Analyze وFlutter Tests، كما بُنيت الحزم الثلاث ورُفعت؛ كانت خطوات التنظيف النهائية لا تزال قيد التنفيذ وقت توثيق هذا السجل.
+- أظهرت مراجعة إعداد Backend اختلافاً بين ترتيب SQL الذي يشغله PostgreSQL CI وترتيب manifest/runbook؛ عُدّل ترتيب الوثائق وأضيف فحص ثابت يقارن ترتيب `\\ir` في اختبار PostgreSQL مع manifest. في CI [#47838517885](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47838517885)، اجتاز SQL guard وPostgreSQL 16 وFlutter Analyze وFlutter Tests، كما بُنيت الحزم الثلاث ورُفعت؛ اكتملت خطوات التنظيف النهائية لاحقاً، وأصبح CI #47838517885 ناجحاً بالكامل في الوظيفتين `mobile` و`postgres-drafts`.
 - حزم CI #47838517885:
   - Debug APK: 72,547,101 bytes — [تنزيل ZIP](https://api.github.com/repos/meteo2026net-oss/TECHNICIAN-AI/actions/artifacts/16068013041/zip).
   - Release test APK: 24,894,379 bytes — [تنزيل ZIP](https://api.github.com/repos/meteo2026net-oss/TECHNICIAN-AI/actions/artifacts/16066754929/zip).
