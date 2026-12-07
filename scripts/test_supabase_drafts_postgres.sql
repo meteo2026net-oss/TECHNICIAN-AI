@@ -78,6 +78,23 @@ values (
   'Independent main branch', 'INDEPENDENT', true
 );
 
+-- Seed one active owner subscription and one expired technician subscription.
+-- The technician must see only their own row and must not inherit the owner's access.
+insert into public.specialty_subscriptions (
+  organization_id, subscriber_user_id, specialty_id, status,
+  starts_at, ends_at
+) values
+  (
+    '30000000-0000-4000-8000-000000000003',
+    '10000000-0000-4000-8000-000000000001',
+    'hvac', 'active', now() - interval '1 day', now() + interval '30 days'
+  ),
+  (
+    '30000000-0000-4000-8000-000000000003',
+    '20000000-0000-4000-8000-000000000002',
+    'hvac', 'expired', now() - interval '30 days', now() - interval '1 day'
+  );
+
 -- Specialty preferences persist per member and organization without granting paid access.
 select set_config('request.jwt.claim.sub',
   '20000000-0000-4000-8000-000000000002', false);
@@ -107,6 +124,27 @@ select not public.has_active_specialty_entitlement(
   '30000000-0000-4000-8000-000000000003', 'hvac'
 ) as preferences_do_not_grant_entitlement
 \gset
+select count(*) = 1 as technician_sees_only_own_subscription
+from public.specialty_subscriptions
+where organization_id = '30000000-0000-4000-8000-000000000003'
+\gset
+\if :technician_sees_only_own_subscription
+  \echo "PASS: technician can read only their own subscription row"
+\else
+  \echo "FAIL: technician can read another member subscription"
+  \quit 1
+\endif
+select not has_table_privilege('authenticated', 'public.specialty_subscriptions', 'INSERT')
+   and not has_table_privilege('authenticated', 'public.specialty_subscriptions', 'UPDATE')
+   and not has_table_privilege('authenticated', 'public.specialty_subscriptions', 'DELETE')
+  as subscriptions_server_managed
+\gset
+\if :subscriptions_server_managed
+  \echo "PASS: authenticated clients cannot write subscription entitlements directly"
+\else
+  \echo "FAIL: authenticated clients have direct subscription write privileges"
+  \quit 1
+\endif
 \if :preferences_do_not_grant_entitlement
   \echo "PASS: selecting a specialty does not create a paid entitlement"
 \else
