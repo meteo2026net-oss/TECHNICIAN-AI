@@ -1025,3 +1025,14 @@
 - في [CI #720](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47725132817) نجح PostgreSQL 16 وSQL guard وFlutter Analyze واختبارات Flutter؛ بناء Android كان جارياً عند آخر تحقق.
 - في [CI #724](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47725508954) نجح SQL guard وتحليل Flutter، وكانت اختبارات Flutter قيد التنفيذ عند آخر تحقق.
 - هذا يؤكد أن تحسين اختيار الفرع الافتراضي لا يكسر التحليل، وأن اختبارات RLS ما زالت ناجحة بعد تحديثات التوثيق.
+
+
+
+## تحقق كامل لنسخة Android واختبارات النطاق التشغيلي — CI #725
+- اكتمل [CI #725](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47725561044) بنجاح على commit `5d30ee00cf4236fb64599e93a04fc5e2492a4645`.
+- نجح SQL guard وPostgreSQL 16 واختبارات Flutter وFlutter Analyze، ثم بناء Android Debug APK وRelease Test APK وRelease Test AAB ورفع الملفات الثلاثة كـ artifacts.
+- أحجام الملفات: Debug APK نحو 72.5 MB، Release Test APK نحو 24.8 MB، وRelease Test AAB نحو 43.4 MB. هذه نسخ اختبار وليست موقعة بمفتاح إنتاج.
+- روابط artifacts: [Debug APK](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47725561044)، [Release Test APK](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47725561044)، [Release Test AAB](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47725561044). ملفات GitHub Actions صالحة حتى 21 ديسمبر 2026.
+- التشغيل #726 كشف خطأ صياغة Dart في تحديث رسالة واجهة الورشة؛ جرى إصلاح أقواس Card وTabBarView في commits لاحقة وإعادة تشغيل CI في #729. لا يُحتسب #726 نجاحاً.
+- أضيفت اختبارات واجهة لصفحة التخصصات للتحقق من اعتماد عدة تخصصات وإعادة تحميل الاختيار الأولي؛ نتيجة CI #729 ما زالت قيد التحقق عند تحديث هذه الوثيقة.
+- **الحدود:** نجاح CI لا ينشر SQL في Supabase. قاعدة البيانات ما زالت مسودات تُختبر في PostgreSQL مؤقت، والنسخ Android اختبارية التوقيع وليست إصدار إنتاج.
