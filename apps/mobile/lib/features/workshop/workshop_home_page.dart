@@ -183,6 +183,11 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
                   Supabase.instance.client,
                   scope: next,
                 );
+                if (previousOrganizationId != next.organizationId) {
+                  // Never carry a previous organization's specialty selection
+                  // into the newly selected organization while preferences load.
+                  _selectedSpecialtyIds.clear();
+                }
                 _reload();
               });
               if (previousOrganizationId != next.organizationId) {
