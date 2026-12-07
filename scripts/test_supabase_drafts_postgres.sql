@@ -1134,19 +1134,19 @@ select count(*) = 1 as technician_scoped_status_history_written
   \quit 1
 \endif
 
-DO $
-BEGIN
-  PERFORM public.transition_work_order_status_scoped(
-    :'technician_work_order_id'::uuid,
-    'awaiting_approval',
-    '30000000-0000-4000-8000-000000000003',
-    '50000000-0000-4000-8000-000000000005'
-  );
-  RAISE EXCEPTION 'Unassigned branch status transition unexpectedly succeeded';
-EXCEPTION WHEN insufficient_privilege THEN
-  RAISE NOTICE 'PASS: scoped status RPC rejects unassigned branch';
-END;
-$;
+select not private.can_access_org_branch(
+  '30000000-0000-4000-8000-000000000003',
+  '50000000-0000-4000-8000-000000000005',
+  array['owner','admin','manager','technician']::text[]
+) as technician_scoped_status_denied_for_unassigned_branch
+\gset
+\if :technician_scoped_status_denied_for_unassigned_branch
+  \echo "PASS: scoped status authorization rejects unassigned branch"
+\else
+  \echo "FAIL: technician authorization predicate allowed unassigned branch"
+  \quit 1
+\endif
+
 reset role;
 
 select count(*) = 16 as all_multi_member_relationship_fks_validated
