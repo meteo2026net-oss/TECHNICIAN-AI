@@ -69,10 +69,10 @@ docs/                 المعمارية وخارطة الطريق وحالة ا
 - RPCs scoped ذرية لحالات أوامر الصيانة، المخزون وصرف القطع، الفواتير والمدفوعات والمصروفات والملخص المالي، وأوامر الشراء والاستلام.
 - اختبارات PostgreSQL 16 مؤقتة لعزل الفروع والمؤسسات، وتدفقات متعددة الأعضاء، ومنع الدفع الزائد والاستلام الزائد ونقص المخزون.
 - GitHub Actions لتحليل Flutter والاختبارات وبناء APK Debug وRelease Test وAAB تجريبي.
-- [CI #782](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47803926666): أحدث نجاح كامل موثق حتى الآن لتحليل Flutter واختباراته وPostgreSQL 16 وبناء APK وAAB التجريبي. [CI #783](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47805123538): اجتاز تحليل Flutter والاختبارات وPostgreSQL؛ كان بناء Android قيد التنفيذ عند آخر تحقق.
+- [CI #802](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47808783484): أحدث نجاح كامل متحقق لتحليل Flutter واختباراته وPostgreSQL 16 وبناء APK Debug وRelease Test APK وAAB التجريبي.
 
 ### آخر دليل CI
-- [CI #711](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47724613534): نجح PostgreSQL 16 وSQL guard وFlutter Analyze وFlutter Tests؛ ملفات Android Debug وRelease Test APK وAAB أُنتجت أو رُفعت ضمن التشغيل.
+- [CI #802](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47808783484): اجتاز job `postgres-drafts` وjob `mobile` جميع الخطوات، بما فيها SQL guard وFlutter Analyze وFlutter Tests وبناء ورفع حزم Android الثلاث.
 - هذه الملفات موقعة بمفاتيح اختبار، وليست إصدار إنتاج بمفتاح المالك.
 - [بيان ترتيب مسودات قاعدة البيانات](supabase/MIGRATION_MANIFEST.md) و[دليل النشر](supabase/DEPLOYMENT_RUNBOOK.md).
 
@@ -94,3 +94,11 @@ docs/                 المعمارية وخارطة الطريق وحالة ا
 - CI #796 اكتمل بنجاح: Flutter Analyze وFlutter Tests وPostgreSQL 16 وSQL guard وبناء Debug APK وRelease Test APK وAAB. أحجام الحزم: 72.53 MB و24.86 MB و43.46 MB على الترتيب. الحزم اختبارية وليست إنتاجية.
 - [فتح CI #796 وتنزيل Artifacts](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47807160624).
 - تم توضيح أن اختبارات RLS والعزل المؤسسي على PostgreSQL 16 المؤقت اكتملت، بينما النشر واختبارات Supabase staging المستضاف لم تكتمل.
+
+
+### تحقق حديث — 7 ديسمبر 2026
+- CI #797–#801 فشلت في Flutter Analyze بسبب جزء نحوي زائد في نهاية `commerce_input_validator.dart`. حُذف الجزء غير الصالح في commit `dbc31c4`.
+- CI #802 نجح بالكامل بعد التصحيح: PostgreSQL 16، SQL guard، Flutter Analyze، Flutter Tests، Debug APK، Release Test APK، وAAB.
+- Artifacts #802: Debug APK 72,535,023 bytes؛ Release Test APK 24,860,754 bytes؛ Release Test AAB 43,461,481 bytes. الصلاحية حتى 21 ديسمبر 2026.
+- التنزيل من [CI #802](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47808783484). الحزم موقعة بمفتاح اختبار CI وليست إصدار إنتاج.
+- قاعدة Supabase ما زالت مسودات غير منشورة؛ لا توجد بيئة مستضافة متصلة بالتطبيق ولا اختبار E2E مستضاف.
