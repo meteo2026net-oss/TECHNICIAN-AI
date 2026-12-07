@@ -214,11 +214,19 @@ class CommerceRepository {
 
   Future<void> voidInvoice(String invoiceId) async {
     final validatedInvoiceId = CommerceInputValidator.uuid(invoiceId, 'invoiceId');
-    _requireLegacyRpcScope();
     _requireAuthenticated();
-    await _client.rpc('void_workshop_invoice', params: {
-      'p_invoice_id': validatedInvoiceId,
-    });
+    final active = scope;
+    if (active != null) {
+      await _client.rpc('void_workshop_invoice_scoped', params: {
+        'p_invoice_id': validatedInvoiceId,
+        'p_organization_id': active.organizationId,
+        'p_branch_id': active.branchId,
+      });
+    } else {
+      await _client.rpc('void_workshop_invoice', params: {
+        'p_invoice_id': validatedInvoiceId,
+      });
+    }
   }
 
   Future<void> cancelPurchaseOrder(String purchaseOrderId) async {
@@ -263,8 +271,18 @@ class CommerceRepository {
     final validatedMethod = CommerceInputValidator.requiredText(
         method, 'method', maxLength: 40);
     final validatedReference = _optionalText(reference, 120);
-    _requireLegacyRpcScope();
     _requireAuthenticated();
+    final active = scope;
+    if (active != null) {
+      return await _client.rpc('record_invoice_payment_scoped', params: {
+        'p_invoice_id': validatedInvoiceId,
+        'p_amount_minor': amountMinor,
+        'p_method': validatedMethod,
+        'p_reference': validatedReference,
+        'p_organization_id': active.organizationId,
+        'p_branch_id': active.branchId,
+      }) as String;
+    }
     return await _client.rpc('record_invoice_payment', params: {
       'p_invoice_id': validatedInvoiceId,
       'p_amount_minor': amountMinor,
@@ -340,8 +358,19 @@ class CommerceRepository {
     final validatedWorkOrderId = workOrderId == null || workOrderId.trim().isEmpty
         ? null
         : CommerceInputValidator.uuid(workOrderId, 'workOrderId');
-    _requireLegacyRpcScope();
     _requireAuthenticated();
+    final active = scope;
+    if (active != null) {
+      return await _client.rpc('create_workshop_invoice_scoped', params: {
+        'p_customer_id': validatedCustomerId,
+        'p_work_order_id': validatedWorkOrderId,
+        'p_subtotal_minor': subtotalMinor,
+        'p_tax_minor': taxMinor,
+        'p_due_at': dueAt?.toUtc().toIso8601String(),
+        'p_organization_id': active.organizationId,
+        'p_branch_id': active.branchId,
+      }) as String;
+    }
     return await _client.rpc('create_workshop_invoice', params: {
       'p_customer_id': validatedCustomerId,
       'p_work_order_id': validatedWorkOrderId,
@@ -368,19 +397,29 @@ class CommerceRepository {
     required DateTime fromInclusive,
     required DateTime toExclusive,
   }) async {
-    _requireLegacyRpcScope();
     _requireAuthenticated();
     CommerceInputValidator.validatePeriod(
       fromInclusive: fromInclusive,
       toExclusive: toExclusive,
     );
-    final result = await _client.rpc(
-      'get_workshop_financial_summary',
-      params: {
-        'p_from': fromInclusive.toUtc().toIso8601String(),
-        'p_to': toExclusive.toUtc().toIso8601String(),
-      },
-    );
+    final active = scope;
+    final result = active != null
+        ? await _client.rpc(
+            'get_workshop_financial_summary_scoped',
+            params: {
+              'p_from': fromInclusive.toUtc().toIso8601String(),
+              'p_to': toExclusive.toUtc().toIso8601String(),
+              'p_organization_id': active.organizationId,
+              'p_branch_id': active.branchId,
+            },
+          )
+        : await _client.rpc(
+            'get_workshop_financial_summary',
+            params: {
+              'p_from': fromInclusive.toUtc().toIso8601String(),
+              'p_to': toExclusive.toUtc().toIso8601String(),
+            },
+          );
     if (result is! Map) {
       throw StateError('استجابة تقرير الحسابات غير صالحة.');
     }
@@ -427,22 +466,39 @@ class CommerceRepository {
         ? null
         : CommerceInputValidator.uuid(supplierId, 'supplierId');
     final validatedReference = _optionalText(reference, 120);
-    _requireLegacyRpcScope();
     _requireAuthenticated();
-    final expenseId = await _client.rpc('create_workshop_expense', params: {
-      'p_category': validatedCategory,
-      'p_description': validatedDescription,
-      'p_amount_minor': amountMinor,
-      'p_supplier_id': validatedSupplierId,
-      'p_reference': validatedReference,
-      'p_spent_at': (spentAt ?? DateTime.now()).toUtc().toIso8601String(),
-    }) as String;
-    final row = await _client
+    final active = scope;
+    final expenseId = active != null
+        ? await _client.rpc('create_workshop_expense_scoped', params: {
+            'p_category': validatedCategory,
+            'p_description': validatedDescription,
+            'p_amount_minor': amountMinor,
+            'p_supplier_id': validatedSupplierId,
+            'p_reference': validatedReference,
+            'p_spent_at': (spentAt ?? DateTime.now()).toUtc().toIso8601String(),
+            'p_organization_id': active.organizationId,
+            'p_branch_id': active.branchId,
+          }) as String
+        : await _client.rpc('create_workshop_expense', params: {
+            'p_category': validatedCategory,
+            'p_description': validatedDescription,
+            'p_amount_minor': amountMinor,
+            'p_supplier_id': validatedSupplierId,
+            'p_reference': validatedReference,
+            'p_spent_at': (spentAt ?? DateTime.now()).toUtc().toIso8601String(),
+          }) as String;
+    var query = _client
         .from('workshop_expenses')
         .select()
-        .eq('id', expenseId)
-        .eq('owner_id', _ownerId)
-        .single();
+        .eq('id', expenseId);
+    if (active != null) {
+      query = query
+          .eq('organization_id', active.organizationId)
+          .eq('branch_id', active.branchId);
+    } else {
+      query = query.eq('owner_id', _ownerId);
+    }
+    final row = await query.single();
     return WorkshopExpense.fromJson(row);
   }
 
