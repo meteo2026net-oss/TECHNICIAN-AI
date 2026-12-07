@@ -21,10 +21,12 @@ void main() {
     await tester.pumpWidget(const TechnicianAiApp());
 
     final directionality = tester.widget<Directionality>(
-      find.descendant(
-        of: find.byType(MaterialApp),
-        matching: find.byType(Directionality),
-      ).first,
+      find
+          .ancestor(
+            of: find.byType(Scaffold),
+            matching: find.byType(Directionality),
+          )
+          .first,
     );
     expect(directionality.textDirection, TextDirection.rtl);
   });
