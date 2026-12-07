@@ -46,7 +46,7 @@ class _SpecialtyAccessPageState extends State<SpecialtyAccessPage> {
     _load();
   }
 
-  Future<void> _load() async {
+  void _load() {
     final specialties = SpecialtyCatalog.resolveSelection(widget.specialtyIds);
     final SpecialtyAccessCheck check = widget.accessCheck ??
         (({
