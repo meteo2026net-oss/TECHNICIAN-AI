@@ -94,6 +94,41 @@ void main() {
       expect(find.text('متاح'), findsOneWidget);
     });
 
+    testWidgets('reloads server authorization when organization scope changes',
+        (tester) async {
+      final checkedOrganizations = <String>[];
+      Widget buildPage(String organizationId) => MaterialApp(
+            home: SpecialtyAccessPage(
+              organizationId: organizationId,
+              specialtyIds: const ['hvac'],
+              accessCheck: ({
+                required String organizationId,
+                required String specialtyId,
+              }) async {
+                checkedOrganizations.add(organizationId);
+                return organizationId.endsWith('0002');
+              },
+            ),
+          );
+
+      await tester.pumpWidget(
+        buildPage('00000000-0000-4000-8000-000000000001'),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('غير مشترك'), findsOneWidget);
+
+      await tester.pumpWidget(
+        buildPage('00000000-0000-4000-8000-000000000002'),
+      );
+      await tester.pumpAndSettle();
+
+      expect(checkedOrganizations, [
+        '00000000-0000-4000-8000-000000000001',
+        '00000000-0000-4000-8000-000000000002',
+      ]);
+      expect(find.text('متاح'), findsOneWidget);
+    });
+
     testWidgets('shows an empty state when no specialty is selected',
         (tester) async {
       await tester.pumpWidget(
