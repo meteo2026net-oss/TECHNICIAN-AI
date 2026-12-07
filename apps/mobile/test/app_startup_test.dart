@@ -26,7 +26,7 @@ void main() {
             of: find.byType(Scaffold),
             matching: find.byType(Directionality),
           )
-          .first,
+          .last,
     );
     expect(directionality.textDirection, TextDirection.rtl);
   });
