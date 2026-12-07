@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:technician_ai/features/organizations/organization_models.dart';
@@ -124,17 +126,17 @@ void main() {
 
     testWidgets('shows a recoverable error state when loading fails',
         (tester) async {
+      final failedLoad = Completer<List<SpecialtySubscription>>();
       await tester.pumpWidget(
         MaterialApp(
           home: SpecialtySubscriptionsPage(
             organizationId: '00000000-0000-4000-8000-000000000001',
-            subscriptionsFuture: Future<List<SpecialtySubscription>>.error(
-              StateError('network unavailable'),
-            ),
+            subscriptionsFuture: failedLoad.future,
           ),
         ),
       );
 
+      failedLoad.completeError(StateError('network unavailable'));
       await tester.pumpAndSettle();
 
       expect(find.text('تعذر تحميل الاشتراكات من الخادم.'), findsOneWidget);
