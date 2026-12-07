@@ -7,19 +7,35 @@ import 'features/auth/auth_gate.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final config = AppConfig.fromEnvironment();
+  var supabaseConfigured = false;
+  var initializationFailed = false;
   if (config.isConfigured) {
-    await Supabase.initialize(
-      url: config.supabaseUrl,
-      publishableKey: config.supabasePublishableKey,
-    );
+    try {
+      await Supabase.initialize(
+        url: config.supabaseUrl,
+        publishableKey: config.supabasePublishableKey,
+      );
+      supabaseConfigured = true;
+    } catch (_) {
+      // Invalid runtime configuration must not crash app startup.
+      initializationFailed = true;
+    }
   }
-  runApp(TechnicianAiApp(supabaseConfigured: config.isConfigured));
+  runApp(TechnicianAiApp(
+    supabaseConfigured: supabaseConfigured,
+    initializationFailed: initializationFailed,
+  ));
 }
 
 class TechnicianAiApp extends StatelessWidget {
-  const TechnicianAiApp({super.key, this.supabaseConfigured = false});
+  const TechnicianAiApp({
+    super.key,
+    this.supabaseConfigured = false,
+    this.initializationFailed = false,
+  });
 
   final bool supabaseConfigured;
+  final bool initializationFailed;
 
   @override
   Widget build(BuildContext context) {
@@ -37,14 +53,16 @@ class TechnicianAiApp extends StatelessWidget {
         textDirection: TextDirection.rtl,
         child: supabaseConfigured
             ? const AuthGate()
-            : const SetupRequiredPage(),
+            : SetupRequiredPage(initializationFailed: initializationFailed),
       ),
     );
   }
 }
 
 class SetupRequiredPage extends StatelessWidget {
-  const SetupRequiredPage({super.key});
+  const SetupRequiredPage({super.key, this.initializationFailed = false});
+
+  final bool initializationFailed;
 
   @override
   Widget build(BuildContext context) {
@@ -59,14 +77,18 @@ class SetupRequiredPage extends StatelessWidget {
               const Icon(Icons.cloud_off_outlined, size: 52),
               const SizedBox(height: 16),
               Text(
-                'يلزم إعداد الاتصال بالخلفية',
+                initializationFailed
+                    ? 'تعذر تهيئة الاتصال بالخلفية'
+                    : 'يلزم إعداد الاتصال بالخلفية',
                 style: Theme.of(context).textTheme.titleLarge,
               ),
               const SizedBox(height: 8),
               const Text(
-                'أضف عنوان Supabase ومفتاح Publishable عبر '
-                'خيارات البناء. لا تضع مفاتيح Secret أو Service Role '
-                'داخل التطبيق.',
+                initializationFailed
+                    ? 'فشل تهيئة إعدادات Supabase. تحقق من رابط المشروع ومفتاح Publishable ثم أعد بناء التطبيق. لا تضع مفاتيح Secret أو Service Role داخل التطبيق.'
+                    : 'أضف عنوان Supabase ومفتاح Publishable عبر '
+                        'خيارات البناء. لا تضع مفاتيح Secret أو Service Role '
+                        'داخل التطبيق.',
                 textAlign: TextAlign.center,
               ),
             ],
