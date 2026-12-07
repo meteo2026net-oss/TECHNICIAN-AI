@@ -24,6 +24,7 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
   late WorkshopRepository _repository;
   late final TabController _tabs;
   late Future<List<OrganizationOperationalScope>> _scopeFuture;
+  int _scopeLoadGeneration = 0;
   OrganizationOperationalScope? _activeScope;
   late Future<List<WorkshopCustomer>> _customers;
   late Future<List<WorkOrder>> _orders;
@@ -51,11 +52,14 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
   }
 
   Future<List<OrganizationOperationalScope>> _loadOperationalScopes() async {
-    final preferredScope = _activeScope;
+    final generation = ++_scopeLoadGeneration;
     final scopes = await OrganizationRepository(
       Supabase.instance.client,
     ).listMyOperationalScopes();
-    if (!mounted) return scopes;
+    // A slower earlier refresh must never overwrite a newer result or the
+    // branch the user selected while this request was in flight.
+    if (!mounted || generation != _scopeLoadGeneration) return scopes;
+    final preferredScope = _activeScope;
     setState(() {
       _activeScope = selectOperationalScope(
         scopes: scopes,
