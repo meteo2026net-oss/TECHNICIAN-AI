@@ -4,9 +4,10 @@
 -- every policy calls private predicates that re-check auth.uid(), membership,
 -- role and branch assignment in PostgreSQL.
 --
--- This file intentionally does not broaden transactional RPC authorization.
--- Existing owner_id-based RPCs remain owner-only until their implementations
--- accept and validate organization_id/branch_id. This is fail-closed for staff.
+-- Transactional writes are delegated to the matching branch-scoped RPCs in
+-- OPERATIONAL_SCOPE_RPCS_DRAFT.sql. Those SECURITY DEFINER functions validate
+-- auth.uid(), role, active membership and branch assignment inside PostgreSQL.
+-- Tables without an explicit direct-write policy remain RPC-only.
 
 begin;
 
@@ -215,8 +216,9 @@ create policy suppliers_scope_delete on public.workshop_suppliers
   for delete to authenticated
   using (private.can_manage_org_branch(organization_id, branch_id));
 
--- Purchase orders, receipts, invoices, payments and expenses are read-scoped
--- here. Their state-changing operations remain RPC-only and owner-scoped until
--- matching organization/branch-aware RPC versions are reviewed and tested.
+-- Purchase orders, receipts, invoices, payments, stock movements and expenses
+-- remain RPC-only for state changes. Their scoped RPC counterparts validate
+-- role and branch membership, and are exercised by the PostgreSQL integration
+-- suite; do not add direct table-write policies as a shortcut.
 
 commit;
