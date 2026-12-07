@@ -1,0 +1,91 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:technician_ai/features/specialties/specialty_access_page.dart';
+
+void main() {
+  group('SpecialtyAccessPage', () {
+    testWidgets('uses server results to distinguish active and locked specialties',
+        (tester) async {
+      final checked = <String>[];
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: SpecialtyAccessPage(
+            organizationId: '00000000-0000-4000-8000-000000000001',
+            specialtyIds: const ['hvac', 'computers'],
+            accessCheck: ({
+              required String organizationId,
+              required String specialtyId,
+            }) async {
+              expect(
+                organizationId,
+                '00000000-0000-4000-8000-000000000001',
+              );
+              checked.add(specialtyId);
+              return specialtyId == 'hvac';
+            },
+          ),
+        ),
+      );
+
+      await tester.pumpAndSettle();
+
+      expect(checked, containsAll(['hvac', 'computers']));
+      expect(find.text('التكييف والتبريد'), findsOneWidget);
+      expect(find.text('الكمبيوتر واللابتوب'), findsOneWidget);
+      expect(find.text('متاح'), findsOneWidget);
+      expect(find.text('غير مشترك'), findsOneWidget);
+      expect(find.textContaining('نتيجة التحقق المباشر'), findsOneWidget);
+    });
+
+    testWidgets('fails closed when the server cannot verify access',
+        (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: SpecialtyAccessPage(
+            organizationId: '00000000-0000-4000-8000-000000000001',
+            specialtyIds: const ['hvac'],
+            accessCheck: ({
+              required String organizationId,
+              required String specialtyId,
+            }) async {
+              throw StateError('backend unavailable');
+            },
+          ),
+        ),
+      );
+
+      await tester.pumpAndSettle();
+
+      expect(
+        find.textContaining('لم يتم افتراض وجود اشتراك'),
+        findsOneWidget,
+      );
+      expect(find.text('إعادة المحاولة'), findsOneWidget);
+    });
+
+    testWidgets('shows an empty state when no specialty is selected',
+        (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: SpecialtyAccessPage(
+            organizationId: '00000000-0000-4000-8000-000000000001',
+            specialtyIds: const [],
+            accessCheck: ({
+              required String organizationId,
+              required String specialtyId,
+            }) async =>
+                fail('No access lookup should run for an empty selection'),
+          ),
+        ),
+      );
+
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('لم تختر أي تخصص لهذه المؤسسة بعد.'),
+        findsOneWidget,
+      );
+    });
+  });
+}
