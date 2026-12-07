@@ -177,6 +177,16 @@ void main() {
     );
   });
 
+  test('requires authentication to create a branch', () {
+    expect(
+      repository.createBranch(
+        organizationId: '00000000-0000-4000-8000-000000000001',
+        name: 'Service branch',
+      ),
+      throwsA(isA<AuthException>()),
+    );
+  });
+
   test('blocks member branch reads without a session', () {
     expect(
       repository.listMemberBranchIds(
