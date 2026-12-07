@@ -45,7 +45,7 @@ void main() {
         movementType: 'in',
         quantity: 1,
       ),
-      throwsA(isA<UnsupportedError>()),
+      throwsA(isA<AuthException>()),
     );
     expect(
       scoped.createPurchaseOrder(
