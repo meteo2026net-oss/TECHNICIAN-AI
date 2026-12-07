@@ -330,8 +330,10 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
     try {
       final values = await Future.wait<Object>([
         _inventory,
-        CommerceRepository(Supabase.instance.client)
-            .listWorkOrderInventoryMovements(order.id),
+        CommerceRepository(
+          Supabase.instance.client,
+          scope: _activeScope,
+        ).listWorkOrderInventoryMovements(order.id),
       ]);
       if (!mounted) return;
       final parts = {
@@ -1151,7 +1153,7 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
             tooltip: 'المشتريات والمحاسبة',
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
-                builder: (_) => const CommerceManagementPage(),
+                builder: (_) => CommerceManagementPage(scope: _activeScope),
               ),
             ),
             icon: const Icon(Icons.account_balance_wallet_outlined),
