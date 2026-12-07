@@ -1204,6 +1204,7 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
               subtitle: Text(
                 'العملاء والأجهزة وأوامر الصيانة والمخزون وحركات القطع تعمل ضمن المؤسسة والفرع النشطين. '
                 'تتحقق وظائف الخلفية من عضوية المستخدم وإسناد الفرع قبل تنفيذ العمليات.',
+              ),
             ),
           ),
         _dashboardSummary(),
@@ -1367,7 +1368,6 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
                   ),
               ],
             )))),
-      ])),
       ]),
     );
   }
