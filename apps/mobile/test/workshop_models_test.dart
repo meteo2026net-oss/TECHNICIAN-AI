@@ -364,6 +364,25 @@ void main() {
         throwsFormatException,
       );
     });
+
+    test('rejects no-op transitions and oversized audit identifiers', () {
+      expect(
+        () => WorkOrderStatusEvent.fromJson({
+          ...valid,
+          'old_status': WorkOrderStatus.inProgress,
+          'new_status': WorkOrderStatus.inProgress,
+        }),
+        throwsFormatException,
+      );
+      expect(
+        () => WorkOrderStatusEvent.fromJson({...valid, 'id': 'x' * 65}),
+        throwsFormatException,
+      );
+      expect(
+        () => WorkOrderStatusEvent.fromJson({...valid, 'changed_by': 'x' * 65}),
+        throwsFormatException,
+      );
+    });
   });
 
   group('InventoryPart', () {
