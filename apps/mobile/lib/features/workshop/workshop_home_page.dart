@@ -51,17 +51,16 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
   }
 
   Future<List<OrganizationOperationalScope>> _loadOperationalScopes() async {
+    final preferredScope = _activeScope;
     final scopes = await OrganizationRepository(
       Supabase.instance.client,
     ).listMyOperationalScopes();
     if (!mounted) return scopes;
     setState(() {
-      _activeScope = scopes.isEmpty
-          ? null
-          : scopes.firstWhere(
-              (scope) => scope.isDefaultBranch,
-              orElse: () => scopes.first,
-            );
+      _activeScope = selectOperationalScope(
+        scopes: scopes,
+        preferred: preferredScope,
+      );
       _repository = WorkshopRepository(
         Supabase.instance.client,
         scope: _activeScope,
