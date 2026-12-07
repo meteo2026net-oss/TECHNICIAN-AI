@@ -1019,3 +1019,9 @@
 - ملفات CI #711: Debug APK بحجم 72,518,014 bytes، Release Test APK بحجم 24,828,537 bytes، وRelease Test AAB بحجم 43,424,579 bytes. هذه artifacts موقعة للاختبار وليست موقعة بمفتاح نشر إنتاجي. تنتهي صلاحية ملفات التشغيل في 21 ديسمبر 2026.
 - راجع [`supabase/MIGRATION_MANIFEST.md`](../supabase/MIGRATION_MANIFEST.md) لترتيب المسودات وتبعياتها. لم تُحوّل بعد إلى migrations مؤرخة ولم تُطبق على مشروع Supabase مخصص.
 - **المتبقي الحاسم:** إنشاء مشروع Supabase مخصص بموافقة المالك، تحويل المسودات إلى migrations قابلة للمراجعة، نشر staging، اختبارات RLS على المشروع المستضاف بحسابات فعلية، E2E، ثم توقيع الإنتاج.
+
+
+## آخر تحقق تشغيلات CI بعد دمج محدد الفرع — 2026-12-07
+- في [CI #720](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47725132817) نجح PostgreSQL 16 وSQL guard وFlutter Analyze واختبارات Flutter؛ بناء Android كان جارياً عند آخر تحقق.
+- في [CI #724](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47725508954) نجح SQL guard وتحليل Flutter، وكانت اختبارات Flutter قيد التنفيذ عند آخر تحقق.
+- هذا يؤكد أن تحسين اختيار الفرع الافتراضي لا يكسر التحليل، وأن اختبارات RLS ما زالت ناجحة بعد تحديثات التوثيق.
