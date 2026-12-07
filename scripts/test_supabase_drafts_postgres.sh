@@ -28,6 +28,9 @@ expect_denied() {
   echo "PASS: backend rejected operation: $expected"
 }
 
+expect_denied "Only an active owner or admin may create branches" \
+  "set role authenticated; select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', false); select public.create_organization_branch('30000000-0000-4000-8000-000000000003', 'Unauthorized branch', null);"
+
 expect_denied "Only an owner or admin may assign branches" \
   "set role authenticated; select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', false); select public.set_organization_member_branches('30000000-0000-4000-8000-000000000003', '20000000-0000-4000-8000-000000000002', array[]::uuid[]);"
 
