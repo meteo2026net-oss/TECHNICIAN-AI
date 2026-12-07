@@ -80,6 +80,18 @@ def main() -> None:
             ):
                 fail(f"{name}: no explicit policy found for public.{table}")
 
+    multi_member_relations = drafts["multi_member_relations"]
+    if re.search(
+        r"foreign\\s+key\\s*\\([^)]*owner_id[^)]*\\)\\s*references\\s+public\\.",
+        multi_member_relations, re.I | re.S,
+    ):
+        fail("multi-member relations must not bind parent-child foreign keys to owner_id")
+    if len(re.findall(
+        r"foreign\\s+key\\s*\\(owner_id\\)\\s+references\\s+auth\\.users\\(id\\)\\s+on\\s+delete\\s+restrict",
+        multi_member_relations, re.I,
+    )) != 13:
+        fail("multi-member relations must preserve creator references without cascading deletes")
+
     operational_scope = drafts["operational_scope"]
     operational_scope_lower = operational_scope.lower()
     for legacy_name in (
