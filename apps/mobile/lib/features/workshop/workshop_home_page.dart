@@ -174,6 +174,7 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
               final next = scopes.firstWhere(
                 (scope) => scope.branchId == branchId,
               );
+              final previousOrganizationId = _activeScope?.organizationId;
               setState(() {
                 _activeScope = next;
                 _repository = WorkshopRepository(
@@ -182,6 +183,9 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
                 );
                 _reload();
               });
+              if (previousOrganizationId != next.organizationId) {
+                _loadSpecialtyPreferences(next);
+              }
             },
           ),
         );
