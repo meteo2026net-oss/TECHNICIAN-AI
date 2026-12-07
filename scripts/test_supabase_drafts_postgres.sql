@@ -1075,6 +1075,9 @@ select count(*) = 13 as all_operational_tables_have_scope_read_policy
 -- Multi-member relation proof: a technician can create a device and repair
 -- order for a customer originally entered by another organization member.
 -- Parent identity is org+branch, while owner_id records the row creator.
+set role authenticated;
+select set_config('request.jwt.claim.sub',
+  '20000000-0000-4000-8000-000000000002', false);
 insert into public.customer_devices (
   id, owner_id, customer_id, organization_id, branch_id,
   device_type, brand, model
@@ -1097,10 +1100,6 @@ insert into public.work_orders (
   '40000000-0000-4000-8000-000000000004',
   'Technician-created repair for shared customer'
 );
-
-set role authenticated;
-select set_config('request.jwt.claim.sub',
-  '20000000-0000-4000-8000-000000000002', false);
 select count(*) = 1 as technician_can_read_cross_creator_work_order
   from public.work_orders
  where id = 'cb000000-0000-4000-8000-000000000001'
