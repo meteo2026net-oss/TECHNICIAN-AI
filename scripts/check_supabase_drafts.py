@@ -15,6 +15,7 @@ FILES = {
     "organization_access": SCHEMA / "ORGANIZATION_DATA_ACCESS_DRAFT.sql",
     "organization_backfill": SCHEMA / "WORKSHOP_ORGANIZATION_BACKFILL_DRAFT.sql",
     "operational_scope": SCHEMA / "OPERATIONAL_SCOPE_POLICIES_DRAFT.sql",
+    "multi_member_relations": SCHEMA / "OPERATIONAL_MULTI_MEMBER_RELATIONS_DRAFT.sql",
 }
 EXPECTED_TABLES = {
     "workshop": (
@@ -34,6 +35,7 @@ EXPECTED_TABLES = {
     "commerce_hardening": (),
     "organization_access": (),
     "organization_backfill": (),
+    "multi_member_relations": (),
     "operational_scope": (
         "customers", "work_orders", "work_order_status_history",
         "parts_inventory", "customer_devices", "inventory_movements",
