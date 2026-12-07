@@ -14,6 +14,9 @@ The SQL files in `schema/` are design drafts. They are not migrations and must n
 
 ## Migration sequence
 
+See [`MIGRATION_MANIFEST.md`](./MIGRATION_MANIFEST.md) for the ordered source-draft dependency list and CI verification command. It is a handoff manifest, not a deployable migration set.
+
+
 1. **Inventory and baseline:** export the current schema, enumerate existing tables/policies/grants, and record row counts and owner identifiers. Stop if any legacy rows cannot be mapped unambiguously.
 2. **Core schema:** create workshop tables, organization/member/branch tables, invitations and audit events. Add constraints and indexes without removing existing owner-based access.
 3. **Backfill:** run the organization/branch backfill in a transaction on a staging clone first. Verify every legacy row has exactly one intended organization and branch; compare pre/post row counts and preserve pre-existing non-null scope values.
