@@ -1107,6 +1107,11 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
   }
 
   Future<void> _openSpecialties() async {
+    final scope = _activeScope;
+    if (scope == null) {
+      _showError('اختر مؤسسة وفرعاً صالحين أولاً.');
+      return;
+    }
     final selectedIds = await Navigator.of(context).push<List<String>>(
       MaterialPageRoute<List<String>>(
         builder: (_) => SpecialtyCatalogPage(
@@ -1115,14 +1120,27 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
       ),
     );
     if (!mounted || selectedIds == null) return;
-    setState(() {
-      _selectedSpecialtyIds
-        ..clear()
-        ..addAll(selectedIds);
-    });
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('تم اعتماد ${selectedIds.length} تخصص في الجلسة الحالية. الحفظ الدائم يحتاج ربط الخادم.')),
-    );
+    try {
+      final savedIds = await OrganizationRepository(
+        Supabase.instance.client,
+      ).saveMySpecialtyPreferences(
+        organizationId: scope.organizationId,
+        specialtyIds: selectedIds,
+      );
+      if (!mounted || _activeScope?.organizationId != scope.organizationId) {
+        return;
+      }
+      setState(() {
+        _selectedSpecialtyIds
+          ..clear()
+          ..addAll(savedIds);
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('تم حفظ ${savedIds.length} تخصص في حسابك لهذه المؤسسة. الاشتراكات المدفوعة تُدار بشكل مستقل.')),
+      );
+    } catch (error) {
+      _showError('تعذر حفظ التخصصات: $error');
+    }
   }
 
   Future<void> _signOut() => Supabase.instance.client.auth.signOut();
