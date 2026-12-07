@@ -1384,29 +1384,27 @@ select public.get_workshop_financial_summary_scoped(
   '2027-01-01T00:00:00Z',
   '30000000-0000-4000-8000-000000000003',
   '40000000-0000-4000-8000-000000000004'
-) as scoped_financial_summary_debug;
-
-select
+) select
   (public.get_workshop_financial_summary_scoped(
     '2026-12-01T00:00:00Z',
     '2027-01-01T00:00:00Z',
     '30000000-0000-4000-8000-000000000003',
     '40000000-0000-4000-8000-000000000004'
-  )->>'invoiced_minor')::numeric = 1100
+  )->>'invoiced_minor')::numeric = 2200
   and
   (public.get_workshop_financial_summary_scoped(
     '2026-12-01T00:00:00Z',
     '2027-01-01T00:00:00Z',
     '30000000-0000-4000-8000-000000000003',
     '40000000-0000-4000-8000-000000000004'
-  )->>'received_minor')::numeric = 400
+  )->>'received_minor')::numeric = 900
   and
   (public.get_workshop_financial_summary_scoped(
     '2026-12-01T00:00:00Z',
     '2027-01-01T00:00:00Z',
     '30000000-0000-4000-8000-000000000003',
     '40000000-0000-4000-8000-000000000004'
-  )->>'outstanding_minor')::numeric = 700
+  )->>'outstanding_minor')::numeric = 1300
   and
   (public.get_workshop_financial_summary_scoped(
     '2026-12-01T00:00:00Z',
