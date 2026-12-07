@@ -138,7 +138,7 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
             items: scopes.map((scope) => DropdownMenuItem<String>(
               value: scope.branchId,
               child: Text(
-                '\${scope.organizationName} — \${scope.branchName} (\${scope.role})',
+                '${scope.organizationName} — ${scope.branchName} (${scope.role})',
                 overflow: TextOverflow.ellipsis,
               ),
             )).toList(growable: false),
