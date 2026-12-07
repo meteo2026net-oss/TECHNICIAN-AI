@@ -19,6 +19,8 @@ void main() {
       (tester) async {
     await tester.pumpWidget(const MaterialApp(home: AuthPage()));
 
+    expect(find.byType(AutofillGroup), findsOneWidget);
+
     await tester.enterText(find.byType(TextField).first, 'not-an-email');
     await tester.enterText(find.byType(TextField).last, 'valid-password');
     await tester.tap(find.widgetWithText(FilledButton, 'دخول'));
