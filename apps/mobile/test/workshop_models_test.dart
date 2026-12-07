@@ -430,6 +430,22 @@ void main() {
         () => InventoryPart.fromJson({...base, 'name': 'x' * 181}),
         throwsFormatException,
       );
+      expect(
+        () => InventoryPart.fromJson({...base, 'id': 42}),
+        throwsFormatException,
+      );
+      expect(
+        () => InventoryPart.fromJson({...base, 'owner_id': null}),
+        throwsFormatException,
+      );
+      expect(
+        () => InventoryPart.fromJson({...base, 'sku': 42}),
+        throwsFormatException,
+      );
+      expect(
+        () => InventoryPart.fromJson({...base, 'sku': 'x' * 101}),
+        throwsFormatException,
+      );
     });
   });
 
