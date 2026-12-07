@@ -87,14 +87,14 @@ void main() {
         (tester) async {
       const organizationId =
           '00000000-0000-4000-8000-000000000001';
-      final first = SpecialtySubscription(
+      const first = SpecialtySubscription(
         id: 'sub-first',
         organizationId: organizationId,
         subscriberUserId: 'user-1',
         specialtyId: 'hvac',
         status: 'active',
       );
-      final second = SpecialtySubscription(
+      const second = SpecialtySubscription(
         id: 'sub-second',
         organizationId: organizationId,
         subscriberUserId: 'user-1',
@@ -145,7 +145,7 @@ void main() {
     testWidgets('retry requests a fresh subscription result after failure',
         (tester) async {
       var attempts = 0;
-      final recovered = SpecialtySubscription(
+      const recovered = SpecialtySubscription(
         id: 'sub-recovered',
         organizationId: '00000000-0000-4000-8000-000000000001',
         subscriberUserId: 'user-1',
