@@ -129,6 +129,12 @@ class _SpecialtySubscriptionsPageState
             child: FutureBuilder<List<SpecialtySubscription>>(
               future: _subscriptions,
               builder: (context, snapshot) {
+                // FutureBuilder retains the previous future's data while a
+                // replacement future is waiting. Hide it to avoid briefly
+                // showing another organization's subscription records.
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Center(child: CircularProgressIndicator());
+                }
                 if (snapshot.hasError) {
                   return Center(
                     child: Padding(
