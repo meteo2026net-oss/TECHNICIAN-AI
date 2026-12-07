@@ -1151,11 +1151,15 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
           ),
           IconButton(
             tooltip: 'المشتريات والمحاسبة',
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => CommerceManagementPage(scope: _activeScope),
-              ),
-            ),
+            onPressed: _activeScope == null
+                ? null
+                : () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => CommerceManagementPage(
+                          scope: _activeScope,
+                        ),
+                      ),
+                    ),
             icon: const Icon(Icons.account_balance_wallet_outlined),
           ),
           IconButton(
