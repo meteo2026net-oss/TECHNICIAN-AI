@@ -1371,13 +1371,15 @@ def main() -> None:
             function_name = match.group(1).lower()
             end = starts[index + 1].start() if index + 1 < len(starts) else len(sql)
             function_segment = sql[match.start():end]
-            if function_name.startswith("public.") and re.search(
-                r"security\s+definer", function_segment, re.I
-            ):
+            function_header = re.split(
+                r"\bas\b", function_segment, maxsplit=1, flags=re.I
+            )[0]
+            is_security_definer = re.search(
+                r"security\s+definer", function_header, re.I
+            )
+            if function_name.startswith("public.") and is_security_definer:
                 fail(f"{name}: public routine {function_name} must not be SECURITY DEFINER")
-            if not function_name.startswith("private.") or not re.search(
-                r"security\s+definer", function_segment, re.I
-            ):
+            if not function_name.startswith("private.") or not is_security_definer:
                 continue
             checks = (
                 (r"set\s+search_path\s*=\s*''", "must pin an empty search_path"),
