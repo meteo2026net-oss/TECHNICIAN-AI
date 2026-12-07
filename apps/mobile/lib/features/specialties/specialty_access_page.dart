@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -71,6 +72,16 @@ class _SpecialtyAccessPageState extends State<SpecialtyAccessPage> {
       );
     }));
     _statuses = future;
+  }
+
+  @override
+  void didUpdateWidget(covariant SpecialtyAccessPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.organizationId != widget.organizationId ||
+        !listEquals(oldWidget.specialtyIds, widget.specialtyIds) ||
+        oldWidget.accessCheck != widget.accessCheck) {
+      _load();
+    }
   }
 
   Widget _statusCard(BuildContext context, SpecialtyAccessStatus status) {
