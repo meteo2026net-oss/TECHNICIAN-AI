@@ -47,6 +47,9 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Cache Gradle dependencies
+        uses: gradle/actions/setup-gradle@v4
+
       - name: Generate Android platform files
         run: flutter create --platforms=android --project-name technician_ai --org com.technicianai --no-pub .
 
