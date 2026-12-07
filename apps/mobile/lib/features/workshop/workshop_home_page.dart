@@ -397,7 +397,7 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
                         subtitle: Text(
                           '${movement.movementType == 'out' ? 'صرف' : 'إضافة'}'
                           ' • الكمية: ${movement.quantity}'
-                          '${(movement.note ?? '').trim().isEmpty ? '' : '\\n${movement.note}'}',
+                          '${(movement.note ?? '').trim().isEmpty ? '' : '\n${movement.note}'}',
                         ),
                         trailing: Text(
                           MaterialLocalizations.of(context).formatShortDate(
