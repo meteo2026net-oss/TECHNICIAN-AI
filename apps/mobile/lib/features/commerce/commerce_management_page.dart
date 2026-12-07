@@ -958,7 +958,7 @@ class _CommerceManagementPageState extends State<CommerceManagementPage> {
                 title: Text('بيانات هذا الفرع فقط'),
                 subtitle: Text(
                   'تُفلتر القراءات حسب المؤسسة والفرع النشطين. '
-                  'عمليات المشتريات والفواتير والمدفوعات تبقى محجوبة '
+                  'عمليات أوامر الشراء واستلامها تبقى محجوبة '
                   'حتى نشر RPCs التي تتحقق من نطاق المؤسسة والفرع.',
                 ),
               ),
@@ -1184,7 +1184,7 @@ class _CommerceManagementPageState extends State<CommerceManagementPage> {
             future: _invoices, emptyText: 'لا توجد فواتير مسجلة.',
             action: IconButton(
               tooltip: 'إصدار فاتورة',
-              onPressed: widget.scope == null ? _addInvoice : null,
+              onPressed: _addInvoice,
               icon: const Icon(Icons.add),
             ),
             builder: (invoice) => ExpansionTile(
@@ -1203,17 +1203,14 @@ class _CommerceManagementPageState extends State<CommerceManagementPage> {
                         if (invoice.status == 'issued' || invoice.status == 'overdue')
                           IconButton(
                             tooltip: 'إلغاء فاتورة غير مدفوعة',
-                            onPressed: widget.scope == null
-                                ? () => _voidInvoice(invoice)
-                                : null,
+                            onPressed: () => _voidInvoice(invoice),
                             icon: const Icon(Icons.cancel_outlined),
                           ),
                         IconButton(
                           tooltip: 'تسجيل دفعة',
-                          onPressed: widget.scope == null &&
-                                  (invoice.status == 'issued' ||
-                                   invoice.status == 'overdue' ||
-                                   invoice.status == 'partially_paid')
+                          onPressed: invoice.status == 'issued' ||
+                                  invoice.status == 'overdue' ||
+                                  invoice.status == 'partially_paid'
                               ? () => _recordPayment(invoice)
                               : null,
                           icon: const Icon(Icons.payments_outlined),
@@ -1281,7 +1278,7 @@ class _CommerceManagementPageState extends State<CommerceManagementPage> {
           _section<WorkshopExpense>(
             title: 'المصروفات', icon: Icons.money_off_csred_outlined,
             future: _expenses, emptyText: 'لا توجد مصروفات مسجلة.',
-            action: IconButton(tooltip: 'إضافة مصروف', onPressed: widget.scope == null ? _addExpense : null,
+            action: IconButton(tooltip: 'إضافة مصروف', onPressed: _addExpense,
               icon: const Icon(Icons.add)),
             builder: (expense) => ListTile(
               contentPadding: EdgeInsets.zero,
