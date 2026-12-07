@@ -958,7 +958,7 @@ class _CommerceManagementPageState extends State<CommerceManagementPage> {
                 title: Text('بيانات هذا الفرع فقط'),
                 subtitle: Text(
                   'تُفلتر القراءات حسب المؤسسة والفرع النشطين. '
-                  'عمليات المخزون والمشتريات والمدفوعات تبقى محجوبة '
+                  'عمليات المشتريات والفواتير والمدفوعات تبقى محجوبة '
                   'حتى نشر RPCs التي تتحقق من نطاق المؤسسة والفرع.',
                 ),
               ),
@@ -992,14 +992,12 @@ class _CommerceManagementPageState extends State<CommerceManagementPage> {
                 children: [
                   IconButton(
                     tooltip: 'إضافة مخزون',
-                    onPressed: widget.scope == null
-                        ? () => _recordStockMovement(part, movementType: 'in')
-                        : null,
+                    onPressed: () => _recordStockMovement(part, movementType: 'in'),
                     icon: const Icon(Icons.add_circle_outline),
                   ),
                   IconButton(
                     tooltip: 'صرف مخزون',
-                    onPressed: widget.scope == null && part.quantity > 0
+                    onPressed: part.quantity > 0
                         ? () => _recordStockMovement(part, movementType: 'out')
                         : null,
                     icon: const Icon(Icons.remove_circle_outline),
