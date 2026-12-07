@@ -7,13 +7,16 @@ import 'commerce_repository.dart';
 import 'invoice_settlement.dart';
 import '../workshop/workshop_models.dart';
 import '../workshop/workshop_repository.dart';
+import '../organizations/organization_scope.dart';
 
 /// Supplier, invoice collection, and expense workspace.
 ///
 /// Financial values are shown in generic currency units because the workshop
 /// currency is not yet configured per organization.
 class CommerceManagementPage extends StatefulWidget {
-  const CommerceManagementPage({super.key});
+  const CommerceManagementPage({super.key, this.scope});
+
+  final OrganizationOperationalScope? scope;
 
   @override
   State<CommerceManagementPage> createState() => _CommerceManagementPageState();
@@ -31,7 +34,7 @@ class _CommerceManagementPageState extends State<CommerceManagementPage> {
   @override
   void initState() {
     super.initState();
-    _repository = CommerceRepository(Supabase.instance.client);
+    _repository = CommerceRepository(Supabase.instance.client, scope: widget.scope);
     _reload();
   }
 
