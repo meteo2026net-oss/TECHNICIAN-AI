@@ -180,8 +180,8 @@ class _OrganizationManagementPageState extends State<OrganizationManagementPage>
         organizationId: member.organizationId,
         memberUserId: member.userId,
       );
-    } catch (error) {
-      _message('تعذر تحميل نطاق الفروع: $error');
+    } catch (_) {
+      _message('تعذر تحميل نطاق الفروع. تحقق من الاتصال والصلاحيات ثم أعد المحاولة.');
       return;
     }
     if (!mounted) return;
@@ -236,8 +236,8 @@ class _OrganizationManagementPageState extends State<OrganizationManagementPage>
         branchIds: result,
       );
       if (mounted) _message('تم تحديث فروع العضو وتسجيل التغييرات في سجل التدقيق.');
-    } catch (error) {
-      _message('تعذر تحديث فروع العضو: $error');
+    } catch (_) {
+      _message('تعذر تحديث فروع العضو. تحقق من الصلاحيات ثم أعد المحاولة.');
     }
   }
 
@@ -289,8 +289,8 @@ class _OrganizationManagementPageState extends State<OrganizationManagementPage>
         setState(() => _members = _repository.listMembers(member.organizationId));
         _message('تم تحديث دور العضو وتسجيل العملية في سجل التدقيق.');
       }
-    } catch (error) {
-      _message('تعذر تغيير الدور: $error');
+    } catch (_) {
+      _message('تعذر تغيير الدور. تحقق من الصلاحيات ثم أعد المحاولة.');
     }
   }
 
@@ -326,8 +326,8 @@ class _OrganizationManagementPageState extends State<OrganizationManagementPage>
         setState(() => _members = _repository.listMembers(member.organizationId));
         _message(suspend ? 'تم تعليق العضوية.' : 'تمت إعادة تفعيل العضوية.');
       }
-    } catch (error) {
-      _message('تعذر تحديث حالة العضوية: $error');
+    } catch (_) {
+      _message('تعذر تحديث حالة العضوية. تحقق من الصلاحيات ثم أعد المحاولة.');
     }
   }
 
@@ -336,8 +336,8 @@ class _OrganizationManagementPageState extends State<OrganizationManagementPage>
     late final List<OrganizationBranch> branches;
     try {
       branches = await _repository.listBranches(membership.organizationId);
-    } catch (error) {
-      _message('تعذر تحميل الفروع: $error');
+    } catch (_) {
+      _message('تعذر تحميل الفروع. تحقق من الاتصال والصلاحيات ثم أعد المحاولة.');
       return;
     }
     if (!mounted) return;
@@ -447,8 +447,8 @@ class _OrganizationManagementPageState extends State<OrganizationManagementPage>
           ],
         ),
       );
-    } catch (error) {
-      _message('تعذر إنشاء الدعوة: $error');
+    } catch (_) {
+      _message('تعذر إنشاء الدعوة. تحقق من البريد والصلاحيات ثم أعد المحاولة.');
     } finally {
       email.dispose();
     }
@@ -485,8 +485,8 @@ class _OrganizationManagementPageState extends State<OrganizationManagementPage>
         });
         _message('تم إلغاء الدعوة.');
       }
-    } catch (error) {
-      _message('تعذر إلغاء الدعوة: $error');
+    } catch (_) {
+      _message('تعذر إلغاء الدعوة. تحقق من الصلاحيات ثم أعد المحاولة.');
     }
   }
 
@@ -519,8 +519,8 @@ class _OrganizationManagementPageState extends State<OrganizationManagementPage>
           await _repository.acceptInvitation(invitationId.text);
       await _reload(selectOrganizationId: organizationId);
       _message('تم قبول الدعوة والانضمام إلى المؤسسة.');
-    } catch (error) {
-      _message('تعذر قبول الدعوة: $error');
+    } catch (_) {
+      _message('تعذر قبول الدعوة. تحقق من صلاحية الدعوة ثم أعد المحاولة.');
     } finally {
       invitationId.dispose();
     }
