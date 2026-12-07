@@ -2,7 +2,7 @@
 
 منصة متعددة التخصصات لدعم الفنيين وإدارة الورش ومراكز الصيانة.
 
- > **الحالة الحالية (7 ديسمبر 2026):** تطبيق Flutter فعلي مع وحدات الورشة والعملاء والأجهزة وأوامر الصيانة والمخزون والمشتريات والفواتير والمدفوعات والمصروفات وإدارة المؤسسة والفروع والتخصصات. نجحت [CI #805](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47810232281) بالكامل: SQL guard وPostgreSQL 16 وFlutter Analyze والاختبارات وبناء Android Debug APK وRelease Test APK وAAB. تشغيل #783 اجتاز Flutter Analyze والاختبارات وPostgreSQL، ووصل إلى بناء APK إصدار الاختبار. تشغيل #784 اجتاز Flutter Analyze والاختبارات وPostgreSQL ووصل إلى رفع APK Debug. تشغيل #785 اجتاز PostgreSQL وكان بناء APK Debug جارياً. أضيفت تحسينات تحقق بيانات الموردين وأوامر الشراء والتقارير المالية في commits #786–#789؛ تشغيلات #786 و#787 اجتازت SQL guard وPostgreSQL وكان تحليل Flutter جارياً، و#788 و#789 في قائمة الانتظار عند آخر تحقق. لا يوجد مشروع Supabase مخصص منشور حتى الآن، وحزم Android الحالية تجريبية التوقيع، لذلك التطبيق غير جاهز للإنتاج.
+ > **الحالة الحالية (7 ديسمبر 2026):** تطبيق Flutter فعلي مع وحدات الورشة والعملاء والأجهزة وأوامر الصيانة والمخزون والمشتريات والفواتير والمدفوعات والمصروفات وإدارة المؤسسة والفروع والتخصصات. نجحت [CI #807](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47811618627) بالكامل: SQL guard وPostgreSQL 16 وFlutter Analyze والاختبارات وبناء Android Debug APK وRelease Test APK وAAB. تشغيل #783 اجتاز Flutter Analyze والاختبارات وPostgreSQL، ووصل إلى بناء APK إصدار الاختبار. تشغيل #784 اجتاز Flutter Analyze والاختبارات وPostgreSQL ووصل إلى رفع APK Debug. تشغيل #785 اجتاز PostgreSQL وكان بناء APK Debug جارياً. أضيفت تحسينات تحقق بيانات الموردين وأوامر الشراء والتقارير المالية في commits #786–#789؛ تشغيلات #786 و#787 اجتازت SQL guard وPostgreSQL وكان تحليل Flutter جارياً، و#788 و#789 في قائمة الانتظار عند آخر تحقق. لا يوجد مشروع Supabase مخصص منشور حتى الآن، وحزم Android الحالية تجريبية التوقيع، لذلك التطبيق غير جاهز للإنتاج.
 
 ## القرارات المعتمدة
 - تطبيق الهاتف: Flutter.
@@ -69,10 +69,10 @@ docs/                 المعمارية وخارطة الطريق وحالة ا
 - RPCs scoped ذرية لحالات أوامر الصيانة، المخزون وصرف القطع، الفواتير والمدفوعات والمصروفات والملخص المالي، وأوامر الشراء والاستلام.
 - اختبارات PostgreSQL 16 مؤقتة لعزل الفروع والمؤسسات، وتدفقات متعددة الأعضاء، ومنع الدفع الزائد والاستلام الزائد ونقص المخزون.
 - GitHub Actions لتحليل Flutter والاختبارات وبناء APK Debug وRelease Test وAAB تجريبي.
-- [CI #805](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47810232281): أحدث نجاح كامل متحقق لتحليل Flutter واختباراته وPostgreSQL 16 وبناء APK Debug وRelease Test APK وAAB التجريبي.
+- [CI #807](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47811618627): أحدث نجاح كامل متحقق لتحليل Flutter واختباراته وPostgreSQL 16 وبناء APK Debug وRelease Test APK وAAB التجريبي.
 
 ### آخر دليل CI
-- [CI #805](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47810232281): اجتاز job `postgres-drafts` وjob `mobile` جميع الخطوات، بما فيها SQL guard وFlutter Analyze وFlutter Tests وبناء ورفع حزم Android الثلاث.
+- [CI #807](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47811618627): اجتاز job `postgres-drafts` وjob `mobile` جميع الخطوات، بما فيها SQL guard وFlutter Analyze وFlutter Tests وبناء ورفع حزم Android الثلاث.
 - هذه الملفات موقعة بمفاتيح اختبار، وليست إصدار إنتاج بمفتاح المالك.
 - [بيان ترتيب مسودات قاعدة البيانات](supabase/MIGRATION_MANIFEST.md) و[دليل النشر](supabase/DEPLOYMENT_RUNBOOK.md).
 
@@ -110,3 +110,9 @@ docs/                 المعمارية وخارطة الطريق وحالة ا
 - [فتح CI #805 وتنزيل حزم الاختبار](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47810232281).
 - تشغيل #806 و#807 يضيفان اختبار الحد الأدنى لـ BIGINT؛ اجتازا SQL guard وPostgreSQL وFlutter Analyze والاختبارات، وبناء Android جارٍ عند آخر تحقق.
 - جميع حزم CI موقعة بمفتاح اختبار، وليست إنتاجية. لا توجد قاعدة Supabase مستضافة مخصصة أو اختبارات E2E حية أو توقيع إنتاجي.
+
+
+### أحدث حزم الاختبار المتحققة
+- CI #807 نجح بالكامل، بما في ذلك اختبارات Flutter وPostgreSQL 16 وبناء Android.
+- [تنزيل Debug APK وRelease Test APK وAAB من CI #807](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47811618627).
+- الحزم موقعة بمفتاح اختبار GitHub Actions، وليست إصداراً إنتاجياً بمفتاح المالك. مسودات Supabase لم تُنشر إلى مشروع مستضاف بعد.
