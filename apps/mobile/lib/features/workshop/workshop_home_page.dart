@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../organizations/organization_management_page.dart';
+import '../organizations/organization_repository.dart';
+import '../organizations/organization_scope.dart';
 import '../commerce/commerce_management_page.dart';
 import '../commerce/commerce_repository.dart';
 import '../specialties/specialty_catalog_page.dart';
@@ -17,8 +19,11 @@ class WorkshopHomePage extends StatefulWidget {
 
 class _WorkshopHomePageState extends State<WorkshopHomePage>
     with SingleTickerProviderStateMixin {
-  late final WorkshopRepository _repository;
+  late WorkshopRepository _repository;
   late final TabController _tabs;
+  late Future<List<OrganizationOperationalScope>> _scopeFuture;
+  List<OrganizationOperationalScope> _scopes = const [];
+  OrganizationOperationalScope? _activeScope;
   late Future<List<WorkshopCustomer>> _customers;
   late Future<List<WorkOrder>> _orders;
   late Future<List<CustomerDevice>> _devices;
@@ -33,7 +38,130 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
     super.initState();
     _repository = WorkshopRepository(Supabase.instance.client);
     _tabs = TabController(length: 4, vsync: this);
-    _reload();
+    _customers = Future.value(const <WorkshopCustomer>[]);
+    _orders = Future.value(const <WorkOrder>[]);
+    _devices = Future.value(const <CustomerDevice>[]);
+    _inventory = Future.value(const <InventoryPart>[]);
+    _dashboard = Future.error(StateError('اختر المؤسسة والفرع أولاً.'));
+    _scopeFuture = _loadOperationalScopes();
+  }
+
+  Future<List<OrganizationOperationalScope>> _loadOperationalScopes() async {
+    final scopes = await OrganizationRepository(
+      Supabase.instance.client,
+    ).listMyOperationalScopes();
+    if (!mounted) return scopes;
+    setState(() {
+      _scopes = scopes;
+      _activeScope = scopes.isEmpty ? null : scopes.first;
+      _repository = WorkshopRepository(
+        Supabase.instance.client,
+        scope: _activeScope,
+      );
+      if (_activeScope != null) {
+        _reload();
+      } else {
+        _customers = Future.value(const <WorkshopCustomer>[]);
+        _orders = Future.value(const <WorkOrder>[]);
+        _devices = Future.value(const <CustomerDevice>[]);
+        _inventory = Future.value(const <InventoryPart>[]);
+        _dashboard = Future.error(
+          StateError('لا توجد مؤسسة أو فروع مسندة إلى حسابك.'),
+        );
+      }
+    });
+    return scopes;
+  }
+
+  Future<void> _openOrganizationManagement() async {
+    await Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => const OrganizationManagementPage(),
+    ));
+    if (!mounted) return;
+    setState(() {
+      _scopeFuture = _loadOperationalScopes();
+    });
+  }
+
+  Widget _operationalScopeSelector() {
+    return FutureBuilder<List<OrganizationOperationalScope>>(
+      future: _scopeFuture,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Padding(
+            padding: EdgeInsets.fromLTRB(12, 8, 12, 4),
+            child: LinearProgressIndicator(minHeight: 2),
+          );
+        }
+        if (snapshot.hasError) {
+          return Card(
+            margin: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+            child: ListTile(
+              leading: const Icon(Icons.error_outline),
+              title: const Text('تعذر تحميل المؤسسة والفرع'),
+              subtitle: const Text('تحقق من اتصال الخلفية وصلاحيات العضوية.'),
+              trailing: IconButton(
+                tooltip: 'إعادة المحاولة',
+                onPressed: () => setState(() {
+                  _scopeFuture = _loadOperationalScopes();
+                }),
+                icon: const Icon(Icons.refresh),
+              ),
+            ),
+          );
+        }
+        final scopes = snapshot.data ?? const <OrganizationOperationalScope>[];
+        if (scopes.isEmpty) {
+          return Card(
+            margin: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+            child: ListTile(
+              leading: const Icon(Icons.business_outlined),
+              title: const Text('لا توجد مؤسسة أو فروع متاحة'),
+              subtitle: const Text('أنشئ مؤسسة أو اطلب من المدير إسناد فرع لحسابك.'),
+              trailing: TextButton(
+                onPressed: _openOrganizationManagement,
+                child: const Text('إدارة المؤسسات'),
+              ),
+            ),
+          );
+        }
+        final selected = _activeScope;
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+          child: DropdownButtonFormField<String>(
+            initialValue: selected?.branchId,
+            isExpanded: true,
+            decoration: const InputDecoration(
+              labelText: 'المؤسسة والفرع النشط',
+              prefixIcon: Icon(Icons.account_tree_outlined),
+              border: OutlineInputBorder(),
+              isDense: true,
+            ),
+            items: scopes.map((scope) => DropdownMenuItem<String>(
+              value: scope.branchId,
+              child: Text(
+                '\${scope.organizationName} — \${scope.branchName} (\${scope.role})',
+                overflow: TextOverflow.ellipsis,
+              ),
+            )).toList(growable: false),
+            onChanged: (branchId) {
+              if (branchId == null) return;
+              final next = scopes.firstWhere(
+                (scope) => scope.branchId == branchId,
+              );
+              setState(() {
+                _activeScope = next;
+                _repository = WorkshopRepository(
+                  Supabase.instance.client,
+                  scope: next,
+                );
+                _reload();
+              });
+            },
+          ),
+        );
+      },
+    );
   }
 
   @override
@@ -1018,9 +1146,7 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
         actions: [
           IconButton(
             tooltip: 'المؤسسات والفروع',
-            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
-              builder: (_) => const OrganizationManagementPage(),
-            )),
+            onPressed: _openOrganizationManagement,
             icon: const Icon(Icons.business_outlined),
           ),
           IconButton(
@@ -1050,11 +1176,12 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
       floatingActionButton: AnimatedBuilder(
         animation: _tabs,
         builder: (context, _) => FloatingActionButton.extended(
-          onPressed: actions[_tabs.index],
+          onPressed: _activeScope == null ? null : actions[_tabs.index],
           icon: Icon(icons[_tabs.index]),
           label: Text(labels[_tabs.index])),
       ),
       body: Column(children: [
+        _operationalScopeSelector(),
         _dashboardSummary(),
         Padding(
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
