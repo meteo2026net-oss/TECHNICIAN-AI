@@ -155,6 +155,69 @@ class OrganizationRepository {
     return result;
   }
 
+  /// Loads the signed-in member's selected specialties for one active organization.
+  /// Preferences are navigation defaults only and never grant paid access.
+  Future<List<String>> listMySpecialtyPreferences(
+    String organizationId,
+  ) async {
+    final scopeId = OrganizationInputValidator.uuid(
+      organizationId,
+      field: 'organizationId',
+    );
+    _userId;
+    final result = await _client.rpc(
+      'get_my_specialty_preferences',
+      params: {'p_organization_id': scopeId},
+    );
+    if (result is! List) {
+      throw StateError('لم يُرجع الخادم قائمة تخصصات صالحة.');
+    }
+    final ids = result.map((value) {
+      if (value is! String) {
+        throw const FormatException('معرّف التخصص المحفوظ غير صالح.');
+      }
+      return value;
+    }).toList(growable: false);
+    return SpecialtyCatalog.resolveSelection(ids)
+        .map((item) => item.id)
+        .toList(growable: false);
+  }
+
+  /// Atomically replaces the caller's specialty preferences.
+  /// This operation cannot create or modify a paid specialty subscription.
+  Future<List<String>> saveMySpecialtyPreferences({
+    required String organizationId,
+    required Iterable<String> specialtyIds,
+  }) async {
+    final scopeId = OrganizationInputValidator.uuid(
+      organizationId,
+      field: 'organizationId',
+    );
+    final normalized = SpecialtyCatalog.resolveSelection(specialtyIds)
+        .map((item) => item.id)
+        .toList(growable: false);
+    _userId;
+    final result = await _client.rpc(
+      'set_my_specialty_preferences',
+      params: {
+        'p_organization_id': scopeId,
+        'p_specialty_ids': normalized,
+      },
+    );
+    if (result is! List) {
+      throw StateError('لم يؤكد الخادم حفظ التخصصات.');
+    }
+    final saved = result.map((value) {
+      if (value is! String) {
+        throw const FormatException('معرّف التخصص المحفوظ غير صالح.');
+      }
+      return value;
+    }).toList(growable: false);
+    return SpecialtyCatalog.resolveSelection(saved)
+        .map((item) => item.id)
+        .toList(growable: false);
+  }
+
   Future<String> createOrganization(String name) async {
     final normalized = OrganizationInputValidator.name(name);
     final result = await _client.rpc(
