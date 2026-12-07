@@ -226,6 +226,53 @@ def main() -> None:
         ):
             fail(f"operational scope RPC: public SECURITY INVOKER wrapper missing for {routine}")
 
+    for routine, required in (
+        ("create_purchase_order_scoped", (
+            r"security\s+definer", r"set\s+search_path\s*=\s*''",
+            r"auth\.uid\(\)", r"can_access_org_branch",
+            r"organization_id\s*=\s*p_organization_id",
+            r"branch_id\s*=\s*p_branch_id",
+            r"duplicate inventory item", r"insert\s+into\s+public\.purchase_orders",
+            r"insert\s+into\s+public\.purchase_order_lines",
+        )),
+        ("submit_purchase_order_scoped", (
+            r"security\s+definer", r"set\s+search_path\s*=\s*''",
+            r"auth\.uid\(\)", r"can_access_org_branch",
+            r"for\s+update", r"status\s*<>\s*'draft'",
+            r"update\s+public\.purchase_orders",
+        )),
+        ("cancel_purchase_order_scoped", (
+            r"security\s+definer", r"set\s+search_path\s*=\s*''",
+            r"auth\.uid\(\)", r"can_access_org_branch",
+            r"for\s+update", r"purchase_order_receipts",
+            r"update\s+public\.purchase_orders",
+        )),
+        ("receive_purchase_order_line_scoped", (
+            r"security\s+definer", r"set\s+search_path\s*=\s*''",
+            r"auth\.uid\(\)", r"can_access_org_branch",
+            r"for\s+update", r"receipt exceeds remaining quantity",
+            r"update\s+public\.purchase_order_lines",
+            r"update\s+public\.parts_inventory",
+            r"insert\s+into\s+public\.inventory_movements",
+            r"insert\s+into\s+public\.purchase_order_receipts",
+            r"update\s+public\.purchase_orders",
+        )),
+    ):
+        body = re.search(
+            rf"create\s+or\s+replace\s+function\s+private\.{routine}[\s\S]*?\$\$;",
+            scoped_status_rpc, re.I,
+        )
+        if not body:
+            fail(f"operational scope RPC: {routine} is missing")
+        for pattern in required:
+            if not re.search(pattern, body.group(0), re.I | re.S):
+                fail(f"operational scope RPC: {routine} missing required guard {pattern}")
+        if not re.search(
+            rf"create\s+or\s+replace\s+function\s+public\.{routine}[\s\S]*?security\s+invoker",
+            scoped_status_rpc, re.I | re.S,
+        ):
+            fail(f"operational scope RPC: public SECURITY INVOKER wrapper missing for {routine}")
+
     operational_scope = drafts["operational_scope"]
     operational_scope_lower = operational_scope.lower()
     for legacy_name in (
