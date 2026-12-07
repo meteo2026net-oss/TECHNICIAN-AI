@@ -1379,12 +1379,7 @@ select count(*) = 1 as manager_expense_written
   \quit 1
 \endif
 
-select public.get_workshop_financial_summary_scoped(
-  '2026-12-01T00:00:00Z',
-  '2027-01-01T00:00:00Z',
-  '30000000-0000-4000-8000-000000000003',
-  '40000000-0000-4000-8000-000000000004'
-) select
+select
   (public.get_workshop_financial_summary_scoped(
     '2026-12-01T00:00:00Z',
     '2027-01-01T00:00:00Z',
