@@ -906,3 +906,127 @@ update public.organization_members
    and user_id = '20000000-0000-4000-8000-000000000002';
 
 select 'PASS: PostgreSQL draft integration, tenant isolation and suspended-member checks completed' as result;
+
+
+-- Apply the organization/branch RLS transition only after the complete legacy
+-- backfill and all existing baseline membership tests have passed.
+\\ir ../supabase/schema/OPERATIONAL_SCOPE_POLICIES_DRAFT.sql
+
+-- Technician access is limited to explicitly assigned branches, even when
+-- the row owner is another member of the same organization.
+insert into public.branch_members (organization_id, branch_id, user_id)
+values
+  ('30000000-0000-4000-8000-000000000003',
+   '40000000-0000-4000-8000-000000000004',
+   '20000000-0000-4000-8000-000000000002')
+on conflict (branch_id, user_id) do nothing;
+
+set role authenticated;
+select set_config('request.jwt.claim.sub',
+  '20000000-0000-4000-8000-000000000002', false);
+select count(*) = 1 as technician_reads_assigned_branch_customer
+  from public.customers
+ where id = 'c1000000-0000-4000-8000-000000000002';
+\\gset
+\\if :technician_reads_assigned_branch_customer
+  \\echo "PASS: technician reads customer in assigned branch"
+\\else
+  \\echo "FAIL: technician cannot read customer in assigned branch"
+  \\quit 1
+\\endif
+
+select count(*) = 0 as technician_cannot_read_unassigned_branch_customer
+  from public.customers
+ where id = 'c1000000-0000-4000-8000-000000000004';
+\\gset
+\\if :technician_cannot_read_unassigned_branch_customer
+  \\echo "PASS: technician cannot read customer in unassigned branch"
+\\else
+  \\echo "FAIL: technician read customer in unassigned branch"
+  \\quit 1
+\\endif
+
+insert into public.customers (
+  id, owner_id, organization_id, branch_id, name
+) values (
+  'c9000000-0000-4000-8000-000000000001',
+  '20000000-0000-4000-8000-000000000002',
+  '30000000-0000-4000-8000-000000000003',
+  '40000000-0000-4000-8000-000000000004',
+  'Technician-created scoped customer'
+);
+select count(*) = 1 as technician_can_create_assigned_branch_customer
+  from public.customers
+ where id = 'c9000000-0000-4000-8000-000000000001';
+\\gset
+\\if :technician_can_create_assigned_branch_customer
+  \\echo "PASS: technician creates customer in assigned branch"
+\\else
+  \\echo "FAIL: technician cannot create customer in assigned branch"
+  \\quit 1
+\\endif
+
+with changed as (
+  update public.customers
+     set name = 'Technician-updated scoped customer'
+   where id = 'c9000000-0000-4000-8000-000000000001'
+  returning id
+)
+select count(*) = 1 as technician_can_update_assigned_branch_customer
+  from changed
+\\gset
+\\if :technician_can_update_assigned_branch_customer
+  \\echo "PASS: technician updates customer in assigned branch"
+\\else
+  \\echo "FAIL: technician cannot update customer in assigned branch"
+  \\quit 1
+\\endif
+
+with removed as (
+  delete from public.customers
+   where id = 'c9000000-0000-4000-8000-000000000001'
+  returning id
+)
+select count(*) = 0 as technician_cannot_delete_customer
+  from removed
+\\gset
+\\if :technician_cannot_delete_customer
+  \\echo "PASS: technician cannot delete customer"
+\\else
+  \\echo "FAIL: technician deleted customer without manager role"
+  \\quit 1
+\\endif
+reset role;
+
+-- A member of a different organization cannot see any rows in this tenant.
+set role authenticated;
+select set_config('request.jwt.claim.sub',
+  'a0000000-0000-4000-8000-00000000000a', false);
+select count(*) = 0 as other_org_manager_cannot_read_operational_customers
+  from public.customers
+ where organization_id = '30000000-0000-4000-8000-000000000003'
+\\gset
+\\if :other_org_manager_cannot_read_operational_customers
+  \\echo "PASS: cross-organization operational customer reads are denied"
+\\else
+  \\echo "FAIL: another organization's manager read operational customers"
+  \\quit 1
+\\endif
+reset role;
+
+-- Confirm that the transition removed the legacy permissive policies rather
+-- than leaving an OR-combined owner policy alongside the scoped policy.
+select count(*) = 0 as no_legacy_customer_owner_policies
+  from pg_policies
+ where schemaname = 'public'
+   and tablename = 'customers'
+   and policyname like '%owner%';
+\\gset
+\\if :no_legacy_customer_owner_policies
+  \\echo "PASS: legacy customer owner policies were removed"
+\\else
+  \\echo "FAIL: a permissive legacy customer owner policy remains"
+  \\quit 1
+\\endif
+
+select 'PASS: operational organization/branch RLS policy integration tests completed' as result;
