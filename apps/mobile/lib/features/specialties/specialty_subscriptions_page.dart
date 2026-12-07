@@ -12,12 +12,16 @@ class SpecialtySubscriptionsPage extends StatefulWidget {
     super.key,
     required this.organizationId,
     this.subscriptionsFuture,
+    this.subscriptionsLoader,
   });
 
   final String organizationId;
 
   /// Test seam; production callers should leave this null.
   final Future<List<SpecialtySubscription>>? subscriptionsFuture;
+
+  /// Optional reloadable source, primarily for deterministic retry tests.
+  final Future<List<SpecialtySubscription>> Function()? subscriptionsLoader;
 
   @override
   State<SpecialtySubscriptionsPage> createState() =>
@@ -35,7 +39,8 @@ class _SpecialtySubscriptionsPageState
   }
 
   void _load() {
-    _subscriptions = widget.subscriptionsFuture ??
+    _subscriptions = widget.subscriptionsLoader?.call() ??
+        widget.subscriptionsFuture ??
         OrganizationRepository(Supabase.instance.client)
             .listMySpecialtySubscriptions(widget.organizationId);
   }
@@ -44,7 +49,8 @@ class _SpecialtySubscriptionsPageState
   void didUpdateWidget(covariant SpecialtySubscriptionsPage oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.organizationId != widget.organizationId ||
-        oldWidget.subscriptionsFuture != widget.subscriptionsFuture) {
+        oldWidget.subscriptionsFuture != widget.subscriptionsFuture ||
+        oldWidget.subscriptionsLoader != widget.subscriptionsLoader) {
       _load();
     }
   }
