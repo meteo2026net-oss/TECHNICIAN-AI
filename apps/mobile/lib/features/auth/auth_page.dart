@@ -102,77 +102,77 @@ class _AuthPageState extends State<AuthPage> {
           constraints: const BoxConstraints(maxWidth: 440),
           child: AutofillGroup(
             child: ListView(
-            padding: const EdgeInsets.all(24),
-            shrinkWrap: true,
-            children: [
-              const Icon(Icons.handyman_outlined, size: 56),
-              const SizedBox(height: 16),
-              Text(
-                _register ? 'إنشاء حساب فني' : 'تسجيل الدخول',
-                style: Theme.of(context).textTheme.headlineSmall,
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 24),
-              TextField(
-                controller: _email,
-                keyboardType: TextInputType.emailAddress,
-                autofillHints: const [AutofillHints.email],
-                textInputAction: TextInputAction.next,
-                decoration: const InputDecoration(
-                  labelText: 'البريد الإلكتروني',
-                  border: OutlineInputBorder(),
+              padding: const EdgeInsets.all(24),
+              shrinkWrap: true,
+              children: [
+                const Icon(Icons.handyman_outlined, size: 56),
+                const SizedBox(height: 16),
+                Text(
+                  _register ? 'إنشاء حساب فني' : 'تسجيل الدخول',
+                  style: Theme.of(context).textTheme.headlineSmall,
+                  textAlign: TextAlign.center,
                 ),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: _password,
-                obscureText: _obscurePassword,
-                autofillHints: const [AutofillHints.password],
-                textInputAction: TextInputAction.done,
-                onSubmitted: (_) {
-                  if (!_busy) _submit();
-                },
-                decoration: InputDecoration(
-                  labelText: 'كلمة المرور',
-                  border: const OutlineInputBorder(),
-                  suffixIcon: IconButton(
-                    tooltip: _obscurePassword ? 'إظهار كلمة المرور' : 'إخفاء كلمة المرور',
-                    onPressed: () => setState(
-                      () => _obscurePassword = !_obscurePassword,
-                    ),
-                    icon: Icon(
-                      _obscurePassword
-                          ? Icons.visibility_outlined
-                          : Icons.visibility_off_outlined,
+                const SizedBox(height: 24),
+                TextField(
+                  controller: _email,
+                  keyboardType: TextInputType.emailAddress,
+                  autofillHints: const [AutofillHints.email],
+                  textInputAction: TextInputAction.next,
+                  decoration: const InputDecoration(
+                    labelText: 'البريد الإلكتروني',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _password,
+                  obscureText: _obscurePassword,
+                  autofillHints: const [AutofillHints.password],
+                  textInputAction: TextInputAction.done,
+                  onSubmitted: (_) {
+                    if (!_busy) _submit();
+                  },
+                  decoration: InputDecoration(
+                    labelText: 'كلمة المرور',
+                    border: const OutlineInputBorder(),
+                    suffixIcon: IconButton(
+                      tooltip: _obscurePassword ? 'إظهار كلمة المرور' : 'إخفاء كلمة المرور',
+                      onPressed: () => setState(
+                        () => _obscurePassword = !_obscurePassword,
+                      ),
+                      icon: Icon(
+                        _obscurePassword
+                            ? Icons.visibility_outlined
+                            : Icons.visibility_off_outlined,
+                      ),
                     ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 16),
-              FilledButton(
-                onPressed: _busy ? null : _submit,
-                child: Text(_busy
-                    ? 'يرجى الانتظار...'
-                    : _register
-                        ? 'إنشاء الحساب'
-                        : 'دخول'),
-              ),
-              TextButton(
-                onPressed: _busy
-                    ? null
-                    : () => setState(() => _register = !_register),
-                child: Text(_register
-                    ? 'لديك حساب؟ تسجيل الدخول'
-                    : 'إنشاء حساب جديد'),
-              ),
-              TextButton(
-                onPressed: _busy ? null : _resetPassword,
-                child: const Text('نسيت كلمة المرور؟'),
-              ),
-              if (_message != null) ...[
-                const SizedBox(height: 12),
-                Text(_message!, textAlign: TextAlign.center),
-              ],
+                const SizedBox(height: 16),
+                FilledButton(
+                  onPressed: _busy ? null : _submit,
+                  child: Text(_busy
+                      ? 'يرجى الانتظار...'
+                      : _register
+                          ? 'إنشاء الحساب'
+                          : 'دخول'),
+                ),
+                TextButton(
+                  onPressed: _busy
+                      ? null
+                      : () => setState(() => _register = !_register),
+                  child: Text(_register
+                      ? 'لديك حساب؟ تسجيل الدخول'
+                      : 'إنشاء حساب جديد'),
+                ),
+                TextButton(
+                  onPressed: _busy ? null : _resetPassword,
+                  child: const Text('نسيت كلمة المرور؟'),
+                ),
+                if (_message != null) ...[
+                  const SizedBox(height: 12),
+                  Text(_message!, textAlign: TextAlign.center),
+                ],
             ],
             ),
           ),
