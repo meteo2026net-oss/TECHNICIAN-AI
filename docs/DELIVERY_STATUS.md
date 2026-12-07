@@ -1189,3 +1189,11 @@
 - هذه الحزم موقعة بمفتاح اختبار CI وليست إصدار Production موقعاً بمفتاح المالك.
 - تم تحديث خارطة الطريق لإظهار أن اختبارات RLS والعزل متعددة المؤسسات/الفروع على PostgreSQL 16 المؤقت قد اكتملت، مع إبقاء النشر على Supabase staging والاختبارات المستضافة بوابة منفصلة غير منجزة.
 - لا يزال Supabase غير منشور؛ يلزم مشروع مخصص وموافقة صريحة قبل نشر migrations، ولا توجد اختبارات E2E على Backend مستضاف.
+
+
+## تصحيح محلل مدخلات التجارة وإثبات البناء — 7 ديسمبر 2026
+- أظهرت التشغيلات #797 و#798 و#799 و#800 و#801 فشل Flutter Analyze بسبب قوس زائد في نهاية `commerce_input_validator.dart`، بينما اجتازت وظائف PostgreSQL المؤقتة. لا تُحسب هذه التشغيلات نجاحاً.
+- حُذف الجزء النحوي الزائد في commit `dbc31c4f7d34014d8b24a2c4b7a4f1bf7ba1f524`.
+- اكتملت [CI #802](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47808783484) بنجاح كامل: SQL guard، PostgreSQL 16، Flutter Analyze، Flutter Tests، Android Debug APK، Release Test APK، وAAB.
+- Artifacts #802: Debug APK 72,535,023 bytes؛ Release Test APK 24,860,754 bytes؛ Release Test AAB 43,461,481 bytes. الصلاحية حتى 21 ديسمبر 2026.
+- الحزم موقعة بمفتاح اختبار CI وليست إنتاجية. قاعدة Supabase لم تُنشر، ولا توجد اختبارات E2E على خادم مستضاف.
