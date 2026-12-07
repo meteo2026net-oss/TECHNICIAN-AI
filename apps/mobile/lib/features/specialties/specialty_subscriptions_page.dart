@@ -157,7 +157,7 @@ class _SpecialtySubscriptionsPageState
                           ),
                           SizedBox(height: 6),
                           Text(
-                            'يمكن لمسؤول المؤسسة متابعة إعداد الاشتراك عبر قناة الفوترة المعتمدة.',
+                            'تفعيل الاشتراكات يحتاج إلى ربط نظام الفوترة المعتمد؛ هذه الشاشة لا تنشئ اشتراكاً.',
                             textAlign: TextAlign.center,
                           ),
                         ],
