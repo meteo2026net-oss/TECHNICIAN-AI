@@ -279,6 +279,7 @@ class CommerceRepository {
     return rows.map(InvoicePayment.fromJson).toList(growable: false);
   }
   Future<List<WorkshopSupplier>> listSuppliers() async {
+    _requireAuthenticated();
     var query = _client.from('workshop_suppliers').select();
     query = _applyScope(query);
     final rows = await query
@@ -382,6 +383,7 @@ class CommerceRepository {
     DateTime? fromInclusive,
     DateTime? toExclusive,
   }) async {
+    _requireAuthenticated();
     if (fromInclusive != null && toExclusive != null) {
       CommerceInputValidator.validatePeriod(
         fromInclusive: fromInclusive,
