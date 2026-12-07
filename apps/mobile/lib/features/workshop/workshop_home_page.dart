@@ -292,7 +292,7 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
     if (scope == null) return;
     try {
       final values = await Future.wait<Object>([_devices, _orders]);
-      if (!_isActiveScope(scope)) return;
+      if (!mounted || !_isActiveScope(scope)) return;
       final devices = (values[0] as List<CustomerDevice>)
           .where((device) => device.customerId == customer.id)
           .toList(growable: false);
@@ -384,7 +384,7 @@ class _WorkshopHomePageState extends State<WorkshopHomePage>
           scope: scope,
         ).listWorkOrderInventoryMovements(order.id),
       ]);
-      if (!_isActiveScope(scope)) return;
+      if (!mounted || !_isActiveScope(scope)) return;
       final parts = {
         for (final part in values[0] as List<InventoryPart>) part.id: part.name,
       };
