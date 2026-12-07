@@ -93,6 +93,29 @@ create index if not exists specialty_subscriptions_entitlement_idx
   on public.specialty_subscriptions
     (organization_id, subscriber_user_id, specialty_id, status, ends_at);
 
+-- User-selected specialties are preferences, not paid entitlements.
+-- They can be changed by the member but never create or modify subscription rows.
+create table if not exists public.specialty_preferences (
+  organization_id uuid not null,
+  user_id uuid not null,
+  specialty_id text not null check (specialty_id in (
+    'smartphones', 'computers', 'screens_tv', 'home_appliances',
+    'automotive', 'electronics', 'networking', 'printers',
+    'electrical_energy', 'cctv', 'gaming', 'medical_noncritical',
+    'industrial', 'audio_theater', 'wearables', 'hvac',
+    'computer_accessories'
+  )),
+  created_at timestamptz not null default now(),
+  primary key (organization_id, user_id, specialty_id),
+  foreign key (organization_id, user_id)
+    references public.organization_members(organization_id, user_id)
+    on delete cascade
+);
+create index if not exists specialty_preferences_user_idx
+  on public.specialty_preferences (user_id, organization_id);
+alter table public.specialty_preferences enable row level security;
+-- No direct table grants or policies: read/write is through self-scoped RPCs.
+
 alter table public.organizations enable row level security;
 alter table public.organization_members enable row level security;
 alter table public.branches enable row level security;
@@ -330,6 +353,138 @@ $$;
 revoke all on function public.has_active_specialty_entitlement(uuid, text)
   from public, anon;
 grant execute on function public.has_active_specialty_entitlement(uuid, text)
+  to authenticated;
+
+
+-- Self-service specialty preferences. These are not subscription grants.
+create or replace function private.get_my_specialty_preferences(
+  p_organization_id uuid
+)
+returns text[]
+language plpgsql
+stable
+security definer
+set search_path = ''
+as 'declare
+  v_user_id uuid := auth.uid();
+  v_preferences text[];
+begin
+  if v_user_id is null then
+    raise exception ''Authentication required'' using errcode = ''42501'';
+  end if;
+  if p_organization_id is null or not exists (
+    select 1 from public.organization_members m
+     where m.organization_id = p_organization_id
+       and m.user_id = v_user_id
+       and m.membership_status = ''active''
+  ) then
+    raise exception ''Active organization membership required'' using errcode = ''42501'';
+  end if;
+  select coalesce(array_agg(p.specialty_id order by p.specialty_id), array[]::text[])
+    into v_preferences
+    from public.specialty_preferences p
+   where p.organization_id = p_organization_id
+     and p.user_id = v_user_id;
+  return v_preferences;
+end;';
+revoke all on function private.get_my_specialty_preferences(uuid)
+  from public, anon;
+grant execute on function private.get_my_specialty_preferences(uuid)
+  to authenticated;
+
+create or replace function public.get_my_specialty_preferences(
+  p_organization_id uuid
+)
+returns text[]
+language sql
+stable
+security invoker
+set search_path = ''
+as 'select private.get_my_specialty_preferences(p_organization_id);';
+revoke all on function public.get_my_specialty_preferences(uuid)
+  from public, anon;
+grant execute on function public.get_my_specialty_preferences(uuid)
+  to authenticated;
+
+create or replace function private.set_my_specialty_preferences(
+  p_organization_id uuid,
+  p_specialty_ids text[]
+)
+returns text[]
+language plpgsql
+security definer
+set search_path = ''
+as 'declare
+  v_user_id uuid := auth.uid();
+  v_result text[];
+begin
+  if v_user_id is null then
+    raise exception ''Authentication required'' using errcode = ''42501'';
+  end if;
+  if p_organization_id is null or p_specialty_ids is null then
+    raise exception ''Organization and specialty list are required'' using errcode = ''22023'';
+  end if;
+  if cardinality(p_specialty_ids) > 17
+     or cardinality(p_specialty_ids) <> (
+       select count(distinct requested.specialty_id)
+         from unnest(p_specialty_ids) as requested(specialty_id)
+     ) then
+    raise exception ''Invalid or duplicate specialty selection'' using errcode = ''22023'';
+  end if;
+  if exists (
+    select 1 from unnest(p_specialty_ids) as requested(specialty_id)
+     where requested.specialty_id not in (
+       ''smartphones'', ''computers'', ''screens_tv'', ''home_appliances'',
+       ''automotive'', ''electronics'', ''networking'', ''printers'',
+       ''electrical_energy'', ''cctv'', ''gaming'', ''medical_noncritical'',
+       ''industrial'', ''audio_theater'', ''wearables'', ''hvac'',
+       ''computer_accessories''
+     )
+  ) then
+    raise exception ''Unknown specialty identifier'' using errcode = ''22023'';
+  end if;
+  if not exists (
+    select 1 from public.organization_members m
+     where m.organization_id = p_organization_id
+       and m.user_id = v_user_id
+       and m.membership_status = ''active''
+  ) then
+    raise exception ''Active organization membership required'' using errcode = ''42501'';
+  end if;
+
+  delete from public.specialty_preferences
+   where organization_id = p_organization_id
+     and user_id = v_user_id;
+  insert into public.specialty_preferences (
+    organization_id, user_id, specialty_id
+  )
+  select p_organization_id, v_user_id, requested.specialty_id
+    from unnest(p_specialty_ids) as requested(specialty_id);
+
+  select coalesce(array_agg(p.specialty_id order by p.specialty_id), array[]::text[])
+    into v_result
+    from public.specialty_preferences p
+   where p.organization_id = p_organization_id
+     and p.user_id = v_user_id;
+  return v_result;
+end;';
+revoke all on function private.set_my_specialty_preferences(uuid, text[])
+  from public, anon;
+grant execute on function private.set_my_specialty_preferences(uuid, text[])
+  to authenticated;
+
+create or replace function public.set_my_specialty_preferences(
+  p_organization_id uuid,
+  p_specialty_ids text[]
+)
+returns text[]
+language sql
+security invoker
+set search_path = ''
+as 'select private.set_my_specialty_preferences(p_organization_id, p_specialty_ids);';
+revoke all on function public.set_my_specialty_preferences(uuid, text[])
+  from public, anon;
+grant execute on function public.set_my_specialty_preferences(uuid, text[])
   to authenticated;
 
 
