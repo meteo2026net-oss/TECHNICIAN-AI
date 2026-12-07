@@ -71,6 +71,56 @@ void main() {
       throwsFormatException,
     );
   });
+  group('selectOperationalScope', () {
+    const mainBranch = OrganizationOperationalScope(
+      organizationId: 'c0000000-0000-4000-8000-00000000000c',
+      organizationName: 'مؤسسة الصيانة',
+      role: 'owner',
+      branchId: 'd0000000-0000-4000-8000-00000000000d',
+      branchName: 'الفرع الرئيسي',
+      isDefaultBranch: true,
+    );
+    const secondaryBranch = OrganizationOperationalScope(
+      organizationId: 'c0000000-0000-4000-8000-00000000000c',
+      organizationName: 'مؤسسة الصيانة',
+      role: 'owner',
+      branchId: 'e0000000-0000-4000-8000-00000000000e',
+      branchName: 'الفرع الثاني',
+      isDefaultBranch: false,
+    );
+
+    test('preserves the selected permitted branch after refresh', () {
+      final selected = selectOperationalScope(
+        scopes: const [mainBranch, secondaryBranch],
+        preferred: secondaryBranch,
+      );
+      expect(selected?.branchId, secondaryBranch.branchId);
+    });
+
+    test('falls back to the default branch when the previous branch is gone',
+        () {
+      final selected = selectOperationalScope(
+        scopes: const [secondaryBranch, mainBranch],
+        preferred: OrganizationOperationalScope(
+          organizationId: mainBranch.organizationId,
+          organizationName: mainBranch.organizationName,
+          role: mainBranch.role,
+          branchId: 'f0000000-0000-4000-8000-00000000000f',
+          branchName: 'فرع لم يعد متاحاً',
+          isDefaultBranch: false,
+        ),
+      );
+      expect(selected?.branchId, mainBranch.branchId);
+    });
+
+    test('returns null when no operational scope is available', () {
+      expect(
+        selectOperationalScope(scopes: const [], preferred: mainBranch),
+        isNull,
+      );
+    });
+  });
+
   group('OrganizationScopePolicy', () {
     test('owner and admin can select any organization branch', () {
       for (final role in ['owner', 'admin']) {
