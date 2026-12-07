@@ -160,6 +160,24 @@ DO 'BEGIN
 EXCEPTION WHEN invalid_parameter_value THEN
   RAISE NOTICE ''PASS: entitlement lookup rejects unknown specialty IDs'';
 END;';
+reset role;
+select set_config('request.jwt.claim.sub',
+  '10000000-0000-4000-8000-000000000001', false);
+set role authenticated;
+select public.has_active_specialty_entitlement(
+  '30000000-0000-4000-8000-000000000003', 'hvac'
+) as owner_active_entitlement
+\gset
+\if :owner_active_entitlement
+  \echo "PASS: server recognizes the owner's active specialty subscription"
+\else
+  \echo "FAIL: active specialty subscription was not recognized"
+  \quit 1
+\endif
+reset role;
+select set_config('request.jwt.claim.sub',
+  '20000000-0000-4000-8000-000000000002', false);
+set role authenticated;
 select not has_table_privilege('authenticated', 'public.specialty_preferences', 'SELECT')
    and not has_table_privilege('authenticated', 'public.specialty_preferences', 'INSERT')
    and not has_table_privilege('authenticated', 'public.specialty_preferences', 'UPDATE')
