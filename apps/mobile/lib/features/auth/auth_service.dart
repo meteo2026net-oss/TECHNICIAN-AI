@@ -35,5 +35,11 @@ class AuthService {
     );
   }
 
+  Future<void> updatePassword(String password) async {
+    await _client.auth.updateUser(
+      UserAttributes(password: AuthInputValidator.password(password)),
+    );
+  }
+
   Future<void> signOut() => _client.auth.signOut();
 }
