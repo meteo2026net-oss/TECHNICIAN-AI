@@ -1158,3 +1158,5 @@
 - CI #788 و#789: في قائمة الانتظار عند آخر تحقق.
 - CI #783: كان في مرحلة بناء APK إصدار الاختبار؛ CI #784 وصل إلى رفع APK Debug؛ CI #785 كان يبني APK Debug.
 - لم يتم تغيير وضع النشر: قاعدة البيانات ما زالت مسودات، ولا يوجد مشروع Supabase إنتاجي أو توقيع Android إنتاجي.
+
+- تحديث متابعة CI: #786 اجتاز Flutter Analyze وFlutter Tests وSQL guard وPostgreSQL 16، وبناء Android Debug قيد التنفيذ. #787 اجتاز Flutter Analyze وSQL guard وPostgreSQL 16، واختبارات Flutter قيد التنفيذ. لم تُعلن أي من هاتين التشغيلتين نجاحاً كاملاً بعد.
