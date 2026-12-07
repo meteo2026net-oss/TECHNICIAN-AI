@@ -620,6 +620,29 @@ select set_config('test.personal_branch',
   (select default_branch_id::text from private.legacy_owner_workspaces
     where owner_id = '10000000-0000-4000-8000-000000000001'), false);
 
+-- Exercise server-authorized branch creation as the active organization owner.
+set role authenticated;
+select set_config('request.jwt.claim.sub',
+  '10000000-0000-4000-8000-000000000001', false);
+select public.create_organization_branch(
+  '30000000-0000-4000-8000-000000000003',
+  'CI-created service branch', 'CI-SVC'
+);
+reset role;
+select exists (
+  select 1 from public.branches
+   where organization_id = '30000000-0000-4000-8000-000000000003'
+     and name = 'CI-created service branch' and code = 'CI-SVC'
+     and not is_default
+) as branch_created_by_rpc
+\gset
+\if :branch_created_by_rpc
+  \echo "PASS: authorized branch creation RPC persisted branch"
+\else
+  \echo "FAIL: branch creation RPC did not persist branch"
+  \quit 1
+\endif
+
 -- Exercise the real SECURITY DEFINER assignment routine through its public
 -- SECURITY INVOKER wrapper, under the authenticated database role.
 set role authenticated;
