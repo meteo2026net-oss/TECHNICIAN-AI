@@ -735,7 +735,7 @@ class _OrganizationManagementPageState extends State<OrganizationManagementPage>
                       return _retryMessage(
                         'تعذر تحميل الفروع. تحقق من صلاحيات الوصول.',
                         () => setState(() {
-                          _branches = _repository.listBranches(selectedId!);
+                          _branches = _repository.listBranches(selectedId);
                         }),
                       );
                     }
@@ -782,7 +782,7 @@ class _OrganizationManagementPageState extends State<OrganizationManagementPage>
                         return _retryMessage(
                           'تعذر تحميل أعضاء المؤسسة.',
                           () => setState(() {
-                            _members = _repository.listMembers(selectedId!);
+                            _members = _repository.listMembers(selectedId);
                           }),
                         );
                       }
@@ -865,7 +865,7 @@ class _OrganizationManagementPageState extends State<OrganizationManagementPage>
                           'تعذر تحميل سجل التدقيق.',
                           () => setState(() {
                             _memberEvents =
-                                _repository.listMemberEvents(selectedId!);
+                                _repository.listMemberEvents(selectedId);
                           }),
                         );
                       }
@@ -912,7 +912,7 @@ class _OrganizationManagementPageState extends State<OrganizationManagementPage>
                       return _retryMessage(
                         'تعذر تحميل الدعوات بهذه الصلاحية.',
                         () => setState(() {
-                          _invitations = _repository.listInvitations(selectedId!);
+                          _invitations = _repository.listInvitations(selectedId);
                         }),
                       );
                     }
