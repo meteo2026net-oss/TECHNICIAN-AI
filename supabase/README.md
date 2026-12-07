@@ -29,3 +29,12 @@ or in a mobile build.
 ## Deployment procedure
 
 Before converting any draft into a migration, follow [`DEPLOYMENT_RUNBOOK.md`](./DEPLOYMENT_RUNBOOK.md). It defines the staged migration order, legacy-data verification, organization/branch authorization matrix, concurrency checks, rollback expectations, and production release gates. A passing static guardrail check is not a substitute for applying and testing migrations against a dedicated staging database.
+
+
+## Operational organization/branch policy drafts
+
+Two additional design drafts now follow the legacy scope backfill:
+- `schema/OPERATIONAL_SCOPE_POLICIES_DRAFT.sql` replaces known owner-only permissive policies with active-membership and assigned-branch RLS policies across all 13 operational tables.
+- `schema/OPERATIONAL_MULTI_MEMBER_RELATIONS_DRAFT.sql` changes 16 parent-child relationships to match organization and branch rather than record creator, while keeping creator references restrictive on user deletion.
+
+PostgreSQL 16 CI evidence: [run #654](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47721331783) passed the multi-member relation and operational RLS tests. These are still draft SQL files tested in an ephemeral database. Do not apply them directly to a production project. Flutter repositories and operational RPCs still require organization/branch context integration.
