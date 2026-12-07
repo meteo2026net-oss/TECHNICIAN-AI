@@ -810,6 +810,13 @@ void main() {
       );
     });
 
+    test('rejects unknown invoice statuses', () {
+      expect(
+        () => WorkshopInvoice.fromJson({...invoiceJson, 'status': 'refunded'}),
+        throwsFormatException,
+      );
+    });
+
     test('rejects floating-point monetary fields in invoices', () {
       expect(
         () => WorkshopInvoice.fromJson({...invoiceJson, 'subtotal_minor': 1000.0}),
