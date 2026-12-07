@@ -51,12 +51,14 @@ class _AuthPageState extends State<AuthPage> {
     try {
       if (_register) {
         await _auth.signUp(email: email, password: password);
+        TextInput.finishAutofillContext();
         if (mounted) {
           setState(() => _message =
               'تم إرسال طلب التسجيل. تحقق من بريدك إذا كان تأكيد البريد مفعلاً.');
         }
       } else {
         await _auth.signIn(email: email, password: password);
+        TextInput.finishAutofillContext();
         if (mounted) {
           setState(() => _message = 'تم تسجيل الدخول بنجاح.');
         }
@@ -127,7 +129,7 @@ class _AuthPageState extends State<AuthPage> {
                 TextField(
                   controller: _password,
                   obscureText: _obscurePassword,
-                  autofillHints: const [AutofillHints.password],
+                  autofillHints: [_register ? AutofillHints.newPassword : AutofillHints.password],
                   textInputAction: TextInputAction.done,
                   onSubmitted: (_) {
                     if (!_busy) _submit();
