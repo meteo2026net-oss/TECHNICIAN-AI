@@ -19,7 +19,7 @@ void main() {
   tearDown(() => client.dispose());
 
 
-  test('scoped finance RPCs require authentication while purchasing remains gated', () {
+  test('scoped commerce RPCs require authentication before backend calls', () {
     final scoped = CommerceRepository(
       client,
       scope: const OrganizationOperationalScope(
@@ -37,7 +37,7 @@ void main() {
         purchaseOrderLineId: 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee',
         quantity: 1,
       ),
-      throwsA(isA<UnsupportedError>()),
+      throwsA(isA<AuthException>()),
     );
     expect(
       scoped.recordInventoryMovement(
@@ -59,7 +59,7 @@ void main() {
           ),
         ],
       ),
-      throwsA(isA<UnsupportedError>()),
+      throwsA(isA<AuthException>()),
     );
     expect(
       scoped.createInvoice(
@@ -94,11 +94,11 @@ void main() {
     );
     expect(
       scoped.submitPurchaseOrder('ffffffff-aaaa-4bbb-8ccc-dddddddddddd'),
-      throwsA(isA<UnsupportedError>()),
+      throwsA(isA<AuthException>()),
     );
     expect(
       scoped.cancelPurchaseOrder('ffffffff-aaaa-4bbb-8ccc-dddddddddddd'),
-      throwsA(isA<UnsupportedError>()),
+      throwsA(isA<AuthException>()),
     );
     expect(
       scoped.voidInvoice('cccccccc-dddd-4eee-8fff-aaaaaaaaaaaa'),
