@@ -374,7 +374,7 @@ def main() -> None:
     for name in ("workshop", "organizations"):
         sql = drafts[name]
         public_functions = re.finditer(
-            r"create\s+or\s+replace\s+function\s+public\.[\s\S]*?as\s+\$\$",
+            r"create\s+or\s+replace\s+function\s+public\.[\s\S]*?as\s+(?:\$\$|')",
             sql,
             re.I,
         )
