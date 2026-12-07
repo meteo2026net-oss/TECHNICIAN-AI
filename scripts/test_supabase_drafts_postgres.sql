@@ -1123,3 +1123,48 @@ select count(*) = 16 as all_multi_member_relationship_fks_validated
   \echo "FAIL: multi-member parent relationship constraints are incomplete"
   \quit 1
 \endif
+
+
+select count(*) = 16 as multi_member_fks_do_not_bind_creator
+  from pg_constraint
+ where conname in (
+  'work_orders_customer_org_branch_fk',
+  'customer_devices_customer_org_branch_fk',
+  'work_orders_device_customer_org_branch_fk',
+  'work_order_history_order_org_branch_fk',
+  'inventory_movements_part_org_branch_fk',
+  'inventory_movements_order_org_branch_fk',
+  'purchase_orders_supplier_org_branch_fk',
+  'purchase_order_lines_order_org_branch_fk',
+  'purchase_order_lines_part_org_branch_fk',
+  'purchase_order_receipts_order_org_branch_fk',
+  'purchase_order_receipts_line_org_branch_fk',
+  'purchase_order_receipts_part_org_branch_fk',
+  'workshop_invoices_customer_org_branch_fk',
+  'workshop_invoices_order_org_branch_fk',
+  'invoice_payments_invoice_org_branch_fk',
+  'workshop_expenses_supplier_org_branch_fk'
+ )
+   and convalidated
+   and pg_get_constraintdef(oid) not ilike '%owner_id%'
+\gset
+\if :multi_member_fks_do_not_bind_creator
+  \echo "PASS: parent relationships use organization and branch, not creator identity"
+\else
+  \echo "FAIL: a parent relationship still binds owner_id"
+  \quit 1
+\endif
+
+select count(*) = 13 as creator_account_deletion_is_restricted
+  from pg_constraint
+ where conname in ('customers_owner_id_fkey', 'work_orders_owner_id_fkey', 'work_order_status_history_owner_id_fkey', 'parts_inventory_owner_id_fkey', 'customer_devices_owner_id_fkey', 'inventory_movements_owner_id_fkey', 'workshop_suppliers_owner_id_fkey', 'purchase_orders_owner_id_fkey', 'purchase_order_lines_owner_id_fkey', 'purchase_order_receipts_owner_id_fkey', 'workshop_invoices_owner_id_fkey', 'invoice_payments_owner_id_fkey', 'workshop_expenses_owner_id_fkey')
+   and contype = 'f'
+   and confdeltype = 'r'
+   and convalidated
+\gset
+\if :creator_account_deletion_is_restricted
+  \echo "PASS: creator account deletion cannot cascade operational records"
+\else
+  \echo "FAIL: creator account foreign keys are not restrictive"
+  \quit 1
+\endif
