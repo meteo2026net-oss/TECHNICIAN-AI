@@ -70,6 +70,22 @@ void main() {
       expect(() => OrganizationInputValidator.id('x' * 129), throwsArgumentError);
     });
 
+    test('normalizes optional UUID identifiers', () {
+      expect(OrganizationInputValidator.optionalUuid(null), isNull);
+      expect(OrganizationInputValidator.optionalUuid('  '), isNull);
+      expect(
+        OrganizationInputValidator.optionalUuid(
+          'AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAAAA',
+          field: 'branchId',
+        ),
+        'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+      );
+      expect(
+        () => OrganizationInputValidator.optionalUuid('branch-1'),
+        throwsArgumentError,
+      );
+    });
+
     test('normalizes optional branch identifiers', () {
       expect(OrganizationInputValidator.optionalId(null), isNull);
       expect(OrganizationInputValidator.optionalId('  '), isNull);
