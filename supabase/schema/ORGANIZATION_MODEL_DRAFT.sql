@@ -615,9 +615,591 @@ begin
   if v_actor is null then
     raise exception 'Authentication required' using errcode = '42501';
   end if;
-  if v_email !~ '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$'
+  if v_email !~ '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+
+    from public.organization_members m
+   where m.organization_id = p_organization_id
+     and m.user_id = v_actor
+     and m.membership_status = 'active'
+   for update;
+
+  if not found or v_actor_role not in ('owner', 'admin', 'manager') then
+    raise exception 'Insufficient organization role' using errcode = '42501';
+  end if;
+  if v_actor_role = 'manager' and p_role not in ('technician', 'viewer') then
+    raise exception 'Managers may invite technicians or viewers only'
+      using errcode = '42501';
+  end if;
+  if p_branch_id is not null and not exists (
+    select 1 from public.branches b
+     where b.id = p_branch_id and b.organization_id = p_organization_id
+  ) then
+    raise exception 'Branch does not belong to organization' using errcode = '23514';
+  end if;
+  if exists (
+    select 1 from auth.users u
+    join public.organization_members m on m.user_id = u.id
+    where m.organization_id = p_organization_id
+      and lower(u.email) = v_email
+      and m.membership_status = 'active'
+  ) then
+    raise exception 'User is already an active organization member'
+      using errcode = '23505';
+  end if;
+
+  insert into public.organization_invitations (
+    organization_id, invited_email, role, branch_id, invited_by
+  ) values (
+    p_organization_id, v_email, p_role, p_branch_id, v_actor
+  ) returning id into v_invitation_id;
+
+  return v_invitation_id;
+end;
+$$;
+revoke all on function private.create_organization_invitation(uuid, text, text, uuid)
+  from public, anon;
+grant execute on function private.create_organization_invitation(uuid, text, text, uuid)
+  to authenticated;
+
+create or replace function public.create_organization_invitation(
+  p_organization_id uuid,
+  p_invited_email text,
+  p_role text,
+  p_branch_id uuid default null
+)
+returns uuid
+language sql
+security invoker
+set search_path = ''
+as $$
+  select private.create_organization_invitation(
+    p_organization_id, p_invited_email, p_role, p_branch_id
+  );
+$$;
+revoke all on function public.create_organization_invitation(uuid, text, text, uuid)
+  from public, anon;
+grant execute on function public.create_organization_invitation(uuid, text, text, uuid)
+  to authenticated;
+
+create or replace function private.accept_organization_invitation(
+  p_invitation_id uuid
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_user_id uuid := auth.uid();
+  v_email text;
+  v_org_id uuid;
+  v_role text;
+  v_branch_id uuid;
+  v_status text;
+  v_expires_at timestamptz;
+begin
+  if v_user_id is null then
+    raise exception 'Authentication required' using errcode = '42501';
+  end if;
+
+  select lower(u.email) into v_email
+    from auth.users u
+   where u.id = v_user_id and u.email_confirmed_at is not null;
+  if v_email is null then
+    raise exception 'A verified account email is required' using errcode = '42501';
+  end if;
+
+  select i.organization_id, i.role, i.branch_id, i.status, i.expires_at
+    into v_org_id, v_role, v_branch_id, v_status, v_expires_at
+    from public.organization_invitations i
+   where i.id = p_invitation_id
+     and i.invited_email = v_email
+   for update;
+
+  if not found then
+    raise exception 'Invitation not found for this verified email'
+      using errcode = 'P0002';
+  end if;
+  if v_status <> 'pending' or v_expires_at <= now() then
+    if v_status = 'pending' and v_expires_at <= now() then
+      update public.organization_invitations
+         set status = 'expired'
+       where id = p_invitation_id;
+    end if;
+    raise exception 'Invitation is no longer active' using errcode = '22023';
+  end if;
+  if exists (
+    select 1 from public.organization_members m
+     where m.organization_id = v_org_id and m.user_id = v_user_id
+  ) then
+    raise exception 'User already has an organization membership'
+      using errcode = '23505';
+  end if;
+
+  insert into public.organization_members (
+    organization_id, user_id, role, membership_status
+  ) values (v_org_id, v_user_id, v_role, 'active');
+
+  if v_branch_id is not null then
+    insert into public.branch_members (organization_id, branch_id, user_id)
+    values (v_org_id, v_branch_id, v_user_id);
+  end if;
+
+  update public.organization_invitations
+     set status = 'accepted', accepted_by = v_user_id, accepted_at = now()
+   where id = p_invitation_id;
+
+  return v_org_id;
+end;
+$$;
+revoke all on function private.accept_organization_invitation(uuid) from public, anon;
+grant execute on function private.accept_organization_invitation(uuid) to authenticated;
+
+create or replace function public.accept_organization_invitation(p_invitation_id uuid)
+returns uuid
+language sql
+security invoker
+set search_path = ''
+as $$
+  select private.accept_organization_invitation(p_invitation_id);
+$$;
+revoke all on function public.accept_organization_invitation(uuid) from public, anon;
+grant execute on function public.accept_organization_invitation(uuid) to authenticated;
+
+
+
+-- Avoid recursive RLS evaluation on organization_members by centralizing
+-- the manager lookup in a narrowly scoped SECURITY DEFINER predicate.
+create or replace function private.is_active_org_manager(p_organization_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1
+      from public.organization_members m
+     where m.organization_id = p_organization_id
+       and m.user_id = auth.uid()
+       and m.membership_status = 'active'
+       and m.role in ('owner', 'admin', 'manager')
+  );
+$$;
+revoke all on function private.is_active_org_manager(uuid) from public, anon;
+grant execute on function private.is_active_org_manager(uuid) to authenticated;
+
+drop policy if exists organization_members_read_managed_org
+  on public.organization_members;
+create policy organization_members_read_managed_org
+  on public.organization_members for select to authenticated
+  using (private.is_active_org_manager(organization_id));
+
+drop policy if exists organization_invitations_read_managed_org
+  on public.organization_invitations;
+create policy organization_invitations_read_managed_org
+  on public.organization_invitations for select to authenticated
+  using (private.is_active_org_manager(organization_id));
+
+
+
+create or replace function private.revoke_organization_invitation(
+  p_invitation_id uuid
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_actor uuid := auth.uid();
+  v_org_id uuid;
+  v_invited_by uuid;
+  v_status text;
+  v_role text;
+begin
+  if v_actor is null then
+    raise exception 'Authentication required' using errcode = '42501';
+  end if;
+
+  select i.organization_id, i.invited_by, i.status
+    into v_org_id, v_invited_by, v_status
+    from public.organization_invitations i
+   where i.id = p_invitation_id
+   for update;
+
+  if not found then
+    raise exception 'Invitation not found' using errcode = 'P0002';
+  end if;
+
+  select m.role into v_role
+    from public.organization_members m
+   where m.organization_id = v_org_id
+     and m.user_id = v_actor
+     and m.membership_status = 'active';
+
+  if v_role is null
+     or (
+       v_role not in ('owner', 'admin')
+       and not (v_role = 'manager' and v_invited_by = v_actor)
+     ) then
+    raise exception 'Insufficient organization role' using errcode = '42501';
+  end if;
+  if v_status <> 'pending' then
+    raise exception 'Only pending invitations can be revoked'
+      using errcode = '22023';
+  end if;
+
+  update public.organization_invitations
+     set status = 'revoked'
+   where id = p_invitation_id;
+
+  return p_invitation_id;
+end;
+$$;
+revoke all on function private.revoke_organization_invitation(uuid)
+  from public, anon;
+grant execute on function private.revoke_organization_invitation(uuid)
+  to authenticated;
+
+create or replace function public.revoke_organization_invitation(
+  p_invitation_id uuid
+)
+returns uuid
+language sql
+security invoker
+set search_path = ''
+as $$
+  select private.revoke_organization_invitation(p_invitation_id);
+$$;
+revoke all on function public.revoke_organization_invitation(uuid)
+  from public, anon;
+grant execute on function public.revoke_organization_invitation(uuid)
+  to authenticated;
+
+
+
+-- Auditable member administration. The mobile client cannot write membership
+-- roles or statuses directly; all changes pass through this guarded routine.
+create table if not exists public.organization_member_events (
+  id uuid primary key default gen_random_uuid(),
+  organization_id uuid not null references public.organizations(id) on delete cascade,
+  member_user_id uuid not null references auth.users(id) on delete restrict,
+  actor_user_id uuid not null references auth.users(id) on delete restrict,
+  event_type text not null check (event_type in ('role_changed', 'suspended', 'reactivated')),
+  old_role text not null,
+  new_role text not null,
+  old_status text not null,
+  new_status text not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists organization_member_events_org_created_idx
+  on public.organization_member_events (organization_id, created_at desc);
+alter table public.organization_member_events enable row level security;
+grant select on public.organization_member_events to authenticated;
+
+create policy organization_member_events_read_managers
+  on public.organization_member_events for select to authenticated
+  using (private.is_active_org_manager(organization_id));
+
+create or replace function private.manage_organization_member(
+  p_organization_id uuid,
+  p_member_user_id uuid,
+  p_new_role text default null,
+  p_new_status text default null
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_actor uuid := auth.uid();
+  v_actor_role text;
+  v_old_role text;
+  v_old_status text;
+  v_new_role text;
+  v_new_status text;
+  v_event_type text;
+begin
+  if v_actor is null then
+    raise exception 'Authentication required' using errcode = '42501';
+  end if;
+  if p_member_user_id = v_actor then
+    raise exception 'You cannot change your own membership' using errcode = '42501';
+  end if;
+  if p_new_role is null and p_new_status is null then
+    raise exception 'No membership change supplied' using errcode = '22023';
+  end if;
+
+  select m.role into v_actor_role
+    from public.organization_members m
+   where m.organization_id = p_organization_id
+     and m.user_id = v_actor
+     and m.membership_status = 'active'
+   for update;
+  if not found or v_actor_role not in ('owner', 'admin') then
+    raise exception 'Only an owner or admin may manage members'
+      using errcode = '42501';
+  end if;
+
+  select m.role, m.membership_status
+    into v_old_role, v_old_status
+    from public.organization_members m
+   where m.organization_id = p_organization_id
+     and m.user_id = p_member_user_id
+   for update;
+  if not found then
+    raise exception 'Organization member not found' using errcode = 'P0002';
+  end if;
+  if v_old_role = 'owner' then
+    raise exception 'Owner membership is protected' using errcode = '42501';
+  end if;
+  if v_actor_role = 'admin' and v_old_role = 'admin' then
+    raise exception 'Admins cannot manage another admin' using errcode = '42501';
+  end if;
+
+  v_new_role := coalesce(p_new_role, v_old_role);
+  v_new_status := coalesce(p_new_status, v_old_status);
+  if v_new_role not in ('admin', 'manager', 'technician', 'accountant', 'viewer')
+     or v_new_status not in ('active', 'suspended') then
+    raise exception 'Invalid role or membership status' using errcode = '22023';
+  end if;
+  if v_actor_role = 'admin' and v_new_role = 'admin' then
+    raise exception 'Only the owner may assign admin role' using errcode = '42501';
+  end if;
+  if v_new_status = 'suspended' and v_old_status <> 'suspended'
+     and v_old_role = 'owner' then
+    raise exception 'Owner cannot be suspended' using errcode = '42501';
+  end if;
+
+  if v_new_role = v_old_role and v_new_status = v_old_status then
+    raise exception 'Membership is already in the requested state'
+      using errcode = '22023';
+  end if;
+
+  update public.organization_members
+     set role = v_new_role,
+         membership_status = v_new_status
+   where organization_id = p_organization_id
+     and user_id = p_member_user_id;
+
+  v_event_type := case
+    when v_new_status = 'suspended' and v_old_status <> 'suspended'
+      then 'suspended'
+    when v_new_status = 'active' and v_old_status = 'suspended'
+      then 'reactivated'
+    else 'role_changed'
+  end;
+
+  insert into public.organization_member_events (
+    organization_id, member_user_id, actor_user_id, event_type,
+    old_role, new_role, old_status, new_status
+  ) values (
+    p_organization_id, p_member_user_id, v_actor, v_event_type,
+    v_old_role, v_new_role, v_old_status, v_new_status
+  );
+
+  return p_member_user_id;
+end;
+$$;
+revoke all on function private.manage_organization_member(uuid, uuid, text, text)
+  from public, anon;
+grant execute on function private.manage_organization_member(uuid, uuid, text, text)
+  to authenticated;
+
+create or replace function public.manage_organization_member(
+  p_organization_id uuid,
+  p_member_user_id uuid,
+  p_new_role text default null,
+  p_new_status text default null
+)
+returns uuid
+language sql
+security invoker
+set search_path = ''
+as $$
+  select private.manage_organization_member(
+    p_organization_id, p_member_user_id, p_new_role, p_new_status
+  );
+$$;
+revoke all on function public.manage_organization_member(uuid, uuid, text, text)
+  from public, anon;
+grant execute on function public.manage_organization_member(uuid, uuid, text, text)
+  to authenticated;
+
+
+-- Audited branch-scope assignment for existing organization members.
+-- This is still a design draft: deploy only as part of reviewed migrations.
+create table if not exists public.branch_member_events (
+  id uuid primary key default gen_random_uuid(),
+  organization_id uuid not null references public.organizations(id) on delete cascade,
+  branch_id uuid not null,
+  member_user_id uuid not null references auth.users(id) on delete restrict,
+  actor_user_id uuid not null references auth.users(id) on delete restrict,
+  action text not null check (action in ('granted', 'revoked')),
+  created_at timestamptz not null default now(),
+  foreign key (branch_id, organization_id)
+    references public.branches(id, organization_id) on delete cascade
+);
+create index if not exists branch_member_events_org_created_idx
+  on public.branch_member_events (organization_id, created_at desc);
+alter table public.branch_member_events enable row level security;
+grant select on public.branch_member_events to authenticated;
+
+-- Managers can inspect branch assignments only within organizations they manage.
+create policy branch_members_read_managers
+  on public.branch_members for select to authenticated
+  using (private.is_active_org_manager(organization_id));
+
+create policy branch_member_events_read_managers
+  on public.branch_member_events for select to authenticated
+  using (private.is_active_org_manager(organization_id));
+
+create or replace function private.set_organization_member_branches(
+  p_organization_id uuid,
+  p_member_user_id uuid,
+  p_branch_ids uuid[]
+)
+returns integer
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_actor uuid := auth.uid();
+  v_actor_role text;
+  v_member_role text;
+  v_member_status text;
+  v_branch_id uuid;
+  v_changed integer := 0;
+begin
+  if v_actor is null then
+    raise exception 'Authentication required' using errcode = '42501';
+  end if;
+  if p_organization_id is null or p_member_user_id is null
+     or p_branch_ids is null then
+    raise exception 'Organization, member and branch list are required'
+      using errcode = '22023';
+  end if;
+  if cardinality(p_branch_ids) <> (
+    select count(distinct x) from unnest(p_branch_ids) as x
+  ) then
+    raise exception 'Duplicate branch assignment supplied' using errcode = '22023';
+  end if;
+
+  select m.role into v_actor_role
+    from public.organization_members m
+   where m.organization_id = p_organization_id
+     and m.user_id = v_actor
+     and m.membership_status = 'active'
+   for update;
+  if not found or v_actor_role not in ('owner', 'admin') then
+    raise exception 'Only an owner or admin may assign branches'
+      using errcode = '42501';
+  end if;
+  if p_member_user_id = v_actor then
+    raise exception 'You cannot change your own branch scope'
+      using errcode = '42501';
+  end if;
+
+  select m.role, m.membership_status
+    into v_member_role, v_member_status
+    from public.organization_members m
+   where m.organization_id = p_organization_id
+     and m.user_id = p_member_user_id
+   for update;
+  if not found or v_member_status <> 'active' then
+    raise exception 'Active organization member not found'
+      using errcode = 'P0002';
+  end if;
+  if v_member_role = 'owner' then
+    raise exception 'Owner branch scope is protected' using errcode = '42501';
+  end if;
+  if v_actor_role = 'admin' and v_member_role = 'admin' then
+    raise exception 'Admins cannot change another admin branch scope'
+      using errcode = '42501';
+  end if;
+
+  if exists (
+    select 1
+      from unnest(p_branch_ids) as requested(branch_id)
+     where not exists (
+       select 1 from public.branches b
+        where b.id = requested.branch_id
+          and b.organization_id = p_organization_id
+     )
+  ) then
+    raise exception 'A requested branch does not belong to this organization'
+      using errcode = '23514';
+  end if;
+
+  with removed as (
+    delete from public.branch_members bm
+     where bm.organization_id = p_organization_id
+       and bm.user_id = p_member_user_id
+       and not (bm.branch_id = any(p_branch_ids))
+    returning bm.branch_id
+  )
+  insert into public.branch_member_events (
+    organization_id, branch_id, member_user_id, actor_user_id, action
+  )
+  select p_organization_id, removed.branch_id, p_member_user_id, v_actor, 'revoked'
+    from removed;
+  get diagnostics v_changed = row_count;
+
+  for v_branch_id in
+    select requested.branch_id
+      from unnest(p_branch_ids) as requested(branch_id)
+  loop
+    insert into public.branch_members (organization_id, branch_id, user_id)
+    values (p_organization_id, v_branch_id, p_member_user_id)
+    on conflict (branch_id, user_id) do nothing;
+    if found then
+      insert into public.branch_member_events (
+        organization_id, branch_id, member_user_id, actor_user_id, action
+      ) values (
+        p_organization_id, v_branch_id, p_member_user_id, v_actor, 'granted'
+      );
+      v_changed := v_changed + 1;
+    end if;
+  end loop;
+
+  return v_changed;
+end;
+$$;
+revoke all on function private.set_organization_member_branches(uuid, uuid, uuid[])
+  from public, anon;
+grant execute on function private.set_organization_member_branches(uuid, uuid, uuid[])
+  to authenticated;
+
+create or replace function public.set_organization_member_branches(
+  p_organization_id uuid,
+  p_member_user_id uuid,
+  p_branch_ids uuid[]
+)
+returns integer
+language sql
+security invoker
+set search_path = ''
+as $$
+  select private.set_organization_member_branches(
+    p_organization_id, p_member_user_id, p_branch_ids
+  );
+$$;
+revoke all on function public.set_organization_member_branches(uuid, uuid, uuid[])
+  from public, anon;
+grant execute on function public.set_organization_member_branches(uuid, uuid, uuid[])
+  to authenticated;
+
+     or p_role is null
      or p_role not in ('admin', 'manager', 'technician', 'accountant', 'viewer') then
     raise exception 'Invalid invitation details' using errcode = '22023';
+  end if;
+  -- Every non-admin member needs an explicit branch assignment. Otherwise
+  -- the invitation could be accepted into a membership with no usable scope.
+  if p_role <> 'admin' and p_branch_id is null then
+    raise exception 'A branch assignment is required for this invitation'
+      using errcode = '22023';
   end if;
 
   select m.role into v_actor_role
