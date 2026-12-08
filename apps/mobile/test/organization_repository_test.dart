@@ -25,7 +25,7 @@ void main() {
 
   test('blocks specialty subscription reads without a session', () {
     expect(
-      repository.listMySpecialtySubscriptions('org-1'),
+      repository.listMySpecialtySubscriptions('00000000-0000-4000-8000-000000000001'),
       throwsA(isA<AuthException>()),
     );
   });
@@ -99,14 +99,14 @@ void main() {
 
   test('blocks organization member reads without a session', () {
     expect(
-      repository.listMembers('org-1'),
+      repository.listMembers('00000000-0000-4000-8000-000000000001'),
       throwsA(isA<AuthException>()),
     );
   });
 
   test('blocks membership audit reads without a session', () {
     expect(
-      repository.listMemberEvents('org-1'),
+      repository.listMemberEvents('00000000-0000-4000-8000-000000000001'),
       throwsA(isA<AuthException>()),
     );
   });
@@ -136,7 +136,7 @@ void main() {
   test('rejects malformed invitation email before authentication', () async {
     await expectLater(
       repository.createInvitation(
-        organizationId: 'org-1',
+        organizationId: '00000000-0000-4000-8000-000000000001',
         email: 'not-an-email',
         role: 'technician',
       ),
@@ -147,7 +147,7 @@ void main() {
   test('rejects owner role in invitation before authentication', () async {
     await expectLater(
       repository.createInvitation(
-        organizationId: 'org-1',
+        organizationId: '00000000-0000-4000-8000-000000000001',
         email: 'tech@example.com',
         role: 'owner',
       ),
@@ -158,10 +158,29 @@ void main() {
   test('rejects unsupported membership role before authentication', () async {
     await expectLater(
       repository.manageMember(
-        organizationId: 'org-1',
-        memberUserId: 'user-2',
+        organizationId: '00000000-0000-4000-8000-000000000001',
+        memberUserId: '00000000-0000-4000-8000-000000000002',
         newRole: 'superuser',
       ),
+      throwsArgumentError,
+    );
+  });
+
+  test('rejects malformed UUIDs before organization RPC calls', () async {
+    await expectLater(
+      repository.createInvitation(
+        organizationId: 'org-not-uuid',
+        email: 'tech@example.com',
+        role: 'technician',
+      ),
+      throwsArgumentError,
+    );
+    await expectLater(
+      repository.acceptInvitation('not-a-uuid'),
+      throwsArgumentError,
+    );
+    await expectLater(
+      repository.revokeInvitation('not-a-uuid'),
       throwsArgumentError,
     );
   });
@@ -169,7 +188,7 @@ void main() {
   test('still requires authentication for a valid invitation', () {
     expect(
       repository.createInvitation(
-        organizationId: 'org-1',
+        organizationId: '00000000-0000-4000-8000-000000000001',
         email: 'tech@example.com',
         role: 'technician',
       ),
@@ -190,8 +209,8 @@ void main() {
   test('blocks member branch reads without a session', () {
     expect(
       repository.listMemberBranchIds(
-        organizationId: 'org-1',
-        memberUserId: 'user-2',
+        organizationId: '00000000-0000-4000-8000-000000000001',
+        memberUserId: '00000000-0000-4000-8000-000000000002',
       ),
       throwsA(isA<AuthException>()),
     );
