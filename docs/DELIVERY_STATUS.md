@@ -1,3 +1,23 @@
+# تسليم Android الأحدث — CI #47953820604 — 2026-12-08
+
+- commit: `6d7ff6a5e4303da66e9d20940b9548465dc9f2c1`.
+- التشغيل: https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47953820604
+- الحالة النهائية: **success** لوظيفتي `mobile` و`postgres-drafts`.
+- نجح Flutter Analyze دون ملاحظات، ونجحت **374 اختبارات Flutter**.
+- نجح SQL guard واختبار مسودات SQL على PostgreSQL 16 المؤقت؛ تضمنت المصفوفة عزل 13 جدولاً تشغيلياً، و16 علاقة متعددة الأعضاء، واختبارات حركات المخزون والفواتير والمدفوعات والاستلام والفرع والصلاحيات.
+- بُنيت ورُفعت الحزم الثلاث:
+  - Debug APK: artifact `16120356672`، الحجم 72,547,049 bytes.
+  - Release test APK: artifact `16119869944`، الحجم 24,894,602 bytes.
+  - Release test AAB: artifact `16120912079`، الحجم 43,487,775 bytes.
+- روابط التنزيل من صفحة التشغيل: https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47953820604 — تنتهي صلاحية artifacts في 2026-12-22.
+- تم تنزيل Release test APK والتحقق من بنية ZIP الداخلية: `app-release.apk`، الحجم 53,642,128 bytes، SHA-256 `1fab4df7e85a39ff29255cf42534b810700b9ac71697b9dac6f373c7f1cd617c`.
+- تم تنزيل Release test AAB والتحقق من بنية ZIP الداخلية: `app-release.aab`، الحجم 43,754,470 bytes، SHA-256 `6e463c88b33dad6b6475b134a3680aaa2a4c178d744ea7cfa8d550da6a35ed84`.
+- عولج تعثر Maven Central HTTP 429 بوضع مرآة Google Maven في مقدمة مستودعات Gradle؛ أثبت التشغيل الحالي نجاح تنزيل الاعتماديات والبناء.
+- الحزم موقعة بتوقيع اختبار CI وليست بمفتاح إنتاج المالك. لم يتم توفير إعداد Supabase في هذا البناء؛ التطبيق يعرض شاشة إعداد الخلفية ولا يتصل بخادم مستضاف.
+- SQL لا تزال مسودات غير منشورة، ولا يوجد مشروع Supabase مخصص لـ TECHNICIAN-AI أو migrations مختبرة على staging. لا تستخدم مشروع Meteorology Science Academy. يلزم موافقة صريحة وإنشاء مشروع مخصص قبل النشر، ثم اختبارات حية وتوقيع إنتاجي.
+
+---
+
 # تسليم حزم Flutter — تحقق CI #861 — 2026-12-07
 
 - commit المصدر: `71995cb843f7cb64d883f6922309378f16cc091f`.
