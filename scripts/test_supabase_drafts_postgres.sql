@@ -118,6 +118,50 @@ select public.create_organization_invitation(
 \endif
 reset role;
 
+-- A manager may issue invitations only for branches assigned to that manager.
+insert into public.branch_members (organization_id, branch_id, user_id)
+values (
+  '30000000-0000-4000-8000-000000000003',
+  '40000000-0000-4000-8000-000000000004',
+  '70000000-0000-4000-8000-000000000007'
+) on conflict (branch_id, user_id) do nothing;
+select set_config('request.jwt.claim.sub',
+  '70000000-0000-4000-8000-000000000007', false);
+set role authenticated;
+do $manager_invite_test$
+declare
+  v_rejected boolean := false;
+begin
+  begin
+    perform public.create_organization_invitation(
+      '30000000-0000-4000-8000-000000000003',
+      'unassigned-branch-tech@example.test',
+      'technician',
+      '50000000-0000-4000-8000-000000000005'
+    );
+  exception when insufficient_privilege then
+    v_rejected := true;
+  end;
+  if not v_rejected then
+    raise exception 'Manager invited a member to an unassigned branch';
+  end if;
+end;
+$manager_invite_test$;
+\\echo "PASS: manager cannot invite members to an unassigned branch"
+select public.create_organization_invitation(
+  '30000000-0000-4000-8000-000000000003',
+  'assigned-branch-tech@example.test',
+  'technician',
+  '40000000-0000-4000-8000-000000000004'
+) is not null as manager_invitation_in_assigned_branch_created
+\\gset
+\\if :manager_invitation_in_assigned_branch_created
+  \\echo "PASS: manager can invite a technician to an assigned branch"
+\\else
+  \\echo "FAIL: manager could not invite to an assigned branch"
+  \\quit 1
+\\endif
+reset role;
 -- Seed one active owner subscription and one expired technician subscription.
 -- The technician must see only their own row and must not inherit the owner's access.
 insert into public.specialty_subscriptions (
