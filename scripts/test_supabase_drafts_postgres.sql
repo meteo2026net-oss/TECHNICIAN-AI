@@ -147,20 +147,20 @@ begin
   end if;
 end;
 $manager_invite_test$;
-\\echo "PASS: manager cannot invite members to an unassigned branch"
+\echo "PASS: manager cannot invite members to an unassigned branch"
 select public.create_organization_invitation(
   '30000000-0000-4000-8000-000000000003',
   'assigned-branch-tech@example.test',
   'technician',
   '40000000-0000-4000-8000-000000000004'
 ) is not null as manager_invitation_in_assigned_branch_created
-\\gset
-\\if :manager_invitation_in_assigned_branch_created
+\gset
+\if :manager_invitation_in_assigned_branch_created
   \\echo "PASS: manager can invite a technician to an assigned branch"
-\\else
+\else
   \\echo "FAIL: manager could not invite to an assigned branch"
   \\quit 1
-\\endif
+\endif
 reset role;
 -- Seed one active owner subscription and one expired technician subscription.
 -- The technician must see only their own row and must not inherit the owner's access.
