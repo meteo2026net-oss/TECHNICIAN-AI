@@ -615,7 +615,19 @@ begin
   if v_actor is null then
     raise exception 'Authentication required' using errcode = '42501';
   end if;
-  if v_email !~ '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+
+  if v_email !~ '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$'
+     or p_role is null
+     or p_role not in ('admin', 'manager', 'technician', 'accountant', 'viewer') then
+    raise exception 'Invalid invitation details' using errcode = '22023';
+  end if;
+  -- Every non-admin member needs an explicit branch assignment. Otherwise
+  -- the invitation could be accepted into a membership with no usable scope.
+  if p_role <> 'admin' and p_branch_id is null then
+    raise exception 'A branch assignment is required for this invitation'
+      using errcode = '22023';
+  end if;
+
+  select m.role into v_actor_role
     from public.organization_members m
    where m.organization_id = p_organization_id
      and m.user_id = v_actor
