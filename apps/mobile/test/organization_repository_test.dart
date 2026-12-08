@@ -211,12 +211,51 @@ void main() {
     );
   });
 
-  test('still requires authentication for a valid invitation', () {
+  test('rejects non-admin invitations without a branch before authentication', () {
     expect(
       repository.createInvitation(
         organizationId: '00000000-0000-4000-8000-000000000001',
         email: 'tech@example.com',
         role: 'technician',
+      ),
+      throwsArgumentError,
+    );
+    expect(
+      repository.createInvitation(
+        organizationId: '00000000-0000-4000-8000-000000000001',
+        email: 'accountant@example.com',
+        role: 'accountant',
+      ),
+      throwsArgumentError,
+    );
+    expect(
+      repository.createInvitation(
+        organizationId: '00000000-0000-4000-8000-000000000001',
+        email: 'manager@example.com',
+        role: 'manager',
+      ),
+      throwsArgumentError,
+    );
+  });
+
+  test('allows an admin invitation without a branch but still requires authentication', () {
+    expect(
+      repository.createInvitation(
+        organizationId: '00000000-0000-4000-8000-000000000001',
+        email: 'admin@example.com',
+        role: 'admin',
+      ),
+      throwsA(isA<AuthException>()),
+    );
+  });
+
+  test('still requires authentication for a valid branch-scoped invitation', () {
+    expect(
+      repository.createInvitation(
+        organizationId: '00000000-0000-4000-8000-000000000001',
+        email: 'tech@example.com',
+        role: 'technician',
+        branchId: 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee',
       ),
       throwsA(isA<AuthException>()),
     );
