@@ -419,8 +419,8 @@ class OrganizationRepository {
   }
 
   Future<void> revokeInvitation(String invitationId) async {
-    _userId;
     final normalizedId = OrganizationInputValidator.uuid(invitationId, field: 'invitationId');
+    _userId;
     await _client.rpc(
       'revoke_organization_invitation',
       params: {'p_invitation_id': normalizedId},
@@ -428,8 +428,8 @@ class OrganizationRepository {
   }
 
   Future<String> acceptInvitation(String invitationId) async {
-    _userId;
     final normalizedId = OrganizationInputValidator.uuid(invitationId, field: 'invitationId');
+    _userId;
     final result = await _client.rpc(
       'accept_organization_invitation',
       params: {'p_invitation_id': normalizedId},
