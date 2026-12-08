@@ -523,6 +523,13 @@ def main() -> None:
     ):
         fail("organizations: non-admin invitations must require an explicit branch")
 
+    if not re.search(
+        r"v_actor_role\s*=\s*'manager'[\s\S]*?public\.branch_members[\s\S]*?bm\.branch_id\s*=\s*p_branch_id[\s\S]*?bm\.user_id\s*=\s*v_actor",
+        invite_create.group(0),
+        re.I,
+    ):
+        fail("organizations: managers must invite members only to assigned branches")
+
     invite_accept = re.search(
         r"create\s+or\s+replace\s+function\s+private\.accept_organization_invitation[\s\S]*?\$\$;",
         organizations,
