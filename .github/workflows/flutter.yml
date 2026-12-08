@@ -64,8 +64,12 @@ jobs:
           path = Path("android/settings.gradle.kts")
           content = path.read_text(encoding="utf-8")
           mirror = 'maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }'
-          if mirror not in content:
-              content = content.replace("mavenCentral()", mirror + "\n        mavenCentral()")
+          # Put the mirror first in both pluginManagement and dependency
+          # repositories. Gradle sticks to the repository that supplied
+          # module metadata, so adding a mirror after Google/Maven Central
+          # does not protect artifact downloads from Maven Central rate limits.
+          content = content.replace(mirror, "")
+          content = content.replace("repositories {", "repositories {\\n        " + mirror)
           path.write_text(content, encoding="utf-8")
           PY
 
