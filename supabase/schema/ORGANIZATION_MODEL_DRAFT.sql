@@ -642,6 +642,15 @@ begin
     raise exception 'Managers may invite technicians or viewers only'
       using errcode = '42501';
   end if;
+  if v_actor_role = 'manager' and not exists (
+    select 1 from public.branch_members bm
+     where bm.organization_id = p_organization_id
+       and bm.branch_id = p_branch_id
+       and bm.user_id = v_actor
+  ) then
+    raise exception 'Managers may invite members only to assigned branches'
+      using errcode = '42501';
+  end if;
   if p_branch_id is not null and not exists (
     select 1 from public.branches b
      where b.id = p_branch_id and b.organization_id = p_organization_id
