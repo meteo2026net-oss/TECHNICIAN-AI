@@ -1476,3 +1476,19 @@
 - روابط التنزيل عبر GitHub Actions API: [Debug](https://api.github.com/repos/meteo2026net-oss/TECHNICIAN-AI/actions/artifacts/16070590576/zip)، [Release test APK](https://api.github.com/repos/meteo2026net-oss/TECHNICIAN-AI/actions/artifacts/16070890431/zip)، [Release test AAB](https://api.github.com/repos/meteo2026net-oss/TECHNICIAN-AI/actions/artifacts/16069564153/zip). تنتهي صلاحية الملفات في 2026-12-21.
 - الحزم موقعة بتوقيع CI اختباري وليست بمفتاح إصدار إنتاجي.
 - لا توجد بيانات اتصال Supabase مخصصة لهذا التطبيق في البناء، ولا مشروع Supabase مخصص نشط أو migrations مستضافة. لذلك هذه نسخة Flutter قابلة للتثبيت والاختبار وليست بعد تطبيقاً متصلاً بBackend إنتاجي.
+
+
+## تحديث التسليم والتحقق — CI #47964373986 — 8 ديسمبر 2026
+
+- آخر commit على `main`: `f58d6080504bc01debec745497d99e6fc59ae4a2`.
+- التشغيل: https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47964373986
+- النتيجة النهائية: **success** للوظيفتين `mobile` و`postgres-drafts`.
+- رُفعت حزم Android الثلاث بنجاح:
+  - Debug APK: artifact `16125980027`.
+  - Release test APK: artifact `16125951064`.
+  - Release test AAB: artifact `16126050764`.
+- الحزم متاحة من تبويب Artifacts في صفحة التشغيل أعلاه، وتخضع لمدة الاحتفاظ المحددة في GitHub Actions.
+- تم تحديث ملخص حالة التسليم في README ليشير إلى هذا التشغيل بدلاً من تشغيل أقدم.
+- **حدود التسليم لم تتغير:** حزم Release موقعة بتوقيع اختبار CI، وليست بمفتاح إنتاج المالك. لا يوجد مشروع Supabase مخصص منشور لهذا التطبيق، وملفات SQL ما زالت مسودات غير منشورة. لم يثبت هذا التشغيل اتصالاً بخلفية مستضافة أو اختبار RLS/RPC حي.
+- لا توجد في المصدر حتى الآن Edge Functions أو وصلة AI فعلية. لا تُعامل حزمة APK باعتبارها تطبيقاً متصلاً بالكامل أو إصدار متجر.
+- الخطوات المحجوزة للإطلاق الكامل: اعتماد/إنشاء مشروع Supabase مستقل، تحويل المسودات إلى migrations مراجعة واختبارها على staging بحسابات مستقلة، ثم توفير مفتاح توقيع Android الإنتاجي واختبار الإصدار النهائي.
