@@ -509,6 +509,20 @@ def main() -> None:
         if not re.search(pattern, invitation_table.group(0), re.I | re.S):
             fail(message)
 
+    invite_create = re.search(
+        r"create\s+or\s+replace\s+function\s+private\.create_organization_invitation[\s\S]*?\$\$;",
+        organizations,
+        re.I,
+    )
+    if not invite_create:
+        fail("organizations: invitation creation RPC missing")
+    if not re.search(
+        r"p_role\s*<>\s*'admin'[\s\S]*?p_branch_id\s+is\s+null",
+        invite_create.group(0),
+        re.I,
+    ):
+        fail("organizations: non-admin invitations must require an explicit branch")
+
     invite_accept = re.search(
         r"create\s+or\s+replace\s+function\s+private\.accept_organization_invitation[\s\S]*?\$\$;",
         organizations,
