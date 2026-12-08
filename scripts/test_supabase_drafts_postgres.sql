@@ -156,10 +156,10 @@ select public.create_organization_invitation(
 ) is not null as manager_invitation_in_assigned_branch_created
 \gset
 \if :manager_invitation_in_assigned_branch_created
-  \\echo "PASS: manager can invite a technician to an assigned branch"
+  \echo "PASS: manager can invite a technician to an assigned branch"
 \else
-  \\echo "FAIL: manager could not invite to an assigned branch"
-  \\quit 1
+  \echo "FAIL: manager could not invite to an assigned branch"
+  \quit 1
 \endif
 reset role;
 -- Seed one active owner subscription and one expired technician subscription.
