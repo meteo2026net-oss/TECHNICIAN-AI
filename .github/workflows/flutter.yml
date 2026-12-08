@@ -6,6 +6,8 @@ on:
       - "apps/mobile/**"
       - "supabase/**"
       - "scripts/**"
+      - "docs/**"
+      - "README.md"
       - ".github/workflows/flutter.yml"
   pull_request:
     paths:
