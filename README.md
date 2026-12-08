@@ -2,7 +2,7 @@
 
 منصة متعددة التخصصات لدعم الفنيين وإدارة الورش ومراكز الصيانة.
 
- > **أحدث تحقق كامل (8 ديسمبر 2026):** [CI #47953820604](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47953820604)؛ نجحت mobile وpostgres-drafts، Flutter Analyze، 374 اختبار Flutter، SQL guard، واختبارات PostgreSQL 16 المؤقتة، وبناء ورفع Debug APK وRelease Test APK وAAB. الحزم اختبارية وموقعة بتوقيع CI وليست إنتاجية. لا يوجد مشروع Supabase مخصص منشور لهذا التطبيق؛ يلزم إعداد Backend مستضاف ومراجعته واختباره، ثم توقيع Android بمفتاح المالك قبل النشر النهائي.net-oss/TECHNICIAN-AI/actions/runs/47834115497)؛ نجحت وظيفتا mobile وpostgres-drafts بالكامل، بما في ذلك Flutter Analyze وFlutter Tests وPostgreSQL 16 وSQL guard وبناء ورفع Debug APK وRelease Test APK وAAB. الحزم اختبارية وليست إنتاجية. لا يوجد مشروع Supabase مخصص منشور لهذا التطبيق، لذلك لا تتصل الحزم الحالية بخلفية مستضافة. يلزم نشر ومراجعة migrations على مشروع مخصص، واختبارات staging حية، وإعداد توقيع Android إنتاجي قبل التسليم النهائي.
+ > **أحدث تحقق كامل (8 ديسمبر 2026):** [CI #47953820604](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47953820604)؛ نجحت وظيفتا mobile وpostgres-drafts، وFlutter Analyze دون ملاحظات، و374 اختبار Flutter، وSQL guard واختبارات PostgreSQL 16 المؤقتة، وبناء ورفع Debug APK وRelease Test APK وAAB. الحزم اختبارية بتوقيع CI وليست إنتاجية. لا يوجد مشروع Supabase مخصص منشور لهذا التطبيق؛ يلزم نشر Backend مخصص واختباره، ثم توقيع Android بمفتاح المالك قبل النشر النهائي.
 
 ## القرارات المعتمدة
 - تطبيق الهاتف: Flutter.
