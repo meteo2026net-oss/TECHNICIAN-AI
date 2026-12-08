@@ -417,6 +417,13 @@ class OrganizationRepository {
     final normalizedBranchId = OrganizationInputValidator.optionalUuid(branchId, field: 'branchId');
     final normalizedEmail = OrganizationInputValidator.email(email);
     final normalizedRole = OrganizationInputValidator.role(role);
+    if (normalizedRole != 'admin' && normalizedBranchId == null) {
+      throw ArgumentError.value(
+        branchId,
+        'branchId',
+        'يجب تحديد فرع لكل عضو لا يحمل دور مسؤول المؤسسة.',
+      );
+    }
     _userId;
     final result = await _client.rpc(
       'create_organization_invitation',
