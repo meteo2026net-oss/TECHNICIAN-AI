@@ -1,3 +1,28 @@
+# تسليم Android والتحقق الأحدث — CI #47955957105 — 2026-12-08
+
+- commit: `ac36e02d2e5d6cfc75966026273fd8327a5fe044`.
+- التشغيل: https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47955957105
+- الحالة النهائية: **success** لوظيفتي `mobile` و`postgres-drafts`.
+- Flutter Analyze: `No issues found`.
+- Flutter Tests: **376 tests passed**.
+- SQL guardrails: success.
+- PostgreSQL 16 draft integration: success.
+- اختبارات الدعوات الجديدة أثبتت:
+  - رفض دعوة الفني/المحاسب/المدير دون فرع.
+  - رفض المدير إنشاء دعوة لفرع غير مسند إليه.
+  - السماح للمدير بالدعوة إلى فرعه المسند.
+  - السماح بدعوة مسؤول المؤسسة دون فرع.
+- Android artifacts:
+  - Debug APK: artifact `16120833017`; extracted APK size 149,889,262 bytes; SHA-256 `ee52ce0e5907bfb451aa99e6198ea9334bb0691162a5ae28d4d9e461c6865506`.
+  - Release test APK: artifact `16119809189`; extracted APK size 53,642,128 bytes; SHA-256 `25c4e42285cff8475a6d7a418074eb480569f3357e2891ab20802c63fbf1c0f7`.
+  - Release test AAB: artifact `16119809231`; extracted AAB size 43,755,255 bytes; SHA-256 `8356ad780da947b52b3f63bd01972be15c7d49c6b0510b94ff080a5467d3bb43`.
+- صلاحية artifacts حتى 2026-12-22. روابطها متاحة من صفحة التشغيل أعلاه.
+- APK/AAB موقّعان بتوقيع اختبار CI وليس بمفتاح إنتاج المالك.
+- مسودات SQL اجتازت PostgreSQL 16 المؤقت، لكنها **غير منشورة** على Supabase. لا يوجد مشروع Supabase مخصص لـ TECHNICIAN-AI؛ لا تستخدم مشروع Meteorology Science Academy.
+- إصدار إنتاجي يتطلب مشروع Backend مخصصاً وموافقاً عليه، مراجعة migrations، staging واختبارات حسابات مستقلة، ثم توقيع Android بمفتاح المالك.
+
+---
+
 # تسليم Android الأحدث — CI #47953820604 — 2026-12-08
 
 - commit: `6d7ff6a5e4303da66e9d20940b9548465dc9f2c1`.
