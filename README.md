@@ -3,8 +3,8 @@
 منصة Flutter لإدارة أعمال الفنيين والورش متعددة الفروع، مع قاعدة بيانات PostgreSQL عبر Supabase.
 
 > **حالة التسليم — 8 ديسمبر 2026**
-> - آخر تحقق مصدر كامل مؤكد: [CI #47955957105](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47955957105)، على commit `ac36e02d2e5d6cfc75966026273fd8327a5fe044`.
-> - نجح Flutter Analyze، و376 اختبار Flutter، وSQL guard، واختبارات PostgreSQL 16 المؤقتة، وبناء Debug APK وRelease test APK وRelease test AAB.
+> - آخر تحقق مصدر كامل مؤكد: [CI #47964373986](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47964373986)، على commit `f58d6080504bc01debec745497d99e6fc59ae4a2`.
+> - نجحت وظيفتا `mobile` و`postgres-drafts` في CI #47964373986، وبُنيت حزم Debug APK وRelease test APK وRelease test AAB. راجع سجل التسليم لمعرفة تفاصيل كل تشغيل؛ لا أضيف عدد اختبارات غير مستخرج من سجل التشغيل الحالي.
 > - هذه الحزم موقعة للاختبار وليست بمفتاح إنتاج المالك.
 > - **الخلفية المستضافة غير منشورة بعد**: ملفات SQL مسودات تصميم وليست migrations قابلة للنشر. لم يُنشأ مشروع Supabase مخصص ولم يُختبر التطبيق على قاعدة مستضافة.
 > - لا توجد حالياً Edge Functions أو وصلة مزود ذكاء اصطناعي منفذة في المستودع.
