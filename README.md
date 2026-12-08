@@ -2,7 +2,7 @@
 
 منصة متعددة التخصصات لدعم الفنيين وإدارة الورش ومراكز الصيانة.
 
- > **أحدث تحقق كامل (8 ديسمبر 2026):** [CI #47953820604](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47953820604)؛ نجحت وظيفتا mobile وpostgres-drafts، وFlutter Analyze دون ملاحظات، و374 اختبار Flutter، وSQL guard واختبارات PostgreSQL 16 المؤقتة، وبناء ورفع Debug APK وRelease Test APK وAAB. الحزم اختبارية بتوقيع CI وليست إنتاجية. لا يوجد مشروع Supabase مخصص منشور لهذا التطبيق؛ يلزم نشر Backend مخصص واختباره، ثم توقيع Android بمفتاح المالك قبل النشر النهائي.
+ > **أحدث تحقق كامل (8 ديسمبر 2026):** [CI #47955957105](https://github.com/meteo2026net-oss/TECHNICIAN-AI/actions/runs/47955957105)؛ نجحت mobile وpostgres-drafts، Flutter Analyze دون ملاحظات، و376 اختبار Flutter، واختبارات PostgreSQL 16 ومسودات SQL، وبناء Debug APK وRelease Test APK وAAB. عولجت صلاحيات دعوات الموظفين وربطها بالفروع. الحزم بتوقيع اختبار CI وليست إنتاجية. لا يوجد Backend مستضاف مخصص بعد؛ يلزم نشره واختباره وتوقيع Android بمفتاح المالك قبل النشر النهائي.
 
 ## القرارات المعتمدة
 - تطبيق الهاتف: Flutter.
