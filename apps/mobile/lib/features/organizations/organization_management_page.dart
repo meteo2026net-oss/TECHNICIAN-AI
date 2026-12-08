@@ -376,12 +376,17 @@ class _OrganizationManagementPageState extends State<OrganizationManagementPage>
                   ),
                   DropdownButtonFormField<String?>(
                     initialValue: branchId,
-                    decoration: const InputDecoration(labelText: 'الفرع (اختياري)'),
+                    decoration: InputDecoration(
+                      labelText: role == 'admin'
+                          ? 'الفرع (اختياري لمسؤول المؤسسة)'
+                          : 'الفرع (مطلوب لهذا الدور)',
+                    ),
                     items: [
-                      const DropdownMenuItem<String?>(
-                        value: null,
-                        child: Text('بدون فرع محدد'),
-                      ),
+                      if (role == 'admin')
+                        const DropdownMenuItem<String?>(
+                          value: null,
+                          child: Text('كل فروع المؤسسة'),
+                        ),
                       ...branches.map((branch) => DropdownMenuItem<String?>(
                         value: branch.id,
                         child: Text(branch.name),
@@ -403,11 +408,13 @@ class _OrganizationManagementPageState extends State<OrganizationManagementPage>
                 child: const Text('إلغاء'),
               ),
               FilledButton(
-                onPressed: () => Navigator.pop(dialogContext, {
-                  'email': email.text,
-                  'role': role,
-                  'branchId': branchId ?? '',
-                }),
+                onPressed: role == 'admin' || branchId != null
+                    ? () => Navigator.pop(dialogContext, {
+                        'email': email.text,
+                        'role': role,
+                        'branchId': branchId ?? '',
+                      })
+                    : null,
                 child: const Text('إنشاء الدعوة'),
               ),
             ],
