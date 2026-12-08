@@ -51,6 +51,11 @@ class OrganizationInputValidator {
     return id(value, field: field);
   }
 
+  static String? optionalUuid(String? value, {String field = 'id'}) {
+    if (value == null || value.trim().isEmpty) return null;
+    return uuid(value, field: field);
+  }
+
   static String? branchCode(String? value, {int maxLength = 32}) {
     final normalized = value?.trim();
     if (normalized == null || normalized.isEmpty) return null;
