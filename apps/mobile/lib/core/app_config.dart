@@ -12,7 +12,8 @@ class AppConfig {
     final validProjectUrl = uri != null &&
         supabaseUrl == supabaseUrl.trim() &&
         uri.scheme == 'https' &&
-        RegExp(r'^[a-z0-9-]+\.supabase\.co$').hasMatch(uri.host) &&
+        RegExp(r'^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.supabase\.co$')
+            .hasMatch(uri.host) &&
         uri.userInfo.isEmpty &&
         (!uri.hasPort || uri.port == 443) &&
         (uri.path.isEmpty || uri.path == '/') &&

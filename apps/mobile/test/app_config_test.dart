@@ -18,6 +18,22 @@ void main() {
     expect(config.isConfigured, isTrue);
   });
 
+  test('rejects malformed Supabase project host labels', () {
+    for (final url in [
+      'https://-.supabase.co',
+      'https://-project.supabase.co',
+      'https://project-.supabase.co',
+      'https://project..supabase.co',
+      'https://project_name.supabase.co',
+    ]) {
+      final config = AppConfig(
+        supabaseUrl: url,
+        supabasePublishableKey: 'sb_publishable_test_key',
+      );
+      expect(config.isConfigured, isFalse, reason: url);
+    }
+  });
+
   test('rejects deceptive host suffixes and non-HTTPS URLs', () {
     for (final url in [
       'https://example.supabase.co.attacker.invalid',
