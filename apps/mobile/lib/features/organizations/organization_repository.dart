@@ -107,11 +107,11 @@ class OrganizationRepository {
   Future<List<SpecialtySubscription>> listMySpecialtySubscriptions(
     String organizationId,
   ) async {
-    final userId = _userId;
     final scopeId = OrganizationInputValidator.uuid(
       organizationId,
       field: 'organizationId',
     );
+    final userId = _userId;
     final rows = await _client
         .from('specialty_subscriptions')
         .select(
@@ -231,8 +231,11 @@ class OrganizationRepository {
   }
 
   Future<List<OrganizationBranch>> listBranches(String organizationId) async {
+    final scopeId = OrganizationInputValidator.uuid(
+      organizationId,
+      field: 'organizationId',
+    );
     _userId;
-    final scopeId = OrganizationInputValidator.uuid(organizationId, field: 'organizationId');
     final rows = await _client
         .from('branches')
         .select('id, organization_id, name, code, is_default')
@@ -247,11 +250,14 @@ class OrganizationRepository {
     required String name,
     String? code,
   }) async {
-    _userId;
-    final scopeId = OrganizationInputValidator.uuid(organizationId, field: 'organizationId');
+    final scopeId = OrganizationInputValidator.uuid(
+      organizationId,
+      field: 'organizationId',
+    );
     final normalizedName =
         OrganizationInputValidator.name(name, maxLength: 120);
     final normalizedCode = OrganizationInputValidator.branchCode(code);
+    _userId;
     final result = await _client.rpc(
       'create_organization_branch',
       params: {
@@ -267,8 +273,11 @@ class OrganizationRepository {
   }
 
   Future<List<OrganizationMember>> listMembers(String organizationId) async {
+    final scopeId = OrganizationInputValidator.uuid(
+      organizationId,
+      field: 'organizationId',
+    );
     _userId;
-    final scopeId = OrganizationInputValidator.uuid(organizationId, field: 'organizationId');
     final rows = await _client
         .from('organization_members')
         .select('organization_id, user_id, role, membership_status, created_at')
@@ -280,8 +289,11 @@ class OrganizationRepository {
   Future<List<OrganizationMemberEvent>> listMemberEvents(
     String organizationId,
   ) async {
+    final scopeId = OrganizationInputValidator.uuid(
+      organizationId,
+      field: 'organizationId',
+    );
     _userId;
-    final scopeId = OrganizationInputValidator.uuid(organizationId, field: 'organizationId');
     final rows = await _client
         .from('organization_member_events')
         .select(
@@ -302,7 +314,6 @@ class OrganizationRepository {
     required String organizationId,
     required String memberUserId,
   }) async {
-    _userId;
     final scopeId = OrganizationInputValidator.uuid(
       organizationId,
       field: 'organizationId',
@@ -311,6 +322,7 @@ class OrganizationRepository {
       memberUserId,
       field: 'memberUserId',
     );
+    _userId;
     final rows = await _client
         .from('branch_members')
         .select('branch_id')
@@ -377,8 +389,11 @@ class OrganizationRepository {
   Future<List<OrganizationInvitation>> listInvitations(
     String organizationId,
   ) async {
+    final scopeId = OrganizationInputValidator.uuid(
+      organizationId,
+      field: 'organizationId',
+    );
     _userId;
-    final scopeId = OrganizationInputValidator.uuid(organizationId, field: 'organizationId');
     final rows = await _client
         .from('organization_invitations')
         .select(
@@ -412,10 +427,10 @@ class OrganizationRepository {
         'p_branch_id': normalizedBranchId,
       },
     );
-    if (result is! String || result.isEmpty) {
+    if (result is! String) {
       throw StateError('لم يُرجع الخادم معرّف الدعوة.');
     }
-    return result;
+    return OrganizationInputValidator.uuid(result, field: 'invitationId');
   }
 
   Future<void> revokeInvitation(String invitationId) async {
@@ -434,9 +449,9 @@ class OrganizationRepository {
       'accept_organization_invitation',
       params: {'p_invitation_id': normalizedId},
     );
-    if (result is! String || result.isEmpty) {
+    if (result is! String) {
       throw StateError('تعذر قبول الدعوة.');
     }
-    return result;
+    return OrganizationInputValidator.uuid(result, field: 'organizationId');
   }
 }
