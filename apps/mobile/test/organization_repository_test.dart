@@ -185,6 +185,32 @@ void main() {
     );
   });
 
+  test('validates organization query identifiers before authentication', () async {
+    await expectLater(
+      repository.listBranches('not-a-uuid'),
+      throwsArgumentError,
+    );
+    await expectLater(
+      repository.listMembers('not-a-uuid'),
+      throwsArgumentError,
+    );
+    await expectLater(
+      repository.listInvitations('not-a-uuid'),
+      throwsArgumentError,
+    );
+    await expectLater(
+      repository.listMySpecialtySubscriptions('not-a-uuid'),
+      throwsArgumentError,
+    );
+    await expectLater(
+      repository.createBranch(
+        organizationId: 'not-a-uuid',
+        name: 'Main branch',
+      ),
+      throwsArgumentError,
+    );
+  });
+
   test('still requires authentication for a valid invitation', () {
     expect(
       repository.createInvitation(
