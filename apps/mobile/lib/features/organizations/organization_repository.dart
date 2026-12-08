@@ -108,7 +108,7 @@ class OrganizationRepository {
     String organizationId,
   ) async {
     final userId = _userId;
-    final scopeId = OrganizationInputValidator.id(
+    final scopeId = OrganizationInputValidator.uuid(
       organizationId,
       field: 'organizationId',
     );
@@ -134,7 +134,7 @@ class OrganizationRepository {
     required String organizationId,
     required String specialtyId,
   }) async {
-    final scopeId = OrganizationInputValidator.id(
+    final scopeId = OrganizationInputValidator.uuid(
       organizationId,
       field: 'organizationId',
     );
@@ -224,15 +224,15 @@ class OrganizationRepository {
       'create_organization_with_owner',
       params: {'p_name': normalized},
     );
-    if (result is! String || result.isEmpty) {
+    if (result is! String) {
       throw StateError('لم يُرجع الخادم معرّف المؤسسة.');
     }
-    return result;
+    return OrganizationInputValidator.uuid(result, field: 'organizationId');
   }
 
   Future<List<OrganizationBranch>> listBranches(String organizationId) async {
     _userId;
-    final scopeId = OrganizationInputValidator.id(organizationId, field: 'organizationId');
+    final scopeId = OrganizationInputValidator.uuid(organizationId, field: 'organizationId');
     final rows = await _client
         .from('branches')
         .select('id, organization_id, name, code, is_default')
@@ -248,7 +248,7 @@ class OrganizationRepository {
     String? code,
   }) async {
     _userId;
-    final scopeId = OrganizationInputValidator.id(organizationId, field: 'organizationId');
+    final scopeId = OrganizationInputValidator.uuid(organizationId, field: 'organizationId');
     final normalizedName =
         OrganizationInputValidator.name(name, maxLength: 120);
     final normalizedCode = OrganizationInputValidator.branchCode(code);
@@ -268,7 +268,7 @@ class OrganizationRepository {
 
   Future<List<OrganizationMember>> listMembers(String organizationId) async {
     _userId;
-    final scopeId = OrganizationInputValidator.id(organizationId, field: 'organizationId');
+    final scopeId = OrganizationInputValidator.uuid(organizationId, field: 'organizationId');
     final rows = await _client
         .from('organization_members')
         .select('organization_id, user_id, role, membership_status, created_at')
@@ -281,7 +281,7 @@ class OrganizationRepository {
     String organizationId,
   ) async {
     _userId;
-    final scopeId = OrganizationInputValidator.id(organizationId, field: 'organizationId');
+    final scopeId = OrganizationInputValidator.uuid(organizationId, field: 'organizationId');
     final rows = await _client
         .from('organization_member_events')
         .select(
@@ -355,8 +355,8 @@ class OrganizationRepository {
     String? newRole,
     String? newStatus,
   }) async {
-    final scopeId = OrganizationInputValidator.id(organizationId, field: 'organizationId');
-    final memberId = OrganizationInputValidator.id(memberUserId, field: 'memberUserId');
+    final scopeId = OrganizationInputValidator.uuid(organizationId, field: 'organizationId');
+    final memberId = OrganizationInputValidator.uuid(memberUserId, field: 'memberUserId');
     const statuses = {'active', 'suspended'};
     if (newRole != null) OrganizationInputValidator.role(newRole);
     if (newStatus != null && !statuses.contains(newStatus)) {
@@ -378,7 +378,7 @@ class OrganizationRepository {
     String organizationId,
   ) async {
     _userId;
-    final scopeId = OrganizationInputValidator.id(organizationId, field: 'organizationId');
+    final scopeId = OrganizationInputValidator.uuid(organizationId, field: 'organizationId');
     final rows = await _client
         .from('organization_invitations')
         .select(
@@ -398,8 +398,8 @@ class OrganizationRepository {
     required String role,
     String? branchId,
   }) async {
-    final scopeId = OrganizationInputValidator.id(organizationId, field: 'organizationId');
-    final normalizedBranchId = OrganizationInputValidator.optionalId(branchId, field: 'branchId');
+    final scopeId = OrganizationInputValidator.uuid(organizationId, field: 'organizationId');
+    final normalizedBranchId = OrganizationInputValidator.optionalUuid(branchId, field: 'branchId');
     final normalizedEmail = OrganizationInputValidator.email(email);
     final normalizedRole = OrganizationInputValidator.role(role);
     _userId;
@@ -420,7 +420,7 @@ class OrganizationRepository {
 
   Future<void> revokeInvitation(String invitationId) async {
     _userId;
-    final normalizedId = OrganizationInputValidator.id(invitationId, field: 'invitationId');
+    final normalizedId = OrganizationInputValidator.uuid(invitationId, field: 'invitationId');
     await _client.rpc(
       'revoke_organization_invitation',
       params: {'p_invitation_id': normalizedId},
@@ -429,7 +429,7 @@ class OrganizationRepository {
 
   Future<String> acceptInvitation(String invitationId) async {
     _userId;
-    final normalizedId = OrganizationInputValidator.id(invitationId, field: 'invitationId');
+    final normalizedId = OrganizationInputValidator.uuid(invitationId, field: 'invitationId');
     final result = await _client.rpc(
       'accept_organization_invitation',
       params: {'p_invitation_id': normalizedId},
