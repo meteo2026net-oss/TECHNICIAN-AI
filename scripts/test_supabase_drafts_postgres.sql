@@ -83,7 +83,7 @@ values (
 select set_config('request.jwt.claim.sub',
   '10000000-0000-4000-8000-000000000001', false);
 set role authenticated;
-do $
+do $invite_branch_test$
 declare
   v_rejected boolean := false;
 begin
@@ -101,7 +101,7 @@ begin
     raise exception 'Non-admin invitation without a branch was accepted';
   end if;
 end;
-$;
+$invite_branch_test$;
 \echo "PASS: non-admin invitation without branch is rejected"
 select public.create_organization_invitation(
   '30000000-0000-4000-8000-000000000003',
