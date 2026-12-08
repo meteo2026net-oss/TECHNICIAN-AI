@@ -78,6 +78,46 @@ values (
   'Independent main branch', 'INDEPENDENT', true
 );
 
+-- Invitations for scoped roles must include a branch. An invitation
+-- without one would create an active member who cannot select any branch.
+select set_config('request.jwt.claim.sub',
+  '10000000-0000-4000-8000-000000000001', false);
+set role authenticated;
+do $
+declare
+  v_rejected boolean := false;
+begin
+  begin
+    perform public.create_organization_invitation(
+      '30000000-0000-4000-8000-000000000003',
+      'unassigned-tech@example.test',
+      'technician',
+      null
+    );
+  exception when invalid_parameter_value then
+    v_rejected := true;
+  end;
+  if not v_rejected then
+    raise exception 'Non-admin invitation without a branch was accepted';
+  end if;
+end;
+$;
+\echo "PASS: non-admin invitation without branch is rejected"
+select public.create_organization_invitation(
+  '30000000-0000-4000-8000-000000000003',
+  'assigned-tech@example.test',
+  'technician',
+  '40000000-0000-4000-8000-000000000004'
+) is not null as branch_scoped_invitation_created
+\gset
+\if :branch_scoped_invitation_created
+  \echo "PASS: branch-scoped technician invitation can be created"
+\else
+  \echo "FAIL: valid branch-scoped invitation was rejected"
+  \quit 1
+\endif
+reset role;
+
 -- Seed one active owner subscription and one expired technician subscription.
 -- The technician must see only their own row and must not inherit the owner's access.
 insert into public.specialty_subscriptions (
